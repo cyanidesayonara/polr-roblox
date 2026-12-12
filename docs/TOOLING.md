@@ -74,3 +74,35 @@ the tests on every pull request.
   Roblox's API is checked by playing it.
 - **The `rokit` shim in Git Bash** refused `rokit add` with "has not been
   marked as trusted" until `rokit trust` was run first; run trust, then add.
+
+## Playtesting a pull request
+
+One command plays a pull request in Studio and records what you found:
+
+```powershell
+lune run tools/play
+```
+
+- With no number it lists the open pull requests, unplayed first; a
+  stacked one says which it sits on. Pick one, and when it's done the
+  list comes back, so one sitting clears the queue. `lune run tools/play
+  9` plays pull request 9; `--list` only lists.
+- It switches this checkout to the pull request's branch (the checkout
+  must have no uncommitted changes), starts `rojo serve` unless one is
+  already serving, and prints the feel card's setup. Connect Rojo in
+  Studio and press Enter.
+- It walks the card one item at a time: Enter passes, `f` fails (then
+  asks what happened), `s` skips, `q` stops, and anything else is a note
+  (then it asks pass, fail or skip). Then "Fun 1-5, and why".
+- It saves the result to `out/playtest/` and, only when you answer `y`,
+  posts it on the pull request as a comment with a label: `playtested`
+  when every item passed or was skipped, `needs-work` when one failed.
+  The first post creates the two labels.
+- At the end, or if anything goes wrong, it stops its Rojo and switches
+  back to the branch you were on.
+- `--dry` after a number walks the card and posts nothing.
+
+The card is the pull request's `## Feel card` section: setup lines first,
+then one item a line, `1. Do: <what to try>. Expect: <what should
+happen>.` The reader is `tools/lib/feel_card.luau`, tested in
+`tests/tools/feel_card_test.luau`.

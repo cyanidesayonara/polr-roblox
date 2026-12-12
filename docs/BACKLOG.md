@@ -78,3 +78,9 @@ what done looks like.
     tug retuned.
 11. **Spike report.** Go or no-go with the numbers, which scheme won, and
     a feel card for one Studio session. Then, on a go, the prototype plan.
+13. **Playtest walker.** Built 2026-12-13 after PoLR 2's `play.py`:
+    `lune run tools/play` walks a pull request's feel card while Santtu
+    plays in Studio and posts the result with a label (docs/TOOLING.md).
+    Not carried over yet: replays of failed items as tests, the soak, the
+    leash lab, goldens, test tiers and rule checks. PoLR 2's screenshot
+    proof sheets can't carry over, because Studio can't render in CI.
