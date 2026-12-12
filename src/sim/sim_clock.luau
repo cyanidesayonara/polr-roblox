@@ -14,6 +14,9 @@ local MAX_STEPS = 12
 export type SimClock = {
 	tick: number,
 	acc: number,
+	-- Real seconds thrown away on hitches, so a report can tell a stall from
+	-- a slow step rate.
+	dropped: number,
 }
 
 local SimClock = {
@@ -23,7 +26,7 @@ local SimClock = {
 }
 
 function SimClock.new(): SimClock
-	return { tick = 0, acc = 0 }
+	return { tick = 0, acc = 0, dropped = 0 }
 end
 
 -- Adds real time; returns the number of steps the caller must run now.
@@ -31,6 +34,7 @@ function SimClock.advance(clock: SimClock, real_dt: number): number
 	clock.acc += math.max(real_dt, 0)
 	local steps = math.floor(clock.acc / DT + 1e-9)
 	if steps > MAX_STEPS then
+		clock.dropped += clock.acc - MAX_STEPS * DT
 		steps = MAX_STEPS
 		clock.acc = 0
 	else

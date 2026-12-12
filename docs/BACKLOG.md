@@ -12,10 +12,9 @@ what done looks like.
 2. **Studio (Santtu).** Install Roblox Studio, sign in, turn on two-step
    verification, install the Rojo plugin (`rojo plugin install`). Done when
    `rojo serve` connects and `src/` shows up in an empty place.
-3. **Require by string in Studio.** Needs 2. Check that `src/sim/`'s
-   relative `require("./x")` works in Studio as it does under Lune. Done
-   when a server script requires `sim_clock` and prints a tick count, or
-   `docs/TOOLING.md` says what to do instead.
+3. **Require by string in Studio.** Done (2026-12-12, Santtu's Studio
+   session): `src/sim/`'s relative `require("./x")` works in Studio as under
+   Lune; no loader needed.
 
 ## The rope spike (about two weeks, the gate)
 
@@ -33,8 +32,13 @@ what done looks like.
 6. **Server cost.** Half done: `lune run tools/bench_rope` gives 0.46 ms a
    60 Hz frame for 4 pairs, 0.72 for 6, 1.18 for 8 and 1.50 for 12 (9
    percent of a frame) on Santtu's laptop, with about half the rope steps
-   touching an obstacle. Done when a Studio server measurement confirms or
-   corrects it, with the pairs from item 5 in place of the scripted ones.
+   touching an obstacle. Studio's server ran one rope at 0.063 ms a step
+   (2026-12-12), the same as Lune's 0.0625, so the Lune benchmark stands in
+   for Studio. That first run stepped 330 times in 5 s instead of 600; the
+   server script now reports the steady rate after a warm-up and the time
+   the clock drops on hitches, to tell Play's startup stalls from a slow
+   step rate. Done when that report shows about 600 steps in 5 s, and the
+   pairs from item 5 replace the scripted ones in the benchmark.
 7. **Grey-box plaça.** Needs 2. Poles, two benches, a lamp, a fountain;
    block dogs and humans; ropes drawn with Beams; a scripted high
    three-quarter camera; keyboard, gamepad and phone controls (stick,

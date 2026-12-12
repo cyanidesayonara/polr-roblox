@@ -36,9 +36,17 @@ the tests on every pull request.
 - selene with `std = "roblox"` lints the repo with no setup.
 - `tests/sim/sim_is_pure_test.luau` fails the build if `src/sim/` names a
   Roblox global, so the sim stays runnable under Lune.
+- Rojo against Studio (2026-12-12): `rojo serve`, Connect in the
+  plugin, and `src/` appears in the open place.
+- Require by string inside Studio (2026-12-12): the sim's
+  `require("./x")` resolves to sibling ModuleScripts, as under Lune.
+- Studio's server matches Lune's speed for the rope: 0.063 ms a step
+  in Studio, 0.0625 under Lune on the same laptop.
 
 ## What does not work, or is not checked yet
 
+- **Studio's startup warning** "ContentId: rbxassetid://203785492 failed"
+  comes from the Baseplate template, not from this project.
 - **luau-lsp's command line on this machine.** `luau-lsp analyze` cannot
   open any path under `C:\Users\SanttuNykänen` (the "ä" comes out garbled:
   "path does not exist"). CI runs it on Linux instead. To check before
@@ -47,7 +55,3 @@ the tests on every pull request.
   same trouble is not checked yet.
 - **The `rokit` shim in Git Bash** refused `rokit add` with "has not been
   marked as trusted" until `rokit trust` was run first; run trust, then add.
-- **Require by string inside Studio** is not checked yet (BACKLOG item 3).
-  If Studio rejects `require("./x")` in ModuleScripts, the sim modules need
-  a small loader instead.
-- **Rojo against Studio** is not checked yet: Studio is not installed.
