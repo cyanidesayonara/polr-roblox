@@ -49,8 +49,8 @@ what done looks like.
    there on 2026-12-12, not yet committed). Port it and its tests
    (`test_rope_cross`, `test_leash_on_leash`) the same way. Done when they
    pass.
-7. **Grey-box plaça.** Built, waiting on Santtu's Studio check
-   (2026-12-12). `src/sim/layouts/grey_placa.luau`: a walled square, a
+7. **Grey-box plaça.** Done (2026-12-12, Santtu's Studio session: "works
+   pretty nicely"). `src/sim/layouts/grey_placa.luau`: a walled square, a
    fountain, a lamppost at each corner of the human's loop, bollards, two
    benches, two trees, a bin and a hydrant; the human walks the loop for
    good. `src/client/` runs the sim offline on the client at 120 Hz and
@@ -59,8 +59,7 @@ what done looks like.
    shows "Woof!" and does nothing else yet; the human says "Hm?", "Hey!"
    and "Heel!" through the leash conversation and "Whoa!" when flung.
    `tests/scenario/placa_test.luau` checks the loop, a lap at heel and a
-   whirl at a corner lamp in the sim. Done when one pair plays offline in
-   Studio. Watch in play: a dog held into the wall while her human walks
+   whirl at a corner lamp in the sim. Watch in play: a dog held into the wall while her human walks
    away is jostled back along it (0.6 m over a few seconds in a scripted
    test); the leash's promises do not cover walls yet.
 8. **Networking, scheme A.** Server authoritative, client predicts its own
