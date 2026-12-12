@@ -49,10 +49,20 @@ what done looks like.
    there on 2026-12-12, not yet committed). Port it and its tests
    (`test_rope_cross`, `test_leash_on_leash`) the same way. Done when they
    pass.
-7. **Grey-box plaça.** Needs 2. Poles, two benches, a lamp, a fountain;
-   block dogs and humans; ropes drawn with Beams; a scripted high
-   three-quarter camera; keyboard, gamepad and phone controls (stick,
-   Plant, Bark). Done when one pair plays offline in Studio.
+7. **Grey-box plaça.** Done (2026-12-12, Santtu's Studio session: "works
+   pretty nicely"). `src/sim/layouts/grey_placa.luau`: a walled square, a
+   fountain, a lamppost at each corner of the human's loop, bollards, two
+   benches, two trees, a bin and a hydrant; the human walks the loop for
+   good. `src/client/` runs the sim offline on the client at 120 Hz and
+   draws it with parts and Beams under a fixed high three-quarter camera;
+   keyboard, gamepad and touch controls (a stick, Plant held, Bark). Bark
+   shows "Woof!" and does nothing else yet; the human says "Hm?", "Hey!"
+   and "Heel!" through the leash conversation and "Whoa!" when flung.
+   `tests/scenario/placa_test.luau` checks the loop, a lap at heel and a
+   whirl at a corner lamp in the sim. Watch in play: a dog held into the
+   wall while her human walks away is jostled back along it (0.6 m over a
+   few seconds in a scripted test); the leash's promises do not cover walls
+   yet.
 8. **Networking, scheme A.** Server authoritative, client predicts its own
    pair. Done when it runs at 100 and 200 ms under network simulation.
 9. **Networking, scheme B.** Each client owns its own pair; the server

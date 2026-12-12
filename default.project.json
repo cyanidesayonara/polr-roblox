@@ -3,15 +3,28 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
-      "Sim": { "$path": "src/sim" },
-      "Shared": { "$path": "src/shared" }
+      "Sim": {
+        "$path": "src/sim"
+      },
+      "Shared": {
+        "$path": "src/shared"
+      }
     },
     "ServerScriptService": {
-      "Server": { "$path": "src/server" }
+      "Server": {
+        "$path": "src/server"
+      }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "Client": { "$path": "src/client" }
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
       }
     }
   }

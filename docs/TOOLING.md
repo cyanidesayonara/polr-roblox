@@ -24,6 +24,7 @@ Checked on Windows 11, 2026-12-12. Versions are pinned in `rokit.toml`.
 | Sync into Studio | `rojo serve`, then Connect in Studio's Rojo plugin |
 | Rope cost | `lune run tools/bench_rope` |
 | Whole-pair cost | `lune run tools/bench_world` |
+| Client and server scripts compile | `lune run tools/check_syntax` |
 
 CI (`.github/workflows/checks.yml`) runs format, lint, the type check and
 the tests on every pull request.
@@ -55,6 +56,9 @@ the tests on every pull request.
 - Benchmarks on the laptop vary with its load (the same run read twice as
   slow later in a day): take the fastest of several runs.
 
+- `rojo build -o <file>.rbxl` builds a place from the project, a quick
+  check that `default.project.json` is valid.
+
 ## What does not work, or is not checked yet
 
 - **Studio's startup warning** "ContentId: rbxassetid://203785492 failed"
@@ -65,5 +69,8 @@ the tests on every pull request.
   pushing, copy `src/sim`, `.luaurc` and `rokit.toml` to a folder under
   `C:\Users\Public` and run it there. Whether the VS Code extension has the
   same trouble is not checked yet.
+- **Client code is only compiled, not type-checked or run, outside
+  Studio.** `tools/check_syntax` catches syntax errors; anything using
+  Roblox's API is checked by playing it.
 - **The `rokit` shim in Git Bash** refused `rokit add` with "has not been
   marked as trusted" until `rokit trust` was run first; run trust, then add.
