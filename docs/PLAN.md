@@ -151,7 +151,7 @@ co-op, and it puts the whirl and fling in front of the ball.
 - Port the scenario tests (`test_leash_matrix`, `test_tug_and_yank`,
   `test_whirl_and_fling`, `test_rope_pair`) to Lune and make them pass.
 - One record per world object saying what it does to the rope, bodies and
-  people, modeled on PoLR 2's `data/registry/kinds.json`.
+  people, modeled on PoLR 2's `data/registry.json`.
 - A grey-box plaça in Studio: poles, two benches, a lamp, a fountain.
   Block dogs and block humans, ropes drawn with Beams, a scripted high
   three-quarter camera, phone and keyboard controls.

@@ -1,0 +1,27 @@
+# Decisions
+
+What is settled. Never re-argue an entry; propose a new one that amends it.
+Each says who decided and when.
+
+1. **The plan is `docs/PLAN.md`.** Santtu, 2026-12-12. It merges the PoLR 1
+   and PoLR 2 agents' handovers with the kickoff and wins where they
+   differ.
+2. **Build from PoLR 2's 3D rope.** PoLR 2 decision 24, 2026-12-11; its M2
+   fun check passed 2026-12-12, so the spike may start. Port its sim to
+   pure Luau, keep its named constants and port its scenario tests as the
+   acceptance list. PoLR 1's 2D leash is history only.
+3. **Repository.** Santtu, 2026-12-12: this folder, private GitHub repo
+   `cyanidesayonara/polr-roblox`. `polr-roblox` is a working name; the
+   title comes later, after a trademark search, and the repo can be
+   renamed.
+4. **Rojo syncs files into Studio.** Santtu, 2026-12-12. Tools are pinned
+   in `rokit.toml` and installed with Rokit (`docs/TOOLING.md`).
+5. **Headless tests with Lune.** 2026-12-12. `src/sim/` stays free of
+   Roblox globals so Lune runs it; CI runs the tests, StyLua and selene.
+   Only feel and networking need Studio.
+6. **No special or commissioned art.** PoLR 2 decision 24. Studio parts,
+   free-to-use assets Santtu approves, and the PoLR 1 palette. None of
+   PoLR 2's character designs.
+7. **Publishing waits for POLR 1.** Kickoff: nothing is published and no ad
+   money spent before POLR 1 1.83 is on CrazyGames and Santtu says go. It
+   does not block the spike.
