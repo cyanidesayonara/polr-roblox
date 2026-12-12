@@ -46,8 +46,8 @@ Santtu, never into their files.
 ```
 rokit install
 lune run tests/run
-stylua --check src tests
-selene src tests
+stylua --check src tests tools
+selene src tests tools
 rojo serve
 ```
 

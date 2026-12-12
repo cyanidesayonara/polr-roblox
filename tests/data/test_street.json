@@ -1,0 +1,62 @@
+{
+  "manifest": {
+    "version": 2,
+    "units": "meters",
+    "worldBounds": {"x0": 0, "x1": 60, "z0": -15, "z1": 15},
+    "seaLevel": -2,
+    "groundY": 0,
+    "tracks": [],
+    "districtRefs": []
+  },
+  "districts": [
+    {
+      "id": "test_street",
+      "label": "Test street",
+      "bounds": {"x0": 0, "x1": 60, "z0": -15, "z1": 15},
+      "surfaces": [
+        {"id": "plaza", "kind": "paving", "x0": 20, "x1": 40, "z0": 6, "z1": 15, "elevation": 0.15}
+      ],
+      "roads": [
+        {"id": "carrer_test", "name": "Carrer de Prova", "points": [[0, 0], [60, 0]], "carriagewayWidth": 6, "sidewalkLeft": 3, "sidewalkRight": 3, "curbHeight": 0.15}
+      ],
+      "parcels": [
+        {"id": "north_a", "x0": 0, "x1": 20, "z0": -15, "z1": -6, "floors": 4, "color": "#d9b48f", "roofColor": "#a0523d", "shutterColor": "#3f6b4a", "facadeStyle": "catalan", "faces": ["+z"]},
+        {"id": "north_b", "x0": 20, "x1": 40, "z0": -15, "z1": -6, "floors": 5, "color": "#e3c9a0", "roofColor": "#a0523d", "shutterColor": "#3f6b4a", "facadeStyle": "catalan", "faces": ["+z"]},
+        {"id": "north_c", "x0": 40, "x1": 60, "z0": -15, "z1": -6, "floors": 4, "color": "#cfa07a", "roofColor": "#a0523d", "shutterColor": "#3f6b4a", "facadeStyle": "catalan", "faces": ["+z"]},
+        {"id": "south_a", "x0": 0, "x1": 20, "z0": 6, "z1": 15, "floors": 3, "color": "#e0b98c", "roofColor": "#a0523d", "shutterColor": "#3f6b4a", "facadeStyle": "catalan", "faces": ["-z"]},
+        {"id": "south_c", "x0": 40, "x1": 60, "z0": 6, "z1": 15, "floors": 4, "color": "#d6ab83", "roofColor": "#a0523d", "shutterColor": "#3f6b4a", "facadeStyle": "catalan", "faces": ["-z"]}
+      ],
+      "barriers": [
+        {"id": "end_west", "kind": "perimeter", "points": [[0, -6], [0, 6]], "height": 1.2},
+        {"id": "end_east", "kind": "perimeter", "points": [[60, -6], [60, 6]], "height": 1.2}
+      ],
+      "crossings": [],
+      "props": [
+        {"id": "lamp_n1", "kind": "lamppost", "x": 10, "z": -3.6, "y": 0.15},
+        {"id": "lamp_n2", "kind": "lamppost", "x": 30, "z": -3.6, "y": 0.15},
+        {"id": "lamp_n3", "kind": "lamppost", "x": 50, "z": -3.6, "y": 0.15},
+        {"id": "lamp_s1", "kind": "lamppost", "x": 10, "z": 3.6, "y": 0.15},
+        {"id": "lamp_s3", "kind": "lamppost", "x": 50, "z": 3.6, "y": 0.15},
+        {"id": "bollard_1", "kind": "bollard", "x": 18, "z": 3.4, "y": 0.15},
+        {"id": "bollard_2", "kind": "bollard", "x": 20, "z": 3.4, "y": 0.15},
+        {"id": "bollard_3", "kind": "bollard", "x": 22, "z": 3.4, "y": 0.15},
+        {"id": "hydrant_1", "kind": "hydrant", "x": 38, "z": -3.5, "y": 0.15},
+        {"id": "bin_1", "kind": "bin", "x": 44, "z": 5.6, "y": 0.15},
+        {"id": "tree_plaza", "kind": "tree", "x": 30, "z": 10, "y": 0.15},
+        {"id": "bench_plaza", "kind": "bench", "x": 26, "z": 12, "y": 0.15},
+        {"id": "rail_plaza", "kind": "handrail", "x": 34, "z": 11, "y": 0.15, "to": [38, 11]},
+        {"id": "chair_1", "kind": "cafe_chair", "x": 46, "z": -4.6, "y": 0.15},
+        {"id": "bed_plaza", "kind": "flower_bed", "x": 34, "z": 12.5, "y": 0.15}
+      ],
+      "anchors": [
+        {"id": "spawn_dog", "kind": "spawn", "label": "Dog start", "x": 4, "z": 4.4, "y": 0.15},
+        {"id": "spawn_human", "kind": "spawn", "label": "Human start", "x": 3, "z": 4.6, "y": 0.15},
+        {"id": "route_0", "kind": "poi", "label": "Route start", "x": 3, "z": 4.6, "y": 0.15},
+        {"id": "route_1", "kind": "poi", "label": "Plaza corner", "x": 24, "z": 4.6, "y": 0.15},
+        {"id": "route_2", "kind": "poi", "label": "Plaza middle", "x": 30, "z": 8.5, "y": 0.15},
+        {"id": "route_3", "kind": "poi", "label": "Plaza exit", "x": 38, "z": 4.6, "y": 0.15},
+        {"id": "route_4", "kind": "poi", "label": "East end", "x": 56, "z": 4.6, "y": 0.15}
+      ]
+    }
+  ]
+}

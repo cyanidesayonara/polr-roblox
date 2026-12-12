@@ -65,7 +65,14 @@ function Kit.bar(
 	rope: Kind.Rope?
 ): Solid.Solid
 	local k = Kind.new(id, "bar", rope or "slip")
-	return Solid.along(id, k, ax, az, bx, bz, top_y - 2 * radius, radius, radius)
+	return Solid.along(
+		id,
+		k,
+		vector.create(ax, az, 0),
+		vector.create(bx, bz, 0),
+		top_y - 2 * radius,
+		vector.create(radius, radius, 0)
+	)
 end
 
 -- Turns the rope sweeps round a point, seen from it, hand to dog: changes by

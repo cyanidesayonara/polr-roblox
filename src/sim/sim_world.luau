@@ -1,0 +1,269 @@
+--!strict
+-- The whole simulation: pure data stepped at a fixed rate. Every pair, the
+-- layout's solids and what the rope sees of them. Presentation reads it;
+-- nothing writes to it but step with the tick's inputs. Ported from PoLR 2
+-- sim/sim_world.gd at its leash-on-leash-free commit, without pigeons or
+-- the crowd RNG, which nothing here uses yet. Pair i is 1-based.
+local DogSim = require("./dog_sim")
+local HumanSim = require("./human_sim")
+local InputFrame = require("./input_frame")
+local Layout = require("./layout")
+local RopeEnds = require("./rope_ends")
+local RopeLift = require("./rope_lift")
+local RopeObstacles = require("./rope_obstacles")
+local RopePoints = require("./rope_points")
+local RopeSim = require("./rope_sim")
+local SimClock = require("./sim_clock")
+local Solid = require("./solid")
+local SolidGrid = require("./solid_grid")
+local T = require("./rope_tuning")
+local TugSim = require("./tug_sim")
+local WhirlSim = require("./whirl_sim")
+
+export type SimWorld = {
+	tick: number,
+	dogs: { DogSim.Dog },
+	humans: { HumanSim.Human },
+	-- One per human: ropes[i] joins dogs[i] to humans[i].
+	ropes: { RopeSim.Rope },
+	tugs: { TugSim.Tug },
+	whirls: { WhirlSim.Whirl },
+	solids: { Solid.Solid },
+	rope_obstacles: RopeObstacles.RopeObstacles,
+	solid_grid: SolidGrid.SolidGrid,
+	-- Upright body cylinders for rope clearance: dogs first, then humans.
+	bodies: { RopePoints.Body },
+}
+
+local SimWorld = {
+	-- Each pair after the first starts this far from the layout's spawns.
+	PAIR_OFFSET = vector.create(1.5, 0, 0),
+	-- A dog whose cap move a solid takes back past this share loses her
+	-- speed: circling the bollard her leash winds on, she would wind it past
+	-- its cap.
+	CAP_HOLD_KEPT = 0.5,
+	-- A cap move shorter than this can say nothing of a solid: 50 m out a
+	-- single-precision position keeps about 4 micrometers, so a move of one
+	-- rounds away and reads as taken back whole.
+	CAP_HOLD_MIN = 0.001, -- m
+}
+
+-- Without a layout the dogs stand at the origin on an empty plane and there
+-- are no humans. With one, each pair starts at the spawn_dog and
+-- spawn_human anchors and the human wants the route_* anchors.
+function SimWorld.new(players: number, layout: Layout.Layout?): SimWorld
+	local w: SimWorld = {
+		tick = 0,
+		dogs = {},
+		humans = {},
+		ropes = {},
+		tugs = {},
+		whirls = {},
+		solids = {},
+		rope_obstacles = RopeObstacles.from_solids({}),
+		solid_grid = SolidGrid.new({}),
+		bodies = {},
+	}
+	for _ = 1, players do
+		table.insert(w.dogs, DogSim.new())
+	end
+	if layout == nil then
+		return w
+	end
+	w.solids = layout.solids
+	w.rope_obstacles = RopeObstacles.from_solids(w.solids)
+	w.solid_grid = SolidGrid.new(w.solids)
+	local route = Layout.route(layout, "route")
+	for i = 1, players do
+		local off = SimWorld.PAIR_OFFSET * (i - 1)
+		w.dogs[i].position = Layout.anchor(layout, "spawn_dog") + off
+		local h = HumanSim.new()
+		local wanted = {}
+		for _, p in route do
+			table.insert(wanted, p + off)
+		end
+		HumanSim.start(h, Layout.anchor(layout, "spawn_human") + off, wanted)
+		table.insert(w.humans, h)
+		HumanSim.fit_hand(h, w.rope_obstacles)
+		local rope = RopeSim.new()
+		RopeSim.reset(rope, DogSim.collar(w.dogs[i]), HumanSim.hand(h))
+		table.insert(w.ropes, rope)
+		table.insert(w.tugs, TugSim.new())
+		table.insert(w.whirls, WhirlSim.new())
+	end
+	return w
+end
+
+local function fill_bodies(w: SimWorld)
+	table.clear(w.bodies)
+	for _, d in w.dogs do
+		local p = d.position
+		table.insert(w.bodies, { x = p.x, y = p.y + DogSim.HEIGHT, z = p.z, w = T.DOG_BODY_RADIUS })
+	end
+	for _, h in w.humans do
+		local p = h.position
+		table.insert(
+			w.bodies,
+			{ x = p.x, y = p.y + HumanSim.HEIGHT, z = p.z, w = T.HUMAN_BODY_RADIUS }
+		)
+	end
+end
+
+-- Moves one body (the dog or the human) by move, collides it, and returns
+-- how much of by the move still takes off the rope after the collision.
+function SimWorld.cap_body(
+	w: SimWorld,
+	dog: DogSim.Dog?,
+	human: HumanSim.Human?,
+	move: vector,
+	by: number
+): number
+	local m2 = vector.dot(move, move)
+	if m2 < 1e-12 then
+		return 0
+	end
+	local before: vector, after: vector
+	if dog then
+		before = dog.position
+		dog.position = before + move
+		DogSim.collide(dog, w.solid_grid)
+		after = dog.position
+	else
+		local h = human :: HumanSim.Human
+		before = h.position
+		h.position = before + move
+		HumanSim.collide(h, w.solid_grid)
+		after = h.position
+	end
+	local moved = vector.create(after.x - before.x, 0, after.z - before.z)
+	local kept = math.clamp(vector.dot(moved, move) / m2, 0, 1)
+	if
+		dog
+		and kept < SimWorld.CAP_HOLD_KEPT
+		and m2 >= SimWorld.CAP_HOLD_MIN * SimWorld.CAP_HOLD_MIN
+	then
+		-- Pinned by the leash against what it winds on, she goes no further.
+		dog.velocity = vector.zero
+	end
+	return by * kept
+end
+
+-- The stretch cap holds both ends within reach using effective masses, on
+-- the ground plane. Each end takes at most its reach, and a body its move
+-- pushes into a solid takes less: what one end cannot take goes to the
+-- other, so the cap holds unless both ends are pinned. Whirling or flung,
+-- or riding over a snag box, the human takes it all first: the dog is the
+-- anchor the human swings from.
+local function hold_cap(
+	w: SimWorld,
+	dog: DogSim.Dog,
+	human: HumanSim.Human,
+	rope: RopeSim.Rope,
+	tug: TugSim.Tug,
+	whirl: WhirlSim.Whirl
+)
+	local over = RopeEnds.over_cap(rope)
+	if over <= 0 then
+		return
+	end
+	local first_human = WhirlSim.is_active(whirl) or rope.lift > 0
+	local share = if first_human then 0 else RopeEnds.cap_share(tug.dog_mass, tug.human_mass)
+	local reach_d = RopeEnds.reach(rope, 1)
+	local want_d = math.min(over * share, reach_d)
+	local got_d = SimWorld.cap_body(w, dog, nil, RopeEnds.cap_end(rope, 1, want_d), want_d)
+	local want_h = math.min(over - got_d, RopeEnds.reach(rope, 2))
+	local got_h = SimWorld.cap_body(w, nil, human, RopeEnds.cap_end(rope, 2, want_h), want_h)
+	-- An anchor stays put: what the swinging human cannot take, the rope
+	-- slides off (let_go), never the dog.
+	local more = if first_human then 0 else math.min(over - got_d - got_h, reach_d - want_d)
+	if more > 0 then
+		got_d += SimWorld.cap_body(w, dog, nil, RopeEnds.cap_end(rope, 1, more), more)
+	end
+	-- What neither end could take is stretch the grips hold between them:
+	-- the tension is past what friction holds, so next step the rope slides.
+	rope.let_go = over - got_d - got_h > T.LET_GO_OVER
+end
+
+-- The rope follows both ends, the whirl or the tug runs, then the stretch
+-- cap holds both ends within reach.
+local function step_rope(w: SimWorld, i: number, intent: InputFrame.InputFrame)
+	local dog = w.dogs[i]
+	local human = w.humans[i]
+	local rope = w.ropes[i]
+	local tug = w.tugs[i]
+	local whirl = w.whirls[i]
+	local obs = w.rope_obstacles
+	HumanSim.follow_leash(human, rope.points, SimClock.DT)
+	HumanSim.fit_hand(human, obs)
+	RopeSim.step(rope, DogSim.collar(dog), HumanSim.hand(human), obs, w.bodies, i, #w.dogs + i)
+	local strain = WhirlSim.dog_strains(dog, intent, rope)
+	WhirlSim.step(whirl, human, rope, tug, strain, obs, w.solid_grid, SimClock.DT)
+	if not WhirlSim.is_active(whirl) then
+		TugSim.step(tug, dog, human, rope, intent, obs, w.solid_grid, SimClock.DT)
+	end
+	hold_cap(w, dog, human, rope, tug, whirl)
+	local pulling = strain and not WhirlSim.is_active(whirl) and tug.tension >= TugSim.PATIENCE_HARD
+	RopeLift.step(rope, obs, pulling)
+end
+
+-- One fixed step. inputs[i] is player i's intent for this tick.
+function SimWorld.step(w: SimWorld, inputs: { InputFrame.InputFrame })
+	for i, dog in w.dogs do
+		DogSim.step(dog, inputs[i] or InputFrame.IDLE, SimClock.DT)
+		DogSim.collide(dog, w.solid_grid)
+	end
+	for _, h in w.humans do
+		HumanSim.step(h, SimClock.DT, w.solid_grid)
+	end
+	fill_bodies(w)
+	for i = 1, #w.ropes do
+		step_rope(w, i, inputs[i] or InputFrame.IDLE)
+	end
+	w.tick += 1
+end
+
+-- Lays pair i's leash straight from collar to hand on its full reel, the
+-- hand turned towards the dog so the leash does not start through the
+-- human, and calms its tug and whirl: after a teleport. A yank's eased reel
+-- and a whirl's free rope would otherwise outlive the moment that set them.
+function SimWorld.reset_leash(w: SimWorld, i: number)
+	local rope = w.ropes[i]
+	local tug = w.tugs[i]
+	if tug.state == TugSim.Conv.YANK then
+		rope.rest = tug.base_rest
+	end
+	rope.whirl = false
+	rope.free_slip = 0
+	rope.let_go = false
+	rope.heave = 0
+	rope.lift = 0
+	HumanSim.aim_hand(w.humans[i], w.dogs[i].position)
+	HumanSim.fit_hand(w.humans[i], w.rope_obstacles)
+	RopeSim.reset(rope, DogSim.collar(w.dogs[i]), HumanSim.hand(w.humans[i]))
+	TugSim.reset(tug, rope.rest)
+	WhirlSim.reset(w.whirls[i])
+end
+
+-- Every piece of state in a fixed order, as bytes. Equal states mean equal
+-- worlds: the basis of replays, snapshots and determinism tests.
+function SimWorld.state(w: SimWorld): string
+	local parts = { string.pack("<i8", w.tick) }
+	for _, d in w.dogs do
+		table.insert(parts, DogSim.state(d))
+	end
+	for _, h in w.humans do
+		table.insert(parts, HumanSim.state(h))
+	end
+	for _, r in w.ropes do
+		table.insert(parts, RopeSim.state(r))
+	end
+	for _, t in w.tugs do
+		table.insert(parts, TugSim.state(t))
+	end
+	for _, wh in w.whirls do
+		table.insert(parts, WhirlSim.state(wh))
+	end
+	return table.concat(parts)
+end
+
+return SimWorld

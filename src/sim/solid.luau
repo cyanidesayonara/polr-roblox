@@ -33,24 +33,24 @@ function Solid.make(id: string, kind: Kind.Kind, center: vector, half: vector, y
 	}
 end
 
--- A box or bar laid along a -> b on the ground plane ((x, z) as a vector's x
--- and y), standing on base_y, with half height and half depth half_yz.
+-- A box or bar laid along a -> b on the ground plane, 2D vectors (x, z as
+-- a vector's x and y), standing on base_y, with half height and half depth
+-- the x and y of half_yz. Vector math, so single precision as in PoLR 2,
+-- where these are Godot Vector2s: a layout built in double precision puts a
+-- sidewalk's top an ulp off and a rope resting on it reads as not grounded.
 function Solid.along(
 	id: string,
 	kind: Kind.Kind,
-	ax: number,
-	az: number,
-	bx: number,
-	bz: number,
+	a: vector,
+	b: vector,
 	base_y: number,
-	half_y: number,
-	half_z: number
+	half_yz: vector
 ): Solid
-	local dx = bx - ax
-	local dz = bz - az
-	local center = vector.create((ax + bx) * 0.5, base_y + half_y, (az + bz) * 0.5)
-	local half = vector.create(math.sqrt(dx * dx + dz * dz) * 0.5, half_y, half_z)
-	return Solid.make(id, kind, center, half, SimMath.atan2(-dz, dx))
+	local d = b - a
+	local mid = (a + b) * 0.5
+	local center = vector.create(mid.x, base_y + half_yz.x, mid.y)
+	local half = vector.create(vector.magnitude(d) * 0.5, half_yz.x, half_yz.y)
+	return Solid.make(id, kind, center, half, SimMath.atan2(-d.y, d.x))
 end
 
 function Solid.radius(s: Solid): number
