@@ -124,7 +124,28 @@ what done looks like.
        bound what she claims. Anything within the bounds (a tug she
        always wins, a whirl she never takes) is invisible to it.
    - Not yet: other players' barks do not show.
-10. **Round designs.** The five in `docs/PLAN.md` written out, one page
-    each. Done when Santtu picks the first to prove.
+10. **Round designs.** Done (2026-12-13): Santtu picked **Tag** as the
+    first round to prove (DECISIONS 12). `docs/rounds/`, one page
+    each, with what each needs built and a two-player feel test. The index
+    recommends proving **Tag** first (works at two, needs only small and
+    medium pieces) and keeping Square football as the headliner for full
+    servers. Found while checking numbers: pulling your human ahead barely
+    speeds him up (a lap at heel 20.7 s, the best steady pull 19.3 s,
+    pulling harder 21.4 s with two yanks), so the race round needs the
+    tug retuned.
 11. **Spike report.** Go or no-go with the numbers, which scheme won, and
     a feel card for one Studio session. Then, on a go, the prototype plan.
+12. **Tag, the sim side.** Started 2026-12-13 ahead of the spike report,
+    at Santtu's word; stacked on scheme B. `src/sim/tag_round.luau` runs
+    the round from a view of where everything is, so either scheme's
+    server can run it:
+    - a touch between collars, or a leash wound 0.9 turns round another
+      human, tags;
+    - a wrap scores 5 more, and every second not it scores one;
+    - no tag-back for 3 s, and late joiners are safe as long;
+    - the round ends at 3 minutes.
+    Every second seat walks the loop the other way (`alternate`), so
+    pairs meet. `tests/scenario/tag_test.luau` plays it with scripted
+    pairs. Next: run it on the server, the "You're it!" banner, the
+    bandana and a scoreboard in Studio. Bark stopping nearby humans for a
+    second is not built.
