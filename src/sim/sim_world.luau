@@ -55,6 +55,9 @@ local SimWorld = {
 export type Options = {
 	-- Humans walk the route round and round instead of stopping at its end.
 	loop_route: boolean?,
+	-- On a looping route, every second seat walks it the other way, so the
+	-- pairs meet twice a lap instead of following each other round.
+	alternate: boolean?,
 	-- The seat of the first pair (default 1): a world of one pair can sit
 	-- where that player's pair sits in everyone else's.
 	seat: number?,
@@ -64,8 +67,9 @@ export type Options = {
 -- are no humans. With one, each pair starts at the spawn_dog and
 -- spawn_human anchors and the human wants the route_* anchors. On a looping
 -- route the pairs are seated round it instead: pair i starts at corner i
--- (the dog where spawn_dog sits from spawn_human) and walks on from there;
--- past one pair a corner, PAIR_OFFSET apart.
+-- (the dog where spawn_dog sits from spawn_human) and walks on from there
+-- (back the other way at even seats, with alternate); past one pair a
+-- corner, PAIR_OFFSET apart.
 function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?): SimWorld
 	local w: SimWorld = {
 		tick = 0,
@@ -105,8 +109,9 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 		end
 		local off = at - (if loop then route[first] else spawn_human)
 		local wanted = {}
+		local dir = if loop and options and options.alternate and seat % 2 == 0 then -1 else 1
 		for k = 0, #route - 1 do
-			table.insert(wanted, route[(first - 1 + k) % #route + 1] + off)
+			table.insert(wanted, route[(first - 1 + dir * k) % #route + 1] + off)
 		end
 		w.dogs[i].position = at + heel
 		HumanSim.start(h, at, wanted, loop)
