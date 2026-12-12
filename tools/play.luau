@@ -230,14 +230,16 @@ local function walk(n: number, dry: boolean)
 			commit = pr.headRefOid,
 			date = DateTime.now():formatLocalTime("%Y-%m-%d"),
 			played = {},
+			unplayed = {},
 			fun = "",
 		}
 		for _, item in card.items do
-			local p = ask(item, #card.items)
-			if p == nil then
-				break
+			local p = if #t.unplayed == 0 then ask(item, #card.items) else nil
+			if p then
+				table.insert(t.played, p)
+			else
+				table.insert(t.unplayed, item.n)
 			end
-			table.insert(t.played, p)
 		end
 		t.fun = answer("Fun 1-5, and why (Enter to leave out)") or ""
 		local comment = FeelCard.comment(t)

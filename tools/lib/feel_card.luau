@@ -17,6 +17,7 @@ export type Playtest = {
 	commit: string,
 	date: string,
 	played: { Played },
+	unplayed: { number }, -- items stopped before
 	fun: string, -- "4, it made me laugh" or ""
 }
 
@@ -82,6 +83,14 @@ function FeelCard.comment(t: Playtest): string
 			line ..= `\n   Note: {p.note}`
 		end
 		table.insert(lines, line)
+	end
+	if #t.unplayed > 0 then
+		local ns = {}
+		for _, n in t.unplayed do
+			table.insert(ns, tostring(n))
+		end
+		table.insert(lines, "")
+		table.insert(lines, `Not played: {table.concat(ns, ", ")}.`)
 	end
 	if t.fun ~= "" then
 		table.insert(lines, "")

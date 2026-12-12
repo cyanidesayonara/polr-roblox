@@ -43,17 +43,20 @@ end)
 
 local function played(results: { FeelCard.Result }): FeelCard.Playtest
 	local card = FeelCard.parse(BODY) :: FeelCard.Card
-	local t: FeelCard.Playtest =
-		{ pr = 9, commit = "394eb47abcdef", date = "2026-12-13", played = {}, fun = "" }
+	local t: FeelCard.Playtest = {
+		pr = 9,
+		commit = "394eb47abcdef",
+		date = "2026-12-13",
+		played = {},
+		unplayed = {},
+		fun = "",
+	}
 	for i, r in results do
-		table.insert(
-			t.played,
-			{
-				item = card.items[i],
-				result = r,
-				note = if r == "fail" then "the bandana stayed" else "",
-			}
-		)
+		table.insert(t.played, {
+			item = card.items[i],
+			result = r,
+			note = if r == "fail" then "the bandana stayed" else "",
+		})
 	end
 	return t
 end
@@ -74,6 +77,12 @@ T.test("the comment says what was played and found", function()
 	T.ok(string.find(c, "Note: the bandana stayed", 1, true) ~= nil, "its note")
 	T.ok(string.find(c, "Fun: 4, the wrap tag is great", 1, true) ~= nil, "the fun")
 	T.ok(string.find(c, "Verdict: needs-work.", 1, true) ~= nil, "the verdict")
+	T.eq(string.find(c, "Not played", 1, true), nil, "every item played")
+	t.unplayed = { 3 }
+	T.ok(
+		string.find(FeelCard.comment(t), "Not played: 3.", 1, true) ~= nil,
+		"an item stopped before"
+	)
 end)
 
 return T
