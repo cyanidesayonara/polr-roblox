@@ -67,7 +67,14 @@ what done looks like.
    pair. Done when it runs at 100 and 200 ms under network simulation.
 9. **Networking, scheme B.** Each client owns its own pair; the server
    resolves contacts between pairs. Done as 8.
-10. **Round designs.** The five in `docs/PLAN.md` written out, one page
-    each. Done when Santtu picks the first to prove.
+10. **Round designs.** Done (2026-12-13): Santtu picked **Tag** as the
+    first round to prove (DECISIONS 12). `docs/rounds/`, one page
+    each, with what each needs built and a two-player feel test. The index
+    recommends proving **Tag** first (works at two, needs only small and
+    medium pieces) and keeping Square football as the headliner for full
+    servers. Found while checking numbers: pulling your human ahead barely
+    speeds him up (a lap at heel 20.7 s, the best steady pull 19.3 s,
+    pulling harder 21.4 s with two yanks), so the race round needs the
+    tug retuned.
 11. **Spike report.** Go or no-go with the numbers, which scheme won, and
     a feel card for one Studio session. Then, on a go, the prototype plan.
