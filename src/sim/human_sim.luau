@@ -22,6 +22,8 @@ export type Human = {
 	hand_off: vector,
 	route: { vector },
 	next: number, -- 1-based index into route
+	-- Walks the route round and round instead of stopping at its end.
+	loop: boolean,
 	arrived: boolean,
 	paused: boolean,
 }
@@ -59,6 +61,7 @@ function HumanSim.new(): Human
 		hand_off = vector.zero,
 		route = {},
 		next = 1,
+		loop = false,
 		arrived = true,
 		paused = false,
 	}
@@ -74,11 +77,12 @@ function HumanSim.reset_hand(h: Human)
 	h.hand_off = h.hand_dir * HumanSim.HAND_OUT
 end
 
-function HumanSim.start(h: Human, at: vector, wanted: { vector })
+function HumanSim.start(h: Human, at: vector, wanted: { vector }, loop: boolean?)
 	h.position = at
 	h.velocity = vector.zero
 	h.route = wanted
 	h.next = 1
+	h.loop = loop == true
 	h.arrived = #wanted == 0
 	h.paused = false
 	HumanSim.reset_hand(h)
@@ -95,14 +99,21 @@ function HumanSim.step(h: Human, dt: number, grid: SolidGrid.SolidGrid)
 		return
 	end
 	local budget = HumanSim.WALK_SPEED * dt
-	while budget > 0 and not h.arrived do
+	-- Points reached this step: a looped route of one point, or of points
+	-- all in one place, would otherwise never use the budget up.
+	local reached = 0
+	while budget > 0 and not h.arrived and reached <= #h.route do
 		local target = h.route[h.next]
 		local to = vector.create(target.x - h.position.x, 0, target.z - h.position.z)
 		local dist = vector.magnitude(to)
 		if dist <= budget then
 			h.position = vector.create(target.x, h.position.y, target.z)
 			budget -= dist
+			reached += 1
 			h.next += 1
+			if h.next > #h.route and h.loop then
+				h.next = 1
+			end
 			h.arrived = h.next > #h.route
 		else
 			h.facing = to / dist
@@ -248,7 +259,13 @@ function HumanSim.state(h: Human): string
 	end
 	table.insert(
 		parts,
-		string.pack("<i4BB", h.next, if h.arrived then 1 else 0, if h.paused then 1 else 0)
+		string.pack(
+			"<i4BBB",
+			h.next,
+			if h.arrived then 1 else 0,
+			if h.paused then 1 else 0,
+			if h.loop then 1 else 0
+		)
 	)
 	return table.concat(parts)
 end

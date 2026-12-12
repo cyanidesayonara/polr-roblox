@@ -1,0 +1,41 @@
+--!strict
+-- A leash as Beams: one attachment per rope point on the Terrain (whose
+-- frame is the world's), one beam per segment, facing the camera.
+local LeashView = {}
+
+local WIDTH = 0.07
+
+export type LeashView = { attachments: { Attachment }, beams: { Beam } }
+
+function LeashView.new(points: number, color: Color3): LeashView
+	local terrain = workspace.Terrain
+	local view: LeashView = { attachments = {}, beams = {} }
+	for i = 1, points do
+		local a = Instance.new("Attachment")
+		a.Name = `leash_{i}`
+		a.Parent = terrain
+		view.attachments[i] = a
+	end
+	for i = 1, points - 1 do
+		local b = Instance.new("Beam")
+		b.Attachment0 = view.attachments[i]
+		b.Attachment1 = view.attachments[i + 1]
+		b.Width0 = WIDTH
+		b.Width1 = WIDTH
+		b.FaceCamera = true
+		b.Segments = 1
+		b.LightInfluence = 0
+		b.Color = ColorSequence.new(color)
+		b.Parent = terrain
+		view.beams[i] = b
+	end
+	return view
+end
+
+function LeashView.update(view: LeashView, points: { Vector3 })
+	for i, a in view.attachments do
+		a.Position = points[i]
+	end
+end
+
+return LeashView

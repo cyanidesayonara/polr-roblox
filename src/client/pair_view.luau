@@ -1,0 +1,189 @@
+--!strict
+-- A dog and her human as a handful of Studio parts, posed each frame from
+-- the sim: the dog low and saffron, squatting when she plants; the human
+-- tall, eyes on the phone, the leash hand where the sim holds it. Bubbles
+-- over their heads say what the leash conversation is doing.
+local PairView = {}
+
+local SAFFRON = Color3.fromHex("#ffb020")
+local NAVY = Color3.fromHex("#14203d")
+local DEEP = Color3.fromHex("#0b1430")
+local TURQUOISE = Color3.fromHex("#1fc9b7")
+local CREAM = Color3.fromHex("#fff1d6")
+local INK = Color3.fromHex("#f4f1ea")
+
+type Piece = { part: BasePart, offset: CFrame }
+
+export type PairView = {
+	folder: Folder,
+	dog: { Piece },
+	dog_head: BasePart,
+	human: { Piece },
+	human_head: BasePart,
+	hand: BasePart,
+	dog_bubble: TextLabel,
+	human_bubble: TextLabel,
+	bark_left: number,
+}
+
+local function part(
+	folder: Instance,
+	name: string,
+	color: Color3,
+	size: Vector3,
+	shape: Enum.PartType?
+): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Color = color
+	p.Shape = shape or Enum.PartType.Block
+	p.Size = size
+	p.Parent = folder
+	return p
+end
+
+local function bubble(head: BasePart, height: number): TextLabel
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(110, 44)
+	gui.StudsOffset = Vector3.new(0, height, 0)
+	gui.AlwaysOnTop = true
+	gui.Adornee = head
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = INK
+	label.TextColor3 = NAVY
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Visible = false
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.4, 0)
+	corner.Parent = label
+	label.Parent = gui
+	gui.Parent = head
+	return label
+end
+
+-- A pose: the frame at the feet, facing along facing on the ground plane.
+local function frame(at: Vector3, facing: Vector3): CFrame
+	local f = Vector3.new(facing.X, 0, facing.Z)
+	if f.Magnitude < 1e-4 then
+		return CFrame.new(at)
+	end
+	return CFrame.lookAt(at, at + f)
+end
+
+function PairView.new(parent: Instance): PairView
+	local folder = Instance.new("Folder")
+	folder.Name = "Pair"
+	-- Offsets from the feet; -z is forward (CFrame.lookAt's look vector).
+	local dog_head = part(folder, "dog_head", SAFFRON, Vector3.new(0.3, 0.28, 0.3))
+	local dog = {
+		{
+			part = part(folder, "dog_body", SAFFRON, Vector3.new(0.36, 0.3, 0.62)),
+			offset = CFrame.new(0, 0.32, 0),
+		},
+		{ part = dog_head, offset = CFrame.new(0, 0.5, -0.36) },
+		{
+			part = part(folder, "dog_nose", NAVY, Vector3.new(0.1, 0.08, 0.06)),
+			offset = CFrame.new(0, 0.48, -0.53),
+		},
+		{
+			part = part(folder, "dog_ear_l", NAVY, Vector3.new(0.07, 0.16, 0.1)),
+			offset = CFrame.new(-0.13, 0.66, -0.34),
+		},
+		{
+			part = part(folder, "dog_ear_r", NAVY, Vector3.new(0.07, 0.16, 0.1)),
+			offset = CFrame.new(0.13, 0.66, -0.34),
+		},
+		{
+			part = part(folder, "dog_tail", SAFFRON, Vector3.new(0.06, 0.06, 0.26)),
+			offset = CFrame.new(0, 0.45, 0.38) * CFrame.Angles(math.rad(35), 0, 0),
+		},
+		{
+			part = part(folder, "dog_legs", DEEP, Vector3.new(0.3, 0.18, 0.5)),
+			offset = CFrame.new(0, 0.09, 0),
+		},
+	}
+	local head =
+		part(folder, "human_head", CREAM, Vector3.new(0.32, 0.32, 0.32), Enum.PartType.Ball)
+	local human = {
+		{
+			part = part(folder, "human_legs", DEEP, Vector3.new(0.36, 0.85, 0.24)),
+			offset = CFrame.new(0, 0.425, 0),
+		},
+		{
+			part = part(folder, "human_torso", TURQUOISE, Vector3.new(0.48, 0.6, 0.28)),
+			offset = CFrame.new(0, 1.15, 0),
+		},
+		{ part = head, offset = CFrame.new(0, 1.62, 0) },
+		-- Eyes on the phone.
+		{
+			part = part(folder, "human_phone", NAVY, Vector3.new(0.1, 0.16, 0.03)),
+			offset = CFrame.new(0.06, 1.42, -0.26) * CFrame.Angles(math.rad(-30), 0, 0),
+		},
+	}
+	local hand =
+		part(folder, "human_hand", CREAM, Vector3.new(0.12, 0.12, 0.12), Enum.PartType.Ball)
+	folder.Parent = parent
+	return {
+		folder = folder,
+		dog = dog,
+		dog_head = dog_head,
+		human = human,
+		human_head = head,
+		hand = hand,
+		dog_bubble = bubble(dog_head, 1.0),
+		human_bubble = bubble(head, 0.9),
+		bark_left = 0,
+	}
+end
+
+-- What the human says while the leash conversation runs (TugSim.Conv) and
+-- when flung (WhirlSim.State.FLUNG).
+local SAYS = { [1] = "Hm?", [2] = "Hey!", [3] = "Heel!" }
+
+export type Pose = {
+	dog_at: Vector3,
+	dog_facing: Vector3,
+	planted: boolean,
+	human_at: Vector3,
+	human_facing: Vector3,
+	hand: Vector3,
+	tug_state: number,
+	flung: boolean,
+}
+
+function PairView.update(view: PairView, pose: Pose, dt: number)
+	local dog_cf = frame(pose.dog_at, pose.dog_facing)
+	if pose.planted then
+		-- Squat: rear down, chest up, braced.
+		dog_cf *= CFrame.new(0, -0.08, 0) * CFrame.Angles(math.rad(14), 0, 0)
+	end
+	for _, piece in view.dog do
+		piece.part.CFrame = dog_cf * piece.offset
+	end
+	local human_cf = frame(pose.human_at, pose.human_facing)
+	for _, piece in view.human do
+		piece.part.CFrame = human_cf * piece.offset
+	end
+	view.hand.CFrame = CFrame.new(pose.hand)
+	view.bark_left = math.max(0, view.bark_left - dt)
+	view.dog_bubble.Text = "Woof!"
+	view.dog_bubble.Visible = view.bark_left > 0
+	local says = if pose.flung then "Whoa!" else SAYS[pose.tug_state]
+	view.human_bubble.Visible = says ~= nil
+	view.human_bubble.Text = says or ""
+end
+
+function PairView.bark(view: PairView)
+	view.bark_left = 0.7
+end
+
+return PairView

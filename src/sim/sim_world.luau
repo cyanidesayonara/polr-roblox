@@ -48,10 +48,15 @@ local SimWorld = {
 	CAP_HOLD_MIN = 0.001, -- m
 }
 
+export type Options = {
+	-- Humans walk the route round and round instead of stopping at its end.
+	loop_route: boolean?,
+}
+
 -- Without a layout the dogs stand at the origin on an empty plane and there
 -- are no humans. With one, each pair starts at the spawn_dog and
 -- spawn_human anchors and the human wants the route_* anchors.
-function SimWorld.new(players: number, layout: Layout.Layout?): SimWorld
+function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?): SimWorld
 	local w: SimWorld = {
 		tick = 0,
 		dogs = {},
@@ -82,7 +87,12 @@ function SimWorld.new(players: number, layout: Layout.Layout?): SimWorld
 		for _, p in route do
 			table.insert(wanted, p + off)
 		end
-		HumanSim.start(h, Layout.anchor(layout, "spawn_human") + off, wanted)
+		HumanSim.start(
+			h,
+			Layout.anchor(layout, "spawn_human") + off,
+			wanted,
+			options and options.loop_route
+		)
 		table.insert(w.humans, h)
 		HumanSim.fit_hand(h, w.rope_obstacles)
 		local rope = RopeSim.new()

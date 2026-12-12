@@ -17,6 +17,8 @@ export type InputFrame = {
 local InputFrame = {
 	SPRINT = 1,
 	PLANT = 2,
+	-- The emote; rounds give it their own uses. The sim ignores it for now.
+	BARK = 4,
 	BYTES = 3,
 }
 

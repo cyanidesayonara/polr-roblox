@@ -150,6 +150,16 @@ local ENTRIES: { Entry } = {
 		color = "#9a9a92",
 		size = { 0.7, 0.75, 0.7 },
 	},
+	-- Not in PoLR 2's registry: the grey-box plaça's fountain, a basin the
+	-- rope slides round and bodies stop at.
+	{
+		id = "fountain",
+		shape = "box",
+		rope = "slip",
+		body = "solid",
+		color = "#9fb4bd",
+		size = { 3.0, 0.8, 3.0 },
+	},
 	{
 		id = "kiosk",
 		shape = "box",
