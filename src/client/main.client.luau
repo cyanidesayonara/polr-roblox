@@ -26,11 +26,22 @@ local LEASH_COLOR = Color3.fromHex("#e5487a")
 
 local player = Players.LocalPlayer
 
--- No Roblox character in this game: the default controls and the Baseplate
--- template's floor and spawn would only get in the way.
-local player_module =
-	require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: any) :: any
-player_module:GetControls():Disable()
+-- No Roblox character in this game: the default controls (and their touch
+-- stick) and the Baseplate template's floor and spawn would only get in the
+-- way. Without a character the engine may never add the default
+-- PlayerModule, so it is turned off if and when it arrives, never waited for.
+local function quiet_default_controls(child: Instance)
+	if child.Name == "PlayerModule" and child:IsA("ModuleScript") then
+		pcall(function()
+			(require(child) :: any):GetControls():Disable()
+		end)
+	end
+end
+local player_scripts = player:WaitForChild("PlayerScripts")
+player_scripts.ChildAdded:Connect(quiet_default_controls)
+for _, child in player_scripts:GetChildren() do
+	quiet_default_controls(child)
+end
 for _, name in { "Baseplate", "SpawnLocation" } do
 	local template = workspace:FindFirstChild(name)
 	if template then
