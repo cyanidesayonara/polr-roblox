@@ -41,8 +41,9 @@ the tests on every pull request.
   plugin, and `src/` appears in the open place.
 - Require by string inside Studio (2026-12-12): the sim's
   `require("./x")` resolves to sibling ModuleScripts, as under Lune.
-- Studio's server matches Lune's speed for the rope: 0.063 ms a step
-  in Studio, 0.0625 under Lune on the same laptop.
+- Studio's server matches Lune's speed for the rope: 0.050 to 0.063 ms a
+  step in Studio, 0.0625 under Lune on the same laptop. After a warm-up it
+  holds the 120 Hz step rate: 610 steps in 5 s (2026-12-12).
 
 - Checking a port against PoLR 2 itself: `git archive HEAD` of PoLR 2
   into a scratch folder, then its Godot (`godot/` in PoLR 2) with

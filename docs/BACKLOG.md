@@ -34,17 +34,17 @@ what done looks like.
    plaza with every real name taken out): 76 cases in all. Traced against
    Godot on a copy of PoLR 2's tree, a whirl session stays within 0.05 mm
    for 12 s, with every whirl state change on the same tick.
-6. **Server cost.** Half done: `lune run tools/bench_world` steps whole
-   pairs (dog, human, leash, tug, whirl, cap) in the grey-box plaça: 0.50
-   ms a 60 Hz frame for 4 pairs, 0.73 for 6, 0.96 for 8 and 1.48 for 12 (9
-   percent of a frame) on Santtu's laptop (2026-12-12; the rope alone,
-   `tools/bench_rope`, 1.21 for 12 in the same session). Runs later the
+6. **Server cost.** Done (2026-12-12). `lune run tools/bench_world` steps
+   whole pairs (dog, human, leash, tug, whirl, cap) in the grey-box plaça:
+   0.50 ms a 60 Hz frame for 4 pairs, 0.73 for 6, 0.96 for 8 and 1.48 for
+   12 (9 percent of a frame) on Santtu's laptop; the rope alone
+   (`tools/bench_rope`) 1.21 for 12 in the same session. Runs later the
    same day read up to twice that as the laptop's load changed: take the
-   fastest of several runs. Studio's server ran one rope at 0.063 ms a step,
-   the same as Lune's 0.0625, so Lune stands in for Studio. That first
-   Studio run stepped 330 times in 5 s instead of 600; the server script
-   now reports the steady rate after a warm-up and the time the clock drops
-   on hitches. Done when that report shows about 600 steps in 5 s.
+   fastest of several runs. Studio's server, after a warm-up, stepped 610
+   times in 5 s against 600 expected, at 0.050 ms a rope step (Lune 0.0625),
+   so Lune stands in for Studio. Play's startup hitches dropped 1.41 s
+   during the warm-up and one 237 ms frame dropped 0.14 s after it: the
+   clock's cap of 12 steps a frame works as meant.
 6b. **Leash on leash.** Needs PoLR 2 to commit `rope_cross` (in progress
    there on 2026-12-12, not yet committed). Port it and its tests
    (`test_rope_cross`, `test_leash_on_leash`) the same way. Done when they
