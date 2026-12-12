@@ -11,11 +11,13 @@ local Sim = ReplicatedStorage:WaitForChild("Sim")
 local InputFrame = require(Sim:WaitForChild("input_frame"))
 local Layout = require(Sim:WaitForChild("layout"))
 local SimClock = require(Sim:WaitForChild("sim_clock"))
+local TagHost = require(Sim:WaitForChild("tag_host"))
 local placa_doc = require(Sim:WaitForChild("layouts"):WaitForChild("grey_placa"))
 
 local Net = ReplicatedStorage:WaitForChild("Net")
 local Inputs = Net:WaitForChild("Inputs") :: RemoteEvent
 local Snapshot = Net:WaitForChild("Snapshot") :: RemoteEvent
+local Round = Net:WaitForChild("Round") :: RemoteEvent
 
 local CameraRig = require("./camera_rig")
 local Controls = require("./controls")
@@ -25,6 +27,7 @@ local PlacaView = require("./placa_view")
 local Scene = require("./scene")
 local SchemeA = require("./scheme_a")
 local SchemeB = require("./scheme_b")
+local TagView = require("./tag_view")
 
 local OWN_LEASH = Color3.fromHex("#e5487a")
 local OTHER_LEASH = Color3.fromHex("#f4f1ea")
@@ -70,11 +73,27 @@ local clock = SimClock.new()
 
 PlacaView.build(layout.solids, workspace)
 local rig = CameraRig.new(workspace.CurrentCamera, PLACA_MIDDLE)
-Controls.init(player:WaitForChild("PlayerGui"))
+local player_gui = player:WaitForChild("PlayerGui")
+Controls.init(player_gui)
+local hud = TagView.new(player_gui, player.UserId)
 
 Snapshot.OnClientEvent:Connect(function(msg)
 	if typeof(msg) == "buffer" then
 		scheme.receive(buffer.tostring(msg))
+	end
+end)
+
+-- Tag's state from the server; a tag shows once, over the dogs involved.
+local shown: TagHost.Shown? = nil
+local fresh_tag: any = nil
+Round.OnClientEvent:Connect(function(msg)
+	if typeof(msg) == "buffer" then
+		local ok, s = pcall(TagHost.read, buffer.tostring(msg))
+		if ok then
+			shown = s
+			fresh_tag = s.tag
+			TagView.update(hud, s)
+		end
 	end
 end)
 
@@ -114,6 +133,26 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		if d.barked or (d.own and bark) then
 			PairView.bark(v.pair)
 		end
+		local round = shown
+		if round then
+			local safe = false
+			for _, p in round.players do
+				if p.id == d.id then
+					safe = p.safe
+				end
+			end
+			PairView.mark(
+				v.pair,
+				round.phase == "playing" and round.it == d.id,
+				round.phase == "playing" and safe
+			)
+			local tag = fresh_tag
+			if tag and tag.to == d.id then
+				PairView.say(v.pair, "Tagged!", 1.2)
+			elseif tag and tag.from == d.id then
+				PairView.say(v.pair, if tag.kind == "wrap" then "Wrapped! +5" else "Got you!", 1.2)
+			end
+		end
 		PairView.update(v.pair, d.pose, dt)
 		LeashView.update(v.leash, d.rope)
 		if d.own then
@@ -127,5 +166,6 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 			views[pid] = nil
 		end
 	end
+	fresh_tag = nil
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 end)

@@ -146,6 +146,14 @@ what done looks like.
     - the round ends at 3 minutes.
     Every second seat walks the loop the other way (`alternate`), so
     pairs meet. `tests/scenario/tag_test.luau` plays it with scripted
-    pairs. Next: run it on the server, the "You're it!" banner, the
-    bandana and a scoreboard in Studio. Bark stopping nearby humans for a
-    second is not built.
+    pairs.
+    In Studio (stacked on the sim side, waiting on Santtu's session):
+    - `src/sim/tag_host.luau` runs rounds by player id over either scheme.
+      A round waits for a second player and starts clean when one comes.
+      A scoreboard shows for 8 s between rounds. The state goes to every
+      client 10 times a second on the `Round` remote.
+    - The client shows a banner (who is it, "You're it!"), the time, your
+      points and the scoreboard. The dog who is it wears a magenta
+      bandana, a safe pair glows, and tags pop up over the dogs ("Tagged!",
+      "Got you!", "Wrapped! +5").
+    - Not built: Bark stopping nearby humans for a second.
