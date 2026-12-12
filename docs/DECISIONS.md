@@ -34,3 +34,11 @@ Each says who decided and when.
    values (Roblox's Vector3 is the same type), single precision like PoLR
    2's; scalars are doubles. 2D footprints are vectors whose y is world z.
    Arrays and obstacle ids are 1-based; 0 means none.
+10. **Port from PoLR 2's committed state.** 2026-12-12. PoLR 2 had
+    leash-on-leash work uncommitted when the pair was ported; the port
+    takes `git show HEAD:` only, so it never copies a moving target.
+    Leash on leash is its own backlog item. Pigeons and the crowd RNG were
+    left out: nothing here uses them yet.
+11. **Test layouts carry no real place names.** 2026-12-12. PoLR 2's plaza
+    layout is copied into `tests/data/grey_plaza.json` with its geometry
+    unchanged and every street name and label taken out.

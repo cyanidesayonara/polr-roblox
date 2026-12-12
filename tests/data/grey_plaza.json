@@ -1,0 +1,1073 @@
+{
+ "manifest": {
+  "version": 2,
+  "units": "meters",
+  "worldBounds": {
+   "x0": 0,
+   "x1": 64,
+   "z0": 0,
+   "z1": 52
+  },
+  "seaLevel": -2,
+  "groundY": 0,
+  "tracks": [],
+  "districtRefs": []
+ },
+ "districts": [
+  {
+   "id": "grey_plaza",
+   "label": "Grey-box plaza",
+   "bounds": {
+    "x0": 0,
+    "x1": 64,
+    "z0": 0,
+    "z1": 52
+   },
+   "surfaces": [
+    {
+     "id": "plaza",
+     "kind": "paving",
+     "x0": 6,
+     "x1": 58,
+     "z0": 8,
+     "z1": 39.5,
+     "elevation": 0.15
+    },
+    {
+     "id": "street_n",
+     "kind": "paving",
+     "x0": 26,
+     "x1": 32,
+     "z0": 0,
+     "z1": 8,
+     "elevation": 0.15
+    },
+    {
+     "id": "street_w",
+     "kind": "paving",
+     "x0": 0,
+     "x1": 6,
+     "z0": 20,
+     "z1": 26,
+     "elevation": 0.15
+    },
+    {
+     "id": "street_e",
+     "kind": "paving",
+     "x0": 58,
+     "x1": 64,
+     "z0": 14,
+     "z1": 20,
+     "elevation": 0.15
+    }
+   ],
+   "roads": [
+    {
+     "id": "road_s",
+     "name": "South road",
+     "points": [
+      [
+       0,
+       42
+      ],
+      [
+       64,
+       42
+      ]
+     ],
+     "carriagewayWidth": 5,
+     "sidewalkLeft": 0,
+     "sidewalkRight": 2.5,
+     "curbHeight": 0.15
+    }
+   ],
+   "parcels": [
+    {
+     "id": "north_w",
+     "x0": 6,
+     "x1": 26,
+     "z0": 0,
+     "z1": 8,
+     "floors": 5,
+     "faces": [
+      "+z"
+     ]
+    },
+    {
+     "id": "north_e",
+     "x0": 32,
+     "x1": 58,
+     "z0": 0,
+     "z1": 8,
+     "floors": 4,
+     "faces": [
+      "+z"
+     ]
+    },
+    {
+     "id": "west_n",
+     "x0": 0,
+     "x1": 6,
+     "z0": 0,
+     "z1": 20,
+     "floors": 4,
+     "faces": [
+      "+x"
+     ]
+    },
+    {
+     "id": "west_s",
+     "x0": 0,
+     "x1": 6,
+     "z0": 26,
+     "z1": 39.5,
+     "floors": 5,
+     "faces": [
+      "+x"
+     ]
+    },
+    {
+     "id": "east_n",
+     "x0": 58,
+     "x1": 64,
+     "z0": 0,
+     "z1": 14,
+     "floors": 5,
+     "faces": [
+      "-x"
+     ]
+    },
+    {
+     "id": "east_s",
+     "x0": 58,
+     "x1": 64,
+     "z0": 20,
+     "z1": 39.5,
+     "floors": 4,
+     "faces": [
+      "-x"
+     ]
+    },
+    {
+     "id": "south",
+     "x0": 0,
+     "x1": 64,
+     "z0": 47,
+     "z1": 52,
+     "floors": 4,
+     "faces": [
+      "-z"
+     ]
+    }
+   ],
+   "barriers": [
+    {
+     "id": "end_n",
+     "kind": "perimeter",
+     "points": [
+      [
+       26,
+       0
+      ],
+      [
+       32,
+       0
+      ]
+     ],
+     "height": 1.2
+    },
+    {
+     "id": "end_w",
+     "kind": "perimeter",
+     "points": [
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       26
+      ]
+     ],
+     "height": 1.2
+    },
+    {
+     "id": "end_e",
+     "kind": "perimeter",
+     "points": [
+      [
+       64,
+       14
+      ],
+      [
+       64,
+       20
+      ]
+     ],
+     "height": 1.2
+    },
+    {
+     "id": "end_road_w",
+     "kind": "perimeter",
+     "points": [
+      [
+       0,
+       39.5
+      ],
+      [
+       0,
+       47
+      ]
+     ],
+     "height": 1.2
+    },
+    {
+     "id": "end_road_e",
+     "kind": "perimeter",
+     "points": [
+      [
+       64,
+       39.5
+      ],
+      [
+       64,
+       47
+      ]
+     ],
+     "height": 1.2
+    }
+   ],
+   "crossings": [],
+   "props": [
+    {
+     "id": "lamp_1",
+     "kind": "lamppost",
+     "x": 10,
+     "z": 12,
+     "y": 0.15
+    },
+    {
+     "id": "lamp_2",
+     "kind": "lamppost",
+     "x": 54,
+     "z": 12,
+     "y": 0.15
+    },
+    {
+     "id": "lamp_3",
+     "kind": "lamppost",
+     "x": 10,
+     "z": 36,
+     "y": 0.15
+    },
+    {
+     "id": "lamp_4",
+     "kind": "lamppost",
+     "x": 54,
+     "z": 36,
+     "y": 0.15
+    },
+    {
+     "id": "lamp_centre",
+     "kind": "lamppost",
+     "x": 32,
+     "z": 22,
+     "y": 0.15,
+     "height": 6.0
+    },
+    {
+     "id": "tree_n1",
+     "kind": "tree",
+     "x": 14,
+     "z": 11,
+     "y": 0.15
+    },
+    {
+     "id": "tree_n2",
+     "kind": "tree",
+     "x": 20,
+     "z": 11,
+     "y": 0.15
+    },
+    {
+     "id": "tree_n3",
+     "kind": "tree",
+     "x": 38,
+     "z": 11,
+     "y": 0.15
+    },
+    {
+     "id": "tree_n4",
+     "kind": "tree",
+     "x": 44,
+     "z": 11,
+     "y": 0.15
+    },
+    {
+     "id": "tree_n5",
+     "kind": "tree",
+     "x": 50,
+     "z": 11,
+     "y": 0.15
+    },
+    {
+     "id": "tree_s1",
+     "kind": "tree",
+     "x": 16,
+     "z": 36,
+     "y": 0.15
+    },
+    {
+     "id": "tree_s2",
+     "kind": "tree",
+     "x": 24,
+     "z": 36,
+     "y": 0.15
+    },
+    {
+     "id": "tree_s3",
+     "kind": "tree",
+     "x": 40,
+     "z": 36,
+     "y": 0.15
+    },
+    {
+     "id": "tree_s4",
+     "kind": "tree",
+     "x": 48,
+     "z": 36,
+     "y": 0.15
+    },
+    {
+     "id": "bench_1",
+     "kind": "bench",
+     "x": 14,
+     "z": 15,
+     "y": 0.15
+    },
+    {
+     "id": "bench_2",
+     "kind": "bench",
+     "x": 20,
+     "z": 15,
+     "y": 0.15
+    },
+    {
+     "id": "bench_3",
+     "kind": "bench",
+     "x": 40,
+     "z": 33,
+     "y": 0.15
+    },
+    {
+     "id": "bench_4",
+     "kind": "bench",
+     "x": 48,
+     "z": 33,
+     "y": 0.15
+    },
+    {
+     "id": "bench_5",
+     "kind": "bench",
+     "x": 24,
+     "z": 30,
+     "y": 0.15,
+     "yaw": 90
+    },
+    {
+     "id": "bollard_1",
+     "kind": "bollard",
+     "x": 8,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_2",
+     "kind": "bollard",
+     "x": 11,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_3",
+     "kind": "bollard",
+     "x": 14,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_4",
+     "kind": "bollard",
+     "x": 17,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_5",
+     "kind": "bollard",
+     "x": 20,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_6",
+     "kind": "bollard",
+     "x": 23,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_7",
+     "kind": "bollard",
+     "x": 26,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_8",
+     "kind": "bollard",
+     "x": 38,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_9",
+     "kind": "bollard",
+     "x": 41,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_10",
+     "kind": "bollard",
+     "x": 44,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_11",
+     "kind": "bollard",
+     "x": 47,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_12",
+     "kind": "bollard",
+     "x": 50,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_13",
+     "kind": "bollard",
+     "x": 53,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "bollard_14",
+     "kind": "bollard",
+     "x": 56,
+     "z": 39,
+     "y": 0.15
+    },
+    {
+     "id": "rail_stair_n",
+     "kind": "handrail",
+     "x": 34,
+     "z": 30,
+     "y": 0.15,
+     "to": [
+      40,
+      30
+     ]
+    },
+    {
+     "id": "rail_stair_e",
+     "kind": "handrail",
+     "x": 40,
+     "z": 30,
+     "y": 0.15,
+     "to": [
+      40,
+      33
+     ]
+    },
+    {
+     "id": "rail_stair_w",
+     "kind": "handrail",
+     "x": 34,
+     "z": 30,
+     "y": 0.15,
+     "to": [
+      34,
+      33
+     ]
+    },
+    {
+     "id": "kiosk_1",
+     "kind": "kiosk",
+     "x": 20,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "hydrant_1",
+     "kind": "hydrant",
+     "x": 57,
+     "z": 38.4,
+     "y": 0.15
+    },
+    {
+     "id": "bin_1",
+     "kind": "bin",
+     "x": 8,
+     "z": 30,
+     "y": 0.15
+    },
+    {
+     "id": "bin_2",
+     "kind": "bin",
+     "x": 35,
+     "z": 9.5,
+     "y": 0.15
+    },
+    {
+     "id": "bed_1",
+     "kind": "flower_bed",
+     "x": 32,
+     "z": 14,
+     "y": 0.15
+    },
+    {
+     "id": "table_1",
+     "kind": "cafe_table",
+     "x": 46,
+     "z": 20.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_1a",
+     "kind": "cafe_chair",
+     "x": 45.25,
+     "z": 20.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_1b",
+     "kind": "cafe_chair",
+     "x": 46.75,
+     "z": 20.5,
+     "y": 0.15
+    },
+    {
+     "id": "cup_1",
+     "kind": "cup",
+     "x": 46.15,
+     "z": 20.62,
+     "y": 0.9
+    },
+    {
+     "id": "bottle_1",
+     "kind": "bottle",
+     "x": 45.85,
+     "z": 20.4,
+     "y": 0.9
+    },
+    {
+     "id": "table_2",
+     "kind": "cafe_table",
+     "x": 49,
+     "z": 20.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_2a",
+     "kind": "cafe_chair",
+     "x": 48.25,
+     "z": 20.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_2b",
+     "kind": "cafe_chair",
+     "x": 49.75,
+     "z": 20.5,
+     "y": 0.15
+    },
+    {
+     "id": "cup_2",
+     "kind": "cup",
+     "x": 49.15,
+     "z": 20.62,
+     "y": 0.9
+    },
+    {
+     "id": "table_3",
+     "kind": "cafe_table",
+     "x": 52,
+     "z": 20.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_3a",
+     "kind": "cafe_chair",
+     "x": 51.25,
+     "z": 20.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_3b",
+     "kind": "cafe_chair",
+     "x": 52.75,
+     "z": 20.5,
+     "y": 0.15
+    },
+    {
+     "id": "cup_3",
+     "kind": "cup",
+     "x": 52.15,
+     "z": 20.62,
+     "y": 0.9
+    },
+    {
+     "id": "bottle_3",
+     "kind": "bottle",
+     "x": 51.85,
+     "z": 20.4,
+     "y": 0.9
+    },
+    {
+     "id": "table_4",
+     "kind": "cafe_table",
+     "x": 46,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "chair_4a",
+     "kind": "cafe_chair",
+     "x": 45.25,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "chair_4b",
+     "kind": "cafe_chair",
+     "x": 46.75,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "cup_4",
+     "kind": "cup",
+     "x": 46.15,
+     "z": 24.12,
+     "y": 0.9
+    },
+    {
+     "id": "table_5",
+     "kind": "cafe_table",
+     "x": 49,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "chair_5a",
+     "kind": "cafe_chair",
+     "x": 48.25,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "chair_5b",
+     "kind": "cafe_chair",
+     "x": 49.75,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "cup_5",
+     "kind": "cup",
+     "x": 49.15,
+     "z": 24.12,
+     "y": 0.9
+    },
+    {
+     "id": "bottle_5",
+     "kind": "bottle",
+     "x": 48.85,
+     "z": 23.9,
+     "y": 0.9
+    },
+    {
+     "id": "table_6",
+     "kind": "cafe_table",
+     "x": 52,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "chair_6a",
+     "kind": "cafe_chair",
+     "x": 51.25,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "chair_6b",
+     "kind": "cafe_chair",
+     "x": 52.75,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "cup_6",
+     "kind": "cup",
+     "x": 52.15,
+     "z": 24.12,
+     "y": 0.9
+    },
+    {
+     "id": "table_7",
+     "kind": "cafe_table",
+     "x": 46,
+     "z": 27.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_7a",
+     "kind": "cafe_chair",
+     "x": 45.25,
+     "z": 27.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_7b",
+     "kind": "cafe_chair",
+     "x": 46.75,
+     "z": 27.5,
+     "y": 0.15
+    },
+    {
+     "id": "cup_7",
+     "kind": "cup",
+     "x": 46.15,
+     "z": 27.62,
+     "y": 0.9
+    },
+    {
+     "id": "bottle_7",
+     "kind": "bottle",
+     "x": 45.85,
+     "z": 27.4,
+     "y": 0.9
+    },
+    {
+     "id": "table_8",
+     "kind": "cafe_table",
+     "x": 49,
+     "z": 27.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_8a",
+     "kind": "cafe_chair",
+     "x": 48.25,
+     "z": 27.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_8b",
+     "kind": "cafe_chair",
+     "x": 49.75,
+     "z": 27.5,
+     "y": 0.15
+    },
+    {
+     "id": "cup_8",
+     "kind": "cup",
+     "x": 49.15,
+     "z": 27.62,
+     "y": 0.9
+    },
+    {
+     "id": "table_9",
+     "kind": "cafe_table",
+     "x": 52,
+     "z": 27.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_9a",
+     "kind": "cafe_chair",
+     "x": 51.25,
+     "z": 27.5,
+     "y": 0.15
+    },
+    {
+     "id": "chair_9b",
+     "kind": "cafe_chair",
+     "x": 52.75,
+     "z": 27.5,
+     "y": 0.15
+    },
+    {
+     "id": "cup_9",
+     "kind": "cup",
+     "x": 52.15,
+     "z": 27.62,
+     "y": 0.9
+    },
+    {
+     "id": "bottle_9",
+     "kind": "bottle",
+     "x": 51.85,
+     "z": 27.4,
+     "y": 0.9
+    },
+    {
+     "id": "pot_1",
+     "kind": "flower_pot",
+     "x": 44,
+     "z": 19,
+     "y": 0.15
+    },
+    {
+     "id": "pot_2",
+     "kind": "flower_pot",
+     "x": 44,
+     "z": 22,
+     "y": 0.15
+    },
+    {
+     "id": "pot_3",
+     "kind": "flower_pot",
+     "x": 44,
+     "z": 25,
+     "y": 0.15
+    },
+    {
+     "id": "pot_4",
+     "kind": "flower_pot",
+     "x": 44,
+     "z": 28,
+     "y": 0.15
+    },
+    {
+     "id": "box_1",
+     "kind": "cardboard_box",
+     "x": 22.0,
+     "z": 23.0,
+     "y": 0.15
+    },
+    {
+     "id": "box_2",
+     "kind": "cardboard_box",
+     "x": 22.0,
+     "z": 23.0,
+     "y": 0.55
+    },
+    {
+     "id": "box_3",
+     "kind": "cardboard_box",
+     "x": 22.1,
+     "z": 23.6,
+     "y": 0.15
+    },
+    {
+     "id": "cone_1",
+     "kind": "traffic_cone",
+     "x": 12.0,
+     "z": 41.0,
+     "y": 0.0
+    },
+    {
+     "id": "cone_2",
+     "kind": "traffic_cone",
+     "x": 12.8,
+     "z": 41.0,
+     "y": 0.0
+    },
+    {
+     "id": "cone_3",
+     "kind": "traffic_cone",
+     "x": 13.6,
+     "z": 41.0,
+     "y": 0.0
+    }
+   ],
+   "anchors": [
+    {
+     "id": "spawn_dog",
+     "kind": "spawn",
+     "x": 4,
+     "z": 24,
+     "y": 0.15
+    },
+    {
+     "id": "spawn_human",
+     "kind": "spawn",
+     "x": 3,
+     "z": 22.5,
+     "y": 0.15
+    },
+    {
+     "id": "route_0",
+     "kind": "poi",
+     "x": 3,
+     "z": 22.5,
+     "y": 0.15
+    },
+    {
+     "id": "route_1",
+     "kind": "poi",
+     "x": 12,
+     "z": 22.5,
+     "y": 0.15
+    },
+    {
+     "id": "route_2",
+     "kind": "poi",
+     "x": 26,
+     "z": 19,
+     "y": 0.15
+    },
+    {
+     "id": "route_3",
+     "kind": "poi",
+     "x": 40,
+     "z": 17,
+     "y": 0.15
+    },
+    {
+     "id": "route_4",
+     "kind": "poi",
+     "x": 44,
+     "z": 16.5,
+     "y": 0.15
+    },
+    {
+     "id": "route_5",
+     "kind": "poi",
+     "x": 55,
+     "z": 17,
+     "y": 0.15
+    },
+    {
+     "id": "route_6",
+     "kind": "poi",
+     "x": 55,
+     "z": 37.8,
+     "y": 0.15
+    },
+    {
+     "id": "route_7",
+     "kind": "poi",
+     "x": 44,
+     "z": 37.8,
+     "y": 0.15
+    },
+    {
+     "id": "route_8",
+     "kind": "poi",
+     "x": 30,
+     "z": 37.8,
+     "y": 0.15
+    },
+    {
+     "id": "route_9",
+     "kind": "poi",
+     "x": 14,
+     "z": 37.8,
+     "y": 0.15
+    },
+    {
+     "id": "route_10",
+     "kind": "poi",
+     "x": 14,
+     "z": 28,
+     "y": 0.15
+    },
+    {
+     "id": "route_11",
+     "kind": "poi",
+     "x": 3,
+     "z": 23,
+     "y": 0.15
+    },
+    {
+     "id": "pigeons_a",
+     "kind": "flock",
+     "x": 30,
+     "z": 27,
+     "y": 0.15
+    },
+    {
+     "id": "pigeons_b",
+     "kind": "flock",
+     "x": 26,
+     "z": 13,
+     "y": 0.15
+    },
+    {
+     "id": "pigeons_c",
+     "kind": "flock",
+     "x": 44,
+     "z": 31.5,
+     "y": 0.15
+    },
+    {
+     "id": "pigeons_d",
+     "kind": "flock",
+     "x": 8,
+     "z": 33,
+     "y": 0.15
+    },
+    {
+     "id": "cam_nw",
+     "kind": "camera",
+     "x": 7,
+     "z": 9,
+     "y": 8
+    },
+    {
+     "id": "cam_n",
+     "kind": "camera",
+     "x": 29,
+     "z": 2,
+     "y": 9
+    },
+    {
+     "id": "cam_ne",
+     "kind": "camera",
+     "x": 57,
+     "z": 9,
+     "y": 8
+    },
+    {
+     "id": "cam_se",
+     "kind": "camera",
+     "x": 57,
+     "z": 38.5,
+     "y": 8
+    },
+    {
+     "id": "cam_s",
+     "kind": "camera",
+     "x": 32,
+     "z": 46,
+     "y": 7
+    },
+    {
+     "id": "cam_sw",
+     "kind": "camera",
+     "x": 7,
+     "z": 38.5,
+     "y": 8
+    }
+   ]
+  }
+ ]
+}

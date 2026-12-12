@@ -18,11 +18,12 @@ Checked on Windows 11, 2026-12-12. Versions are pinned in `rokit.toml`.
 | What | Command |
 |---|---|
 | Tests | `lune run tests/run` |
-| Format | `stylua src tests` (CI runs `--check`) |
-| Lint | `selene src tests` |
+| Format | `stylua src tests tools` (CI runs `--check`) |
+| Lint | `selene src tests tools` |
 | Type check the sim | `luau-lsp analyze --platform=standard src/sim` (CI only, see below) |
 | Sync into Studio | `rojo serve`, then Connect in Studio's Rojo plugin |
 | Rope cost | `lune run tools/bench_rope` |
+| Whole-pair cost | `lune run tools/bench_world` |
 
 CI (`.github/workflows/checks.yml`) runs format, lint, the type check and
 the tests on every pull request.
@@ -42,6 +43,16 @@ the tests on every pull request.
   `require("./x")` resolves to sibling ModuleScripts, as under Lune.
 - Studio's server matches Lune's speed for the rope: 0.063 ms a step
   in Studio, 0.0625 under Lune on the same laptop.
+
+- Checking a port against PoLR 2 itself: `git archive HEAD` of PoLR 2
+  into a scratch folder, then its Godot (`godot/` in PoLR 2) with
+  `--headless --path <scratch> -s <script>` prints a trace to diff with the
+  same session under Lune. PoLR 2 stays untouched; Godot writes its import
+  cache only in the scratch copy. This found the layout's rounding bug:
+  Godot builds solids from single-precision Vector2s, so the port builds
+  them with vector math too.
+- Benchmarks on the laptop vary with its load (the same run read twice as
+  slow later in a day): take the fastest of several runs.
 
 ## What does not work, or is not checked yet
 

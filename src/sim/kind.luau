@@ -20,7 +20,13 @@ export type Kind = {
 	radius: number,
 	height: number,
 	size: vector,
+	-- Wall thickness for kinds laid along a barrier polyline.
+	thickness: number,
 	color: string,
+	-- A loose thing knocked about by presentation only: walk-through and
+	-- rope none, so the sim never sees it.
+	loose: boolean,
+	mass: number, -- kg, loose kinds only
 }
 
 local Kind = {}
@@ -34,7 +40,10 @@ function Kind.new(id: string, shape: Shape, rope: Rope, body: Body?): Kind
 		radius = 0,
 		height = 0,
 		size = vector.zero,
+		thickness = 0,
 		color = "#888888",
+		loose = false,
+		mass = 0,
 	}
 end
 
