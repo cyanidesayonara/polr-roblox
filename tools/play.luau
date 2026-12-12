@@ -14,6 +14,7 @@
 -- in out/playtest/. Needs gh, git and rojo on the PATH.
 local DateTime = require("@lune/datetime")
 local fs = require("@lune/fs")
+local net = require("@lune/net")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 local stdio = require("@lune/stdio")
@@ -36,6 +37,35 @@ end
 
 local function say(text: string)
 	stdio.write(text .. "\n")
+end
+
+-- A line of answer, trimmed; nil when input has ended. Plain lines rather
+-- than Lune's prompts, which abort the whole run when input is not a
+-- terminal and so would strand the checkout on the pull request's branch.
+local function answer(question: string): string?
+	stdio.write(question .. " > ")
+	local line = stdio.readLine()
+	if line == nil then
+		return nil
+	end
+	return (string.gsub(line, "^%s*(.-)%s*$", "%1"))
+end
+
+-- One of options by number; nil when input has ended or nothing fits.
+local function choose(question: string, options: { string }): number?
+	say(question)
+	for i, o in options do
+		say(`  {i}. {o}`)
+	end
+	local a = answer("Number (Enter for 1)")
+	if a == nil then
+		return nil
+	end
+	if a == "" then
+		return 1
+	end
+	local n = tonumber(a)
+	return if n and options[n] then n else nil
 end
 
 local function bold(text: string): string
@@ -121,12 +151,11 @@ local function ask(item: FeelCard.Item, of: number): FeelCard.Played?
 	if item.expect ~= "" then
 		say(`      Expect: {item.expect}`)
 	end
-	local answer = stdio.prompt(
-		"text",
-		"Enter: pass   f: fail   s: skip   q: stop   or type a note"
-	) or ""
-	answer = string.gsub(answer, "^%s*(.-)%s*$", "%1")
-	local lower = string.lower(answer)
+	local said = answer("Enter: pass   f: fail   s: skip   q: stop   or type a note")
+	if said == nil then
+		return nil
+	end
+	local lower = string.lower(said)
 	if lower == "" then
 		return { item = item, result = "pass", note = "" }
 	elseif lower == "q" then
@@ -134,12 +163,16 @@ local function ask(item: FeelCard.Item, of: number): FeelCard.Played?
 	elseif lower == "s" then
 		return { item = item, result = "skip", note = "" }
 	elseif lower == "f" then
-		local note = stdio.prompt("text", "What happened instead?") or ""
-		return { item = item, result = "fail", note = note }
+		return { item = item, result = "fail", note = answer("What happened instead?") or "" }
 	end
-	local pick = stdio.prompt("select", "Pass, fail or skip?", { "pass", "fail", "skip" }) or 1
+	local pick = choose("Pass, fail or skip?", { "pass", "fail", "skip" }) or 1
 	local results: { FeelCard.Result } = { "pass", "fail", "skip" }
-	return { item = item, result = results[pick], note = answer }
+	return { item = item, result = results[pick], note = said }
+end
+
+local function serving(): boolean
+	local ok, r = pcall(net.request, "http://localhost:34872/api/rojo")
+	return ok and r.ok
 end
 
 local function walk(n: number, dry: boolean)
@@ -165,18 +198,22 @@ local function walk(n: number, dry: boolean)
 	)
 	run("gh", { "pr", "checkout", tostring(n) })
 
+	-- Our own `rojo serve`, unless one already serves.
 	local rojo = nil
-	local started, child = pcall(process.create, "rojo", { "serve" })
-	if started then
-		rojo = child
-		task.wait(1.5)
-		local s = child:status()
-		if s and s.code ~= nil then
-			say("Rojo stopped at once; one may be serving already. Carrying on with that one.")
-			rojo = nil
+	if not serving() then
+		local started, child = pcall(process.create, "rojo", { "serve" })
+		if started then
+			rojo = child
 		end
-	else
-		say("Could not start rojo; start `rojo serve` yourself in another terminal.")
+		for _ = 1, 20 do
+			if serving() then
+				break
+			end
+			task.wait(0.25)
+		end
+	end
+	if not serving() then
+		say("Rojo is not serving; start `rojo serve` in another terminal.")
 	end
 
 	local ok, err = pcall(function()
@@ -185,7 +222,9 @@ local function walk(n: number, dry: boolean)
 		for _, line in card.setup do
 			say(line)
 		end
-		stdio.prompt("text", "Connect Rojo in Studio, set things up as above, then press Enter")
+		if answer("Connect Rojo in Studio, set things up as above, then press Enter") == nil then
+			return
+		end
 		local t: FeelCard.Playtest = {
 			pr = n,
 			commit = pr.headRefOid,
@@ -200,7 +239,7 @@ local function walk(n: number, dry: boolean)
 			end
 			table.insert(t.played, p)
 		end
-		t.fun = stdio.prompt("text", "Fun 1-5, and why (Enter to leave out)") or ""
+		t.fun = answer("Fun 1-5, and why (Enter to leave out)") or ""
 		local comment = FeelCard.comment(t)
 		fs.writeDir("out/playtest")
 		local file = `out/playtest/pr-{n}-{DateTime.now():formatLocalTime("%Y%m%d-%H%M%S")}.md`
@@ -211,7 +250,11 @@ local function walk(n: number, dry: boolean)
 		local verdict = FeelCard.verdict(t)
 		if dry then
 			say("A dry run: nothing posted.")
-		elseif verdict and stdio.prompt("confirm", `Post this on #{n} and label it {verdict}?`) then
+		elseif
+			verdict
+			and string.lower(answer(`Post this on #{n} and label it {verdict}? y/n`) or "")
+				== "y"
+		then
 			post(t, verdict, file)
 			say(`Posted on #{n}.`)
 		end
@@ -249,7 +292,7 @@ elseif args[1] == nil then
 			table.insert(names, describe(pr, prs))
 		end
 		table.insert(names, "Done for today")
-		local pick = stdio.prompt("select", "Which pull request?", names)
+		local pick = choose("Which pull request?", names)
 		if pick == nil or pick > #prs then
 			break
 		end
