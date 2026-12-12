@@ -25,3 +25,12 @@ Each says who decided and when.
 7. **Publishing waits for POLR 1.** Kickoff: nothing is published and no ad
    money spent before POLR 1 1.83 is on CrazyGames and Santtu says go. It
    does not block the spike.
+8. **Working title: Leash Party.** Santtu, 2026-12-12. Subtitle "a Path
+   of Leash Resistance game". Short and easy for kids to search and spell;
+   "Fiesta" was set aside as Spanish in a Catalan plaça. Pending a
+   trademark search and a check for Roblox games already using the name;
+   the repo keeps its working name until then.
+9. **The sim uses Luau's native vector.** 2026-12-12. Points are `vector`
+   values (Roblox's Vector3 is the same type), single precision like PoLR
+   2's; scalars are doubles. 2D footprints are vectors whose y is world z.
+   Arrays and obstacle ids are 1-based; 0 means none.

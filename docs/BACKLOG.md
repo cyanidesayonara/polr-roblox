@@ -19,16 +19,22 @@ what done looks like.
 
 ## The rope spike (about two weeks, the gate)
 
-4. **Port the rope.** PoLR 2's `sim/rope_sim.gd` and its helpers
-   (`rope_wrap`, `rope_near`, `rope_ends`, `rope_lift`, `rope_obstacles`,
-   `rope_points`), `sim_math`, `collide` and `solid_grid` to `src/sim/`,
-   with the registry's kinds as `src/sim/kinds.luau`. Done when the ported
-   `test_rope_pair` cases pass under Lune.
-5. **Port the pair.** `dog_sim`, `human_sim`, `tug_sim`, `whirl_sim` and
-   `sim_world` (the step order). Done when `test_tug_and_yank`,
-   `test_whirl_and_fling` and `test_leash_matrix`'s four promises pass.
-6. **Server cost.** Done when a Lune benchmark and a Studio server
-   measurement give the solver's time per frame at 4, 6, 8 and 12 pairs.
+4. **Port the rope.** Done (2026-12-12): PoLR 2's `rope_sim` and its
+   helpers (`rope_wrap`, `rope_near`, `rope_ends`, `rope_lift`,
+   `rope_obstacles`, `rope_points`), `sim_math`, kinds and solids are in
+   `src/sim/`, and PoLR 2's rope unit tests (`test_rope`,
+   `test_rope_height`, `test_rope_bars`, `test_rope_lift`) pass under Lune:
+   44 cases. Not carried over: the Godot state-hash pins.
+5. **Port the pair.** `dog_sim`, `human_sim`, `tug_sim`, `whirl_sim`,
+   `collide`, `solid_grid` and `sim_world` (the step order), with the
+   registry's kinds as `src/sim/kinds.luau`. Done when `test_rope_pair`,
+   `test_tug_and_yank`, `test_whirl_and_fling` and `test_leash_matrix`'s four
+   promises pass.
+6. **Server cost.** Half done: `lune run tools/bench_rope` gives 0.46 ms a
+   60 Hz frame for 4 pairs, 0.72 for 6, 1.18 for 8 and 1.50 for 12 (9
+   percent of a frame) on Santtu's laptop, with about half the rope steps
+   touching an obstacle. Done when a Studio server measurement confirms or
+   corrects it, with the pairs from item 5 in place of the scripted ones.
 7. **Grey-box plaça.** Needs 2. Poles, two benches, a lamp, a fountain;
    block dogs and humans; ropes drawn with Beams; a scripted high
    three-quarter camera; keyboard, gamepad and phone controls (stick,

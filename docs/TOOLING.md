@@ -22,6 +22,7 @@ Checked on Windows 11, 2026-12-12. Versions are pinned in `rokit.toml`.
 | Lint | `selene src tests` |
 | Type check the sim | `luau-lsp analyze --platform=standard src/sim` (CI only, see below) |
 | Sync into Studio | `rojo serve`, then Connect in Studio's Rojo plugin |
+| Rope cost | `lune run tools/bench_rope` |
 
 CI (`.github/workflows/checks.yml`) runs format, lint, the type check and
 the tests on every pull request.
@@ -40,8 +41,10 @@ the tests on every pull request.
 
 - **luau-lsp's command line on this machine.** `luau-lsp analyze` cannot
   open any path under `C:\Users\SanttuNykänen` (the "ä" comes out garbled:
-  "path does not exist"). CI runs it on Linux instead. Whether the VS Code
-  extension has the same trouble is not checked yet.
+  "path does not exist"). CI runs it on Linux instead. To check before
+  pushing, copy `src/sim`, `.luaurc` and `rokit.toml` to a folder under
+  `C:\Users\Public` and run it there. Whether the VS Code extension has the
+  same trouble is not checked yet.
 - **The `rokit` shim in Git Bash** refused `rokit add` with "has not been
   marked as trusted" until `rokit trust` was run first; run trust, then add.
 - **Require by string inside Studio** is not checked yet (BACKLOG item 3).
