@@ -26,10 +26,10 @@ jobs:
         run: rokit install --no-trust-check
 
       - name: Format
-        run: stylua --check src tests
+        run: stylua --check src tests tools
 
       - name: Lint
-        run: selene src tests
+        run: selene src tests tools
 
       - name: Type check the sim
         run: luau-lsp analyze --platform=standard src/sim

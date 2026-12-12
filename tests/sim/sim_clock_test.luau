@@ -16,6 +16,15 @@ T.test("a long hitch is capped, then time is dropped", function()
 	local clock = SimClock.new()
 	T.eq(SimClock.advance(clock, 2.0), SimClock.MAX_STEPS, "steps after a 2 s stall")
 	T.eq(SimClock.alpha(clock), 0, "alpha after dropping time")
+	T.near(clock.dropped, 2.0 - SimClock.MAX_STEPS * SimClock.DT, 1e-9, "the time thrown away")
+end)
+
+T.test("steady frames drop nothing", function()
+	local clock = SimClock.new()
+	for _ = 1, 600 do
+		SimClock.advance(clock, 1 / 60)
+	end
+	T.eq(clock.dropped, 0, "dropped")
 end)
 
 T.test("negative frame time runs nothing", function()
