@@ -279,7 +279,7 @@ end
 
 function TugSim.state(t: Tug): string
 	return string.pack(
-		"<Bdddddddd",
+		"<Bdddddddff",
 		t.state,
 		t.patience,
 		t.state_timer,
@@ -288,8 +288,24 @@ function TugSim.state(t: Tug): string
 		t.dog_mass,
 		t.human_mass,
 		t.dog_pull_vel.x,
+		t.dog_pull_vel.y,
 		t.dog_pull_vel.z
 	)
+end
+
+-- Reads TugSim.state back from s at pos; returns the position after it.
+function TugSim.load(t: Tug, s: string, pos: number): number
+	local st, patience, timer, tension, base_rest, dog_mass, human_mass, vx, vy, vz, after =
+		string.unpack("<Bdddddddff", s, pos)
+	t.state = st
+	t.patience = patience
+	t.state_timer = timer
+	t.tension = tension
+	t.base_rest = base_rest
+	t.dog_mass = dog_mass
+	t.human_mass = human_mass
+	t.dog_pull_vel = vector.create(vx, vy, vz)
+	return after
 end
 
 return TugSim

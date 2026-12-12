@@ -55,7 +55,10 @@ export type Options = {
 
 -- Without a layout the dogs stand at the origin on an empty plane and there
 -- are no humans. With one, each pair starts at the spawn_dog and
--- spawn_human anchors and the human wants the route_* anchors.
+-- spawn_human anchors and the human wants the route_* anchors. On a looping
+-- route the pairs are seated round it instead: pair i starts at corner i
+-- (the dog where spawn_dog sits from spawn_human) and walks on from there;
+-- past one pair a corner, PAIR_OFFSET apart.
 function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?): SimWorld
 	local w: SimWorld = {
 		tick = 0,
@@ -79,20 +82,24 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 	w.rope_obstacles = RopeObstacles.from_solids(w.solids)
 	w.solid_grid = SolidGrid.new(w.solids)
 	local route = Layout.route(layout, "route")
+	local spawn_human = Layout.anchor(layout, "spawn_human")
+	local heel = Layout.anchor(layout, "spawn_dog") - spawn_human
+	local loop = options ~= nil and options.loop_route == true and #route > 0
 	for i = 1, players do
-		local off = SimWorld.PAIR_OFFSET * (i - 1)
-		w.dogs[i].position = Layout.anchor(layout, "spawn_dog") + off
 		local h = HumanSim.new()
-		local wanted = {}
-		for _, p in route do
-			table.insert(wanted, p + off)
+		local at = spawn_human + SimWorld.PAIR_OFFSET * (i - 1)
+		local first = 1
+		if loop then
+			first = (i - 1) % #route + 1
+			at = route[first] + SimWorld.PAIR_OFFSET * ((i - 1) // #route)
 		end
-		HumanSim.start(
-			h,
-			Layout.anchor(layout, "spawn_human") + off,
-			wanted,
-			options and options.loop_route
-		)
+		local off = at - (if loop then route[first] else spawn_human)
+		local wanted = {}
+		for k = 0, #route - 1 do
+			table.insert(wanted, route[(first - 1 + k) % #route + 1] + off)
+		end
+		w.dogs[i].position = at + heel
+		HumanSim.start(h, at, wanted, loop)
 		table.insert(w.humans, h)
 		HumanSim.fit_hand(h, w.rope_obstacles)
 		local rope = RopeSim.new()
@@ -255,9 +262,10 @@ function SimWorld.reset_leash(w: SimWorld, i: number)
 end
 
 -- Every piece of state in a fixed order, as bytes. Equal states mean equal
--- worlds: the basis of replays, snapshots and determinism tests.
+-- worlds: the basis of replays, snapshots and determinism tests. load reads
+-- it back into a world with the same pairs, exactly.
 function SimWorld.state(w: SimWorld): string
-	local parts = { string.pack("<i8", w.tick) }
+	local parts = { string.pack("<i8i2", w.tick, #w.dogs) }
 	for _, d in w.dogs do
 		table.insert(parts, DogSim.state(d))
 	end
@@ -274,6 +282,32 @@ function SimWorld.state(w: SimWorld): string
 		table.insert(parts, WhirlSim.state(wh))
 	end
 	return table.concat(parts)
+end
+
+-- Reads SimWorld.state from s at pos (default 1) into w, which must hold the
+-- same pairs; returns the position after it.
+function SimWorld.load(w: SimWorld, s: string, pos: number?): number
+	local tick, pairs, at = string.unpack("<i8i2", s, pos or 1)
+	if pairs ~= #w.dogs then
+		error(`state has {pairs} pairs, the world {#w.dogs}`)
+	end
+	w.tick = tick
+	for _, d in w.dogs do
+		at = DogSim.load(d, s, at)
+	end
+	for _, h in w.humans do
+		at = HumanSim.load(h, s, at)
+	end
+	for _, r in w.ropes do
+		at = RopeSim.load(r, s, at)
+	end
+	for _, t in w.tugs do
+		at = TugSim.load(t, s, at)
+	end
+	for _, wh in w.whirls do
+		at = WhirlSim.load(wh, s, at)
+	end
+	return at
 end
 
 return SimWorld

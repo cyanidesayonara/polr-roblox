@@ -8,6 +8,15 @@
       },
       "Shared": {
         "$path": "src/shared"
+      },
+      "Net": {
+        "$className": "Folder",
+        "Inputs": {
+          "$className": "RemoteEvent"
+        },
+        "Snapshot": {
+          "$className": "RemoteEvent"
+        }
       }
     },
     "ServerScriptService": {
