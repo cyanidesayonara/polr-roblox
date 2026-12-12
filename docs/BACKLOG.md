@@ -59,9 +59,10 @@ what done looks like.
    shows "Woof!" and does nothing else yet; the human says "Hm?", "Hey!"
    and "Heel!" through the leash conversation and "Whoa!" when flung.
    `tests/scenario/placa_test.luau` checks the loop, a lap at heel and a
-   whirl at a corner lamp in the sim. Watch in play: a dog held into the wall while her human walks
-   away is jostled back along it (0.6 m over a few seconds in a scripted
-   test); the leash's promises do not cover walls yet.
+   whirl at a corner lamp in the sim. Watch in play: a dog held into the
+   wall while her human walks away is jostled back along it (0.6 m over a
+   few seconds in a scripted test); the leash's promises do not cover walls
+   yet.
 8. **Networking, scheme A.** Server authoritative, client predicts its own
    pair. Done when it runs at 100 and 200 ms under network simulation.
 9. **Networking, scheme B.** Each client owns its own pair; the server
