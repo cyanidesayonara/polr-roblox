@@ -1,0 +1,38 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rokit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.2.0 --repo rojo-rbx/rokit --pattern 'rokit-1.2.0-linux-x86_64.zip' --dir /tmp/rokit
+          unzip -q /tmp/rokit/rokit-1.2.0-linux-x86_64.zip -d /tmp/rokit
+          /tmp/rokit/rokit self-install
+          echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+
+      - name: Install tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: rokit install --no-trust-check
+
+      - name: Format
+        run: stylua --check src tests
+
+      - name: Lint
+        run: selene src tests
+
+      - name: Type check the sim
+        run: luau-lsp analyze --platform=standard src/sim
+
+      - name: Tests
+        run: lune run tests/run

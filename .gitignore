@@ -1,0 +1,6 @@
+# Studio places and lock files: the source of truth is src/.
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json

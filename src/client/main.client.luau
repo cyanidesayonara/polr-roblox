@@ -1,0 +1,2 @@
+--!strict
+-- Client entry. Empty until the grey-box plaça (BACKLOG item 7).
