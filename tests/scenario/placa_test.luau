@@ -113,4 +113,39 @@ T.test("a wrap and a pull at a corner lamp whirls once and comes clear", functio
 	T.ok(w.whirls[1].state ~= WhirlSim.State.WHIRLING, "the whirl ended")
 end)
 
+T.test("four pairs sit one to a corner and walk the loop at heel", function()
+	local w = SimWorld.new(4, LAYOUT, { loop_route = true })
+	local route = Layout.route(LAYOUT, "route")
+	for i = 1, 4 do
+		T.near(
+			vector.magnitude(w.humans[i].position - route[i]),
+			0,
+			1e-5,
+			`human {i} at corner {i}`
+		)
+	end
+	local probes = {}
+	for i = 1, 4 do
+		probes[i] = LeashProbe.new(i)
+		LeashProbe.start(probes[i], w)
+	end
+	for _ = 1, 30 * SimClock.HZ do
+		local frames = {}
+		for i = 1, 4 do
+			frames[i] =
+				InputFrame.make(Street.toward(w.dogs[i].position, w.humans[i].position + HEEL))
+		end
+		SimWorld.step(w, frames)
+		for i = 1, 4 do
+			LeashProbe.sample(probes[i], w, frames[i])
+		end
+	end
+	for i = 1, 4 do
+		local broken = LeashProbe.broken(probes[i], `pair {i}`)
+		T.eq(#broken, 0, table.concat(broken, "; "))
+		T.eq(probes[i].whirls, 0, `pair {i}: no whirl`)
+		T.ok(not w.humans[i].arrived, `human {i} still walking`)
+	end
+end)
+
 return T

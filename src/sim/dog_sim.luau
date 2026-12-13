@@ -70,10 +70,12 @@ function DogSim.collide(dog: Dog, grid: SolidGrid.SolidGrid)
 	dog.position = vector.create(fixed.x, Collide.floor_near(grid, fixed, fixed.y), fixed.z)
 end
 
+-- The dog's whole state as bytes. Vectors go as 4-byte floats, which is
+-- exact: they are single precision.
 function DogSim.state(dog: Dog): string
 	local p, v, f = dog.position, dog.velocity, dog.facing
 	return string.pack(
-		"<dddddddddB",
+		"<fffffffffB",
 		p.x,
 		p.y,
 		p.z,
@@ -85,6 +87,16 @@ function DogSim.state(dog: Dog): string
 		f.z,
 		if dog.planted then 1 else 0
 	)
+end
+
+-- Reads DogSim.state back from s at pos; returns the position after it.
+function DogSim.load(dog: Dog, s: string, pos: number): number
+	local px, py, pz, vx, vy, vz, fx, fy, fz, planted, after = string.unpack("<fffffffffB", s, pos)
+	dog.position = vector.create(px, py, pz)
+	dog.velocity = vector.create(vx, vy, vz)
+	dog.facing = vector.create(fx, fy, fz)
+	dog.planted = planted == 1
+	return after
 end
 
 return DogSim

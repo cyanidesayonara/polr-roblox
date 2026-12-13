@@ -63,8 +63,36 @@ what done looks like.
    wall while her human walks away is jostled back along it (0.6 m over a
    few seconds in a scripted test); the leash's promises do not cover walls
    yet.
-8. **Networking, scheme A.** Server authoritative, client predicts its own
-   pair. Done when it runs at 100 and 200 ms under network simulation.
+8. **Networking, scheme A.** Built, waiting on Santtu's Studio check
+   (2026-12-12). Server authoritative, client predicts its own pair. Done
+   when it runs at 100 and 200 ms under network simulation.
+   - `src/sim/net_server.luau` steps the one true world at 120 Hz, taking
+     one numbered input a tick from each player's queue (repeating the
+     last when it runs dry, dropping the oldest past 100 ms) and sends the
+     whole world 20 times a second with each player's last input taken.
+   - `src/sim/net_client.luau` loads each snapshot, plays its own untaken
+     inputs again on top and guesses everyone else from their last input.
+     Corrections are drawn away over about 0.1 s, not jumped.
+   - `SimWorld.load` restores a world exactly from `SimWorld.state`.
+     Vectors go as 4-byte floats, which is exact for single precision.
+   - On the looping plaça pairs sit one to a corner. Players join and leave
+     without resetting anyone else.
+   - `tests/scenario/net_a_test.luau` runs whole sessions over a fake
+     network. Findings:
+     - A lone player's guesses come true exactly at 100 ms each way, with
+       or without 50 ms of jitter (ordered delivery), so her own dog is
+       never corrected.
+     - Another player's dog is guessed from a stale input, so it is
+       corrected by up to 0.7 m (100 ms round trip) or 1.2 m (200 ms),
+       drawn away over a moment.
+     - Snapshots are about 1 KB a pair: 40 KB/s down for two pairs at
+       20 Hz. Four pairs would pass Roblox's suggested 50 KB/s, so the
+       format needs to shrink (deltas, 16-bit rope points) before rounds
+       of more players.
+     - Each snapshot replays every untaken tick of the whole world: about
+       24 ticks at a 200 ms round trip.
+   - Not yet: the other players' barks show only when the server saw them
+     in its last 50 ms, and nobody's name floats over their pair.
 9. **Networking, scheme B.** Each client owns its own pair; the server
    resolves contacts between pairs. Done as 8.
 10. **Round designs.** Done (2026-12-13): Santtu picked **Tag** as the

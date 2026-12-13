@@ -644,14 +644,19 @@ function RopeSim.cap(rope: Rope, dog_mass: number, human_mass: number): (vector,
 end
 
 -- The rope's whole state as bytes: what a replay, a hash or the network
--- needs to rebuild it exactly.
+-- needs to rebuild it exactly. That includes the measures a step reads from
+-- the step before (stretch and contacts among them); vectors go as 4-byte
+-- floats, exact for single precision.
+local POINT = "<ffffffi2B"
+local TAIL = "<ddBBdd" .. "ddddddi2di2"
+
 function RopeSim.state(rope: Rope): string
 	local parts = table.create(N + 1)
 	for i = 1, N do
 		local p = rope.points[i]
 		local q = rope.prev[i]
 		parts[i] = string.pack(
-			"<ddddddi4B",
+			POINT,
 			p.x,
 			p.y,
 			p.z,
@@ -663,15 +668,54 @@ function RopeSim.state(rope: Rope): string
 		)
 	end
 	parts[N + 1] = string.pack(
-		"<ddBBdd",
+		TAIL,
 		rope.rest,
 		rope.free_slip,
 		if rope.whirl then 1 else 0,
 		if rope.let_go then 1 else 0,
 		rope.heave,
-		rope.lift
+		rope.lift,
+		rope.length,
+		rope.stretch,
+		rope.taut,
+		rope.winding,
+		rope.human_end_winding,
+		rope.static_winding,
+		rope.contacts,
+		rope.nearest_pole_coil,
+		rope.nearest_pole
 	)
 	return table.concat(parts)
+end
+
+-- Reads RopeSim.state back from s at pos; returns the position after it.
+function RopeSim.load(rope: Rope, s: string, pos: number): number
+	for i = 1, N do
+		local px, py, pz, qx, qy, qz, touch, grounded, after = string.unpack(POINT, s, pos)
+		rope.points[i] = vector.create(px, py, pz)
+		rope.prev[i] = vector.create(qx, qy, qz)
+		rope.touch[i] = touch
+		rope.grounded[i] = grounded
+		pos = after
+	end
+	local rest, free_slip, whirl, let_go, heave, lift, length, stretch, taut, winding, end_winding, static_winding, contacts, coil, pole, after =
+		string.unpack(TAIL, s, pos)
+	rope.rest = rest
+	rope.free_slip = free_slip
+	rope.whirl = whirl == 1
+	rope.let_go = let_go == 1
+	rope.heave = heave
+	rope.lift = lift
+	rope.length = length
+	rope.stretch = stretch
+	rope.taut = taut
+	rope.winding = winding
+	rope.human_end_winding = end_winding
+	rope.static_winding = static_winding
+	rope.contacts = contacts
+	rope.nearest_pole_coil = coil
+	rope.nearest_pole = pole
+	return after
 end
 
 return RopeSim

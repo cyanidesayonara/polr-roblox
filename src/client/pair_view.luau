@@ -79,14 +79,15 @@ local function frame(at: Vector3, facing: Vector3): CFrame
 	return CFrame.lookAt(at, at + f)
 end
 
-function PairView.new(parent: Instance): PairView
+function PairView.new(parent: Instance, coat: Color3?): PairView
 	local folder = Instance.new("Folder")
 	folder.Name = "Pair"
 	-- Offsets from the feet; -z is forward (CFrame.lookAt's look vector).
-	local dog_head = part(folder, "dog_head", SAFFRON, Vector3.new(0.3, 0.28, 0.3))
+	local fur = coat or SAFFRON
+	local dog_head = part(folder, "dog_head", fur, Vector3.new(0.3, 0.28, 0.3))
 	local dog = {
 		{
-			part = part(folder, "dog_body", SAFFRON, Vector3.new(0.36, 0.3, 0.62)),
+			part = part(folder, "dog_body", fur, Vector3.new(0.36, 0.3, 0.62)),
 			offset = CFrame.new(0, 0.32, 0),
 		},
 		{ part = dog_head, offset = CFrame.new(0, 0.5, -0.36) },
@@ -103,7 +104,7 @@ function PairView.new(parent: Instance): PairView
 			offset = CFrame.new(0.13, 0.66, -0.34),
 		},
 		{
-			part = part(folder, "dog_tail", SAFFRON, Vector3.new(0.06, 0.06, 0.26)),
+			part = part(folder, "dog_tail", fur, Vector3.new(0.06, 0.06, 0.26)),
 			offset = CFrame.new(0, 0.45, 0.38) * CFrame.Angles(math.rad(35), 0, 0),
 		},
 		{
@@ -180,6 +181,10 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	local says = if pose.flung then "Whoa!" else SAYS[pose.tug_state]
 	view.human_bubble.Visible = says ~= nil
 	view.human_bubble.Text = says or ""
+end
+
+function PairView.destroy(view: PairView)
+	view.folder:Destroy()
 end
 
 function PairView.bark(view: PairView)

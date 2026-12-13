@@ -38,4 +38,13 @@ function LeashView.update(view: LeashView, points: { Vector3 })
 	end
 end
 
+function LeashView.destroy(view: LeashView)
+	for _, b in view.beams do
+		b:Destroy()
+	end
+	for _, a in view.attachments do
+		a:Destroy()
+	end
+end
+
 return LeashView

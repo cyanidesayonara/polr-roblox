@@ -288,9 +288,11 @@ function WhirlSim.step(
 	end
 end
 
+local FORMAT = "<Bddi4ffddddddfff"
+
 function WhirlSim.state(w: Whirl): string
 	return string.pack(
-		"<Bddi4dddddddddd",
+		FORMAT,
 		w.state,
 		w.arm_timer,
 		w.timer,
@@ -304,8 +306,28 @@ function WhirlSim.state(w: Whirl): string
 		w.turn_budget,
 		w.turns_done,
 		w.fling_vel.x,
+		w.fling_vel.y,
 		w.fling_vel.z
 	)
+end
+
+-- Reads WhirlSim.state back from s at pos; returns the position after it.
+function WhirlSim.load(w: Whirl, s: string, pos: number): number
+	local st, arm, timer, pole, cx, cy, orbit, angle, spin, omega, budget, done, fx, fy, fz, after =
+		string.unpack(FORMAT, s, pos)
+	w.state = st
+	w.arm_timer = arm
+	w.timer = timer
+	w.pole_id = pole
+	w.pole_center = vector.create(cx, cy, 0)
+	w.orbit_r = orbit
+	w.angle = angle
+	w.spin_dir = spin
+	w.omega = omega
+	w.turn_budget = budget
+	w.turns_done = done
+	w.fling_vel = vector.create(fx, fy, fz)
+	return after
 end
 
 return WhirlSim

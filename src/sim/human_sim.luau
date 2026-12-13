@@ -252,10 +252,11 @@ function HumanSim.aim_hand(h: Human, at: vector)
 	end
 end
 
+-- The human's state as bytes; the route itself is the world's to rebuild.
 function HumanSim.state(h: Human): string
 	local parts = {}
 	for _, v in { h.position, h.velocity, h.facing, h.hand_dir, h.hand_off } do
-		table.insert(parts, string.pack("<ddd", v.x, v.y, v.z))
+		table.insert(parts, string.pack("<fff", v.x, v.y, v.z))
 	end
 	table.insert(
 		parts,
@@ -268,6 +269,23 @@ function HumanSim.state(h: Human): string
 		)
 	)
 	return table.concat(parts)
+end
+
+-- Reads HumanSim.state back from s at pos; returns the position after it.
+function HumanSim.load(h: Human, s: string, pos: number): number
+	local v: { vector } = {}
+	for k = 1, 5 do
+		local x, y, z, after = string.unpack("<fff", s, pos)
+		v[k] = vector.create(x, y, z)
+		pos = after
+	end
+	h.position, h.velocity, h.facing, h.hand_dir, h.hand_off = v[1], v[2], v[3], v[4], v[5]
+	local nxt, arrived, paused, loop, after = string.unpack("<i4BBB", s, pos)
+	h.next = nxt
+	h.arrived = arrived == 1
+	h.paused = paused == 1
+	h.loop = loop == 1
+	return after
 end
 
 return HumanSim
