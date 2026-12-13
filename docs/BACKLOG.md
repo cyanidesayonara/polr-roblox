@@ -197,10 +197,14 @@ what done looks like.
       pull back (the leash lab: whirl_ccw, whirl_twice), inside the
       leash's 0.15 m promise. The other scenarios didn't move.
     - Tests: `tests/scenario/soak_test.luau` plays all three seeds.
-    - **Left: a human flung into a solid.** 1 of 140 runs (plaza, 2 pairs,
-      seed 7, tick 7325): he bounces off it from tick to tick, so he never
-      reads as stopped, and the leash runs to 6.4 m for 0.15 s before the
-      dog meets it. Judging his move over the whole step, not each cap
-      move, would catch it. Reproduce: `lune run tools/soak --layout=plaza
-      --players=2 --seed=7 --seconds=120`.
+    - **Fixed: a human flung into a solid.** 1 of 140 runs (plaza, 2 pairs,
+      seed 7, tick 7325): bouncing sideways off a solid from tick to tick
+      kept the human's cap move above `CAP_HOLD_KEPT`, so `anchor` stayed
+      true while overstretch piled past `reach` and the leash ran to 6.4 m
+      for 0.15 s. A flung human still takes the cap first (`share = 0`),
+      but only a lifted rope keeps the dog as an anchor now: a free fling
+      meets the cap on the human alone (0 numbers moved in the leash lab)
+      while a human bouncing off a solid leaves the leftover stretch to the
+      dog. `tests/scenario/soak_test.luau` plays seed 7 alongside the other
+      regression seeds.
 
