@@ -198,8 +198,10 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 			local tag = fresh_tag
 			if tag and tag.to == d.id then
 				PairView.say(v.pair, "Tagged!", 1.2)
+				PairView.burst(v.pair, OWN_LEASH, 14)
 			elseif tag and tag.from == d.id then
 				PairView.say(v.pair, if tag.kind == "wrap" then "Wrapped! +5" else "Got you!", 1.2)
+				PairView.burst(v.pair, COATS[1], if tag.kind == "wrap" then 24 else 14)
 			end
 		else
 			d.pose.stopped = false
@@ -211,6 +213,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 					elseif ev.kind == "ball" then "Ball! +1"
 					else "Bone! +1"
 				PairView.say(v.pair, word, 1.2)
+				PairView.burst(v.pair, COATS[1], if ev.kind == "stick" then 26 else 16)
 			end
 		end
 		PairView.update(v.pair, d.pose, dt)

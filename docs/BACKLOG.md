@@ -228,6 +228,10 @@ what done looks like.
     now animates four-leg dog trot gait, bouncing ears, wagging tail, human
     two-leg stride, swinging left arm and phone tilt when bark-stopped or
     flung — pure CFrame math on Studio parts, zero sim changes.
+18. **Tactile particle VFX.** Done (2026-12-13): `src/client/pair_view.luau`
+    adds lightweight `ParticleEmitter` dust puffs while sprinting, brake
+    puffs on Plant, turquoise trail while flung and trencadís color bursts
+    on barks, tags, +5 wrap tags and Fetch frenzy deliveries.
 
 ## Prototype (after the spike go)
 
