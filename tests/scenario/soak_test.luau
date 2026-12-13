@@ -34,6 +34,27 @@ T.test("random play keeps every promise and covers wraps, whirls, flings and yan
 	end
 end)
 
+-- Found by the first long soak: whirled round a lamp, the human could not
+-- take the stretch of a dog running off, and the cap held her as the
+-- anchor, so the leash stayed at 1.3 times its reel and the human shook.
+T.test("a dog running off from a whirl meets the cap", function()
+	local r = Soak.new("street", 1, 8, 25)
+	Soak.run(r)
+	T.eq(table.concat(Soak.describe(r), "\n"), "", "street, seed 8")
+end)
+
+-- Found by the second long soak: a flung human (street, seed 10) and a
+-- leash riding over a box (plaza, seed 6) make the dog the anchor, and a
+-- solid stopped the human, so neither end took the stretch and the dog ran
+-- on past her leash.
+T.test("a pinned human leaves the cap to the dog", function()
+	for _, run in { { "street", 1, 10, 110 }, { "plaza", 2, 6, 108 } } do
+		local r = Soak.new(run[1], run[2], run[3], run[4])
+		Soak.run(r)
+		T.eq(table.concat(Soak.describe(r), "\n"), "", `{run[1]}, seed {run[3]}`)
+	end
+end)
+
 T.test("the checks catch what they look for", function()
 	local function invariants(r: Soak.Run): string
 		local seen = {}

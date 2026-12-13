@@ -177,14 +177,26 @@ what done looks like.
       runs on the street showed it.
       `InputFrame.make` now gives 0; the test that caught it is in
       `tests/sim/input_frame_test.luau`.
-    - **Not fixed: the leash overstretches in a whirl.** 63 of 140 runs,
-      on every layout: with the human whirled round a post, coiled 0.2 to 3
-      turns, the leash runs 6.0 to 7.1 m on its 5 m reel for over 0.1 s.
-      The cap gives the whole pull to the swinging human, and when he
-      can't take it the rope is meant to slide, but it stays long. On
-      street seed 8 the human jumps up to 0.35 m back and forth a tick,
-      which a player would see. PoLR 2's first soak found the same family
-      ("the cap in a whirl round two bollards") and fixed it in the game.
-      Reproduce: `lune run tools/soak --layout=street --players=1 --seed=8
-      --seconds=120`. Nothing else breached.
+    - **Fixed: the leash overstretched in a whirl.** 63 of 140 runs, on
+      every layout: whirled round a post, the human couldn't take the
+      stretch of a dog running off, and the cap held her as the anchor, so
+      the leash ran 6.0 to 7.1 m on its 5 m reel and the human shook
+      between orbit and cap. The port predated PoLR 2's fix: while
+      whirling, the dog now takes what the human can't. Only a flung
+      human or a leash riding over a box keeps her the anchor.
+    - **Fixed: the dog ran on past her leash with her human pinned.** The
+      next soak found 2 of 140: flung (street, seed 10) or with the leash
+      over a box (plaza, seed 6), the dog is the anchor, and a solid
+      stopped the human, so neither end took the stretch. A human a solid
+      stops now leaves the rest to the dog. This one may be in PoLR 2 too.
+    - The whirl changes cost a dog running off mid-whirl up to 0.11 m of
+      pull back (the leash lab: whirl_ccw, whirl_twice), inside the
+      leash's 0.15 m promise. The other scenarios didn't move.
+    - Tests: `tests/scenario/soak_test.luau` plays all three seeds.
+    - **Left: a human flung into a solid.** 1 of 140 runs (plaza, 2 pairs,
+      seed 7, tick 7325): he bounces off it from tick to tick, so he never
+      reads as stopped, and the leash runs to 6.4 m for 0.15 s before the
+      dog meets it. Judging his move over the whole step, not each cap
+      move, would catch it. Reproduce: `lune run tools/soak --layout=plaza
+      --players=2 --seed=7 --seconds=120`.
 
