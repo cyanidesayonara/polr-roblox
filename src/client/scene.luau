@@ -23,6 +23,7 @@ export type Scheme = {
 	outbox: () -> string?,
 	receive: (msg: string) -> (),
 	drawn: (dt: number) -> { Drawn },
+	stop_human: (seconds: number) -> (),
 }
 
 return {}

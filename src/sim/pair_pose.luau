@@ -14,6 +14,7 @@ export type PairPose = {
 	dog: vector,
 	dog_facing: vector,
 	planted: boolean,
+	barked: boolean,
 	human: vector,
 	human_facing: vector,
 	hand: vector,
@@ -34,6 +35,7 @@ function PairPose.of(w: SimWorld.SimWorld, i: number): PairPose
 		dog = dog.position,
 		dog_facing = vector.create(dog.facing.x, 0, dog.facing.z),
 		planted = dog.planted,
+		barked = false,
 		human = human.position,
 		human_facing = vector.create(human.facing.x, 0, human.facing.z),
 		hand = HumanSim.hand(human),
@@ -53,7 +55,7 @@ function PairPose.pack(p: PairPose): string
 			p.dog.z,
 			p.dog_facing.x,
 			p.dog_facing.z,
-			if p.planted then 1 else 0,
+			(if p.planted then 1 else 0) + (if p.barked then 2 else 0),
 			p.human.x,
 			p.human.y,
 			p.human.z,
@@ -77,7 +79,7 @@ PairPose.BYTES = string.packsize(HEAD) + N * string.packsize(POINT)
 -- Reads PairPose.pack from s at pos; returns the pose and the position
 -- after it. Errors on a short or broken message.
 function PairPose.unpack(s: string, pos: number?): (PairPose, number)
-	local tick, dx, dy, dz, dfx, dfz, planted, hx, hy, hz, hfx, hfz, ax, ay, az, tug, whirl, at =
+	local tick, dx, dy, dz, dfx, dfz, flags, hx, hy, hz, hfx, hfz, ax, ay, az, tug, whirl, at =
 		string.unpack(HEAD, s, pos or 1)
 	local rope = table.create(N)
 	for k = 1, N do
@@ -89,7 +91,8 @@ function PairPose.unpack(s: string, pos: number?): (PairPose, number)
 		tick = tick,
 		dog = vector.create(dx, dy, dz),
 		dog_facing = vector.create(dfx, 0, dfz),
-		planted = planted == 1,
+		planted = bit32.band(flags, 1) ~= 0,
+		barked = bit32.band(flags, 2) ~= 0,
 		human = vector.create(hx, hy, hz),
 		human_facing = vector.create(hfx, 0, hfz),
 		hand = vector.create(ax, ay, az),
@@ -117,6 +120,7 @@ function PairPose.lerp(a: PairPose, b: PairPose, t: number): PairPose
 		dog = lerp(a.dog, b.dog, t),
 		dog_facing = lerp(a.dog_facing, b.dog_facing, t),
 		planted = near.planted,
+		barked = a.barked or b.barked,
 		human = lerp(a.human, b.human, t),
 		human_facing = lerp(a.human_facing, b.human_facing, t),
 		hand = lerp(a.hand, b.hand, t),

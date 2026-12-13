@@ -23,6 +23,7 @@ export type Seat = {
 	pose: PairPose.PairPose?,
 	bytes: string?,
 	at: number, -- the server's tick when the pose came
+	barked: boolean, -- since the last take_barks
 	rejected: number,
 }
 
@@ -57,7 +58,10 @@ function NetBServer.join(s: NetBServer, id: number): boolean
 	while taken[free] do
 		free += 1
 	end
-	table.insert(s.seats, { id = id, seat = free, pose = nil, bytes = nil, at = 0, rejected = 0 })
+	table.insert(
+		s.seats,
+		{ id = id, seat = free, pose = nil, bytes = nil, at = 0, barked = false, rejected = 0 }
+	)
 	table.sort(s.seats, function(a, b)
 		return a.seat < b.seat
 	end)
@@ -116,9 +120,24 @@ function NetBServer.receive(s: NetBServer, id: number, msg: string)
 		seat.pose = pose
 		seat.bytes = msg
 		seat.at = s.tick
+		if pose.barked then
+			seat.barked = true
+		end
 	else
 		seat.rejected += 1
 	end
+end
+
+-- Returns player ids who barked since the last call, and clears the flags.
+function NetBServer.take_barks(s: NetBServer): { number }
+	local out = {}
+	for _, seat in s.seats do
+		if seat.barked then
+			seat.barked = false
+			table.insert(out, seat.id)
+		end
+	end
+	return out
 end
 
 function NetBServer.step(s: NetBServer)

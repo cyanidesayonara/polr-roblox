@@ -12,6 +12,7 @@ local InputFrame = require(Sim:WaitForChild("input_frame"))
 local Layout = require(Sim:WaitForChild("layout"))
 local SimClock = require(Sim:WaitForChild("sim_clock"))
 local TagHost = require(Sim:WaitForChild("tag_host"))
+local TagRound = require(Sim:WaitForChild("tag_round"))
 local placa_doc = require(Sim:WaitForChild("layouts"):WaitForChild("grey_placa"))
 
 local Net = ReplicatedStorage:WaitForChild("Net")
@@ -86,12 +87,23 @@ end)
 -- Tag's state from the server; a tag shows once, over the dogs involved.
 local shown: TagHost.Shown? = nil
 local fresh_tag: any = nil
+local was_stopped = false
 Round.OnClientEvent:Connect(function(msg)
 	if typeof(msg) == "buffer" then
 		local ok, s = pcall(TagHost.read, buffer.tostring(msg))
 		if ok then
 			shown = s
 			fresh_tag = s.tag
+			local now_stopped = false
+			for _, p in s.players do
+				if p.id == player.UserId then
+					now_stopped = p.stopped
+				end
+			end
+			if now_stopped and not was_stopped then
+				scheme.stop_human(TagRound.BARK_STOP)
+			end
+			was_stopped = now_stopped
 			TagView.update(hud, s)
 		end
 	end
@@ -136,11 +148,14 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		local round = shown
 		if round then
 			local safe = false
+			local stopped = false
 			for _, p in round.players do
 				if p.id == d.id then
 					safe = p.safe
+					stopped = p.stopped
 				end
 			end
+			d.pose.stopped = round.phase == "playing" and stopped
 			PairView.mark(
 				v.pair,
 				round.phase == "playing" and round.it == d.id,

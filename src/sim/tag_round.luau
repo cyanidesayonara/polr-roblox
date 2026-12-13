@@ -24,6 +24,10 @@ local TagRound = {
 	-- points within WRAP_REACH of him and above his feet.
 	WRAP_TURNS = 0.9,
 	WRAP_REACH = 1.0, -- m
+	-- Bark when it: every other human within BARK_REACH stops for BARK_STOP.
+	BARK_REACH = 3.0, -- m
+	BARK_STOP = 1.0, -- s
+	BARK_COOLDOWN = 5.0, -- s
 }
 
 -- Where everything is, pair by pair.
@@ -48,6 +52,8 @@ export type TagRound = {
 	over: boolean,
 	scores: { number },
 	safe: { number }, -- seconds each pair stays untaggable
+	stopped: { number }, -- seconds each pair's human is stopped by a bark
+	bark_cooldown: number, -- seconds until "it" can stop humans with Bark again
 	tags: { Tag },
 }
 
@@ -68,6 +74,8 @@ function TagRound.new(pairs: number, seed: number): TagRound
 		over = false,
 		scores = table.create(pairs, 0),
 		safe = table.create(pairs, 0),
+		stopped = table.create(pairs, 0),
+		bark_cooldown = 0,
 		tags = {},
 	}
 	return r
@@ -77,6 +85,7 @@ end
 function TagRound.join(r: TagRound)
 	table.insert(r.scores, 0)
 	table.insert(r.safe, TagRound.NO_TAG_BACK)
+	table.insert(r.stopped, 0)
 	if r.it == 0 then
 		r.it = #r.scores
 	end
@@ -87,6 +96,7 @@ end
 function TagRound.leave(r: TagRound, i: number)
 	table.remove(r.scores, i)
 	table.remove(r.safe, i)
+	table.remove(r.stopped, i)
 	local n = #r.scores
 	if n == 0 then
 		r.it = 0
@@ -111,16 +121,36 @@ function TagRound.tagging(view: View, by: number, j: number): Kind?
 	return nil
 end
 
+-- Pair `by` barks: if it is it and off cooldown, every other human within
+-- BARK_REACH stops for BARK_STOP seconds. Returns the pair indices stopped.
+function TagRound.bark(r: TagRound, view: View, by: number): { number }
+	if r.over or by ~= r.it or r.bark_cooldown > 0 then
+		return {}
+	end
+	r.bark_cooldown = TagRound.BARK_COOLDOWN
+	local hit = {}
+	local dog = view.dogs[by]
+	for j in r.scores do
+		if j ~= by and Vec.flat_distance(dog, view.humans[j]) <= TagRound.BARK_REACH then
+			r.stopped[j] = math.max(r.stopped[j], TagRound.BARK_STOP)
+			table.insert(hit, j)
+		end
+	end
+	return hit
+end
+
 function TagRound.step(r: TagRound, view: View, dt: number)
 	if r.over or r.it == 0 then
 		return
 	end
 	r.elapsed += dt
+	r.bark_cooldown = math.max(0, r.bark_cooldown - dt)
 	for i in r.scores do
 		if i ~= r.it then
 			r.scores[i] += dt
 		end
 		r.safe[i] = math.max(0, r.safe[i] - dt)
+		r.stopped[i] = math.max(0, r.stopped[i] - dt)
 	end
 	local by = r.it
 	for j in r.scores do
@@ -132,6 +162,7 @@ function TagRound.step(r: TagRound, view: View, dt: number)
 				end
 				r.it = j
 				r.safe[by] = TagRound.NO_TAG_BACK
+				r.bark_cooldown = 0
 				local tag: Tag = { kind = kind :: Kind, from = by, to = j, at = r.elapsed }
 				table.insert(r.tags, tag)
 				break

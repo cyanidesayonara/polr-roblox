@@ -3,6 +3,7 @@
 -- tags by touch or by winding her leash round another human, nobody is
 -- tagged straight back, points come from time not it, and pairs come and
 -- go mid-round.
+local HumanSim = require("../../src/sim/human_sim")
 local InputFrame = require("../../src/sim/input_frame")
 local Layout = require("../../src/sim/layout")
 local SimClock = require("../../src/sim/sim_clock")
@@ -160,6 +161,47 @@ T.test("pairs come and go mid-round", function()
 	T.eq(r.it, 0, "nobody left")
 	TagRound.step(r, apart(0), 1)
 	T.ok(not r.over, "an empty round waits")
+end)
+
+T.test("barking when it stops nearby humans for a second, with a cooldown", function()
+	local r = TagRound.new(3, 0) -- pair 1 is it
+	local v = apart(3)
+	-- Put pair 2's human within reach, pair 3's just past it.
+	v.humans[2] = v.dogs[1] + vector.create(TagRound.BARK_REACH - 0.5, 0, 0)
+	v.humans[3] = v.dogs[1] + vector.create(TagRound.BARK_REACH + 0.5, 0, 0)
+
+	T.eq(#TagRound.bark(r, v, 2), 0, "not it: bark does nothing")
+	T.eq(r.bark_cooldown, 0, "not it starts no cooldown")
+
+	local hit = TagRound.bark(r, v, 1)
+	T.eq(#hit, 1, "one human in reach")
+	T.eq(hit[1], 2, "pair 2's human")
+	T.eq(r.stopped[2], TagRound.BARK_STOP, "stopped for a second")
+	T.eq(r.stopped[3], 0, "pair 3's human is out of reach")
+	T.eq(r.bark_cooldown, TagRound.BARK_COOLDOWN, "cooldown started")
+
+	-- Immediate second bark is ignored while cooling down.
+	v.humans[3] = v.dogs[1] + vector.create(1, 0, 0)
+	T.eq(#TagRound.bark(r, v, 1), 0, "cooldown blocks another bark")
+
+	-- After the stop expires, pair 2 is free; after the cooldown, bark works again.
+	TagRound.step(r, v, TagRound.BARK_STOP + 0.1)
+	T.eq(r.stopped[2], 0, "stop ends after a second")
+	TagRound.step(r, v, TagRound.BARK_COOLDOWN)
+	T.eq(#TagRound.bark(r, v, 1), 2, "both nearby humans stopped once off cooldown")
+
+	-- In a real world, HumanSim.stop holds the human in place for a second.
+	local w = SimWorld.new(1, LAYOUT, OPTIONS)
+	local start = w.humans[1].position
+	HumanSim.stop(w.humans[1], TagRound.BARK_STOP)
+	for _ = 1, SimClock.HZ - 1 do
+		SimWorld.step(w, { InputFrame.IDLE })
+	end
+	T.near(Vec.flat_distance(w.humans[1].position, start), 0, 0.05, "human stood still for 1 s")
+	for _ = 1, SimClock.HZ do
+		SimWorld.step(w, { InputFrame.IDLE })
+	end
+	T.ok(Vec.flat_distance(w.humans[1].position, start) > 0.5, "human walks on afterwards")
 end)
 
 return T

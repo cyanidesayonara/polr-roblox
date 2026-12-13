@@ -177,6 +177,7 @@ export type Pose = {
 	hand: Vector3,
 	tug_state: number,
 	flung: boolean,
+	stopped: boolean?,
 }
 
 function PairView.update(view: PairView, pose: Pose, dt: number)
@@ -196,7 +197,11 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	view.bark_left = math.max(0, view.bark_left - dt)
 	view.dog_bubble.Text = view.saying
 	view.dog_bubble.Visible = view.bark_left > 0
-	local says = if pose.flung then "Whoa!" else SAYS[pose.tug_state]
+	local says = if pose.flung
+		then "Whoa!"
+		elseif SAYS[pose.tug_state] then SAYS[pose.tug_state]
+		elseif pose.stopped then "Huh?"
+		else nil
 	view.human_bubble.Visible = says ~= nil
 	view.human_bubble.Text = says or ""
 end

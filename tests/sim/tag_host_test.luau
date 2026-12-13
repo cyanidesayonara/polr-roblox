@@ -94,4 +94,32 @@ T.test("players come and go by id", function()
 	T.eq(#shown.players, 2, "both shown, one not yet placed")
 end)
 
+T.test("a bark from it stops a nearby human and shows in the round state", function()
+	local h = TagHost.new(0)
+	TagHost.join(h, 11)
+	TagHost.join(h, 22)
+	local hunter = h.ids[h.round.it]
+	local quarry = if hunter == 11 then 22 else 11
+	local function close(id: number): TagHost.Where
+		local w = apart(id)
+		if id == hunter then
+			w.dog = apart(quarry).human + vector.create(1, 0, 0)
+		end
+		return w
+	end
+	local stopped = TagHost.bark(h, hunter, close)
+	T.eq(#stopped, 1, "one victim")
+	T.eq(stopped[1], quarry, "the quarry's human")
+	local shown = TagHost.read(TagHost.message(h))
+	local seen_stopped = false
+	for _, p in shown.players do
+		if p.id == quarry then
+			seen_stopped = p.stopped
+		else
+			T.ok(not p.stopped, "the hunter is not stopped")
+		end
+	end
+	T.ok(seen_stopped, "stopped crosses the wire")
+end)
+
 return T

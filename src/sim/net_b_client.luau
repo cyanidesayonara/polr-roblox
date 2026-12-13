@@ -4,6 +4,7 @@
 -- other pair is drawn from the poses its owner sent, DELAY behind the
 -- newest, sliding between two of them; their bodies are guests in this
 -- world, so this leash keeps clear of them. Pure Luau.
+local HumanSim = require("./human_sim")
 local InputFrame = require("./input_frame")
 local Layout = require("./layout")
 local PairPose = require("./pair_pose")
@@ -36,6 +37,7 @@ export type NetBClient = {
 	seat: number,
 	tick: number,
 	last_sent: number,
+	bark_pending: boolean,
 	others: { Other },
 	sent_bytes: number,
 }
@@ -49,6 +51,7 @@ function NetBClient.new(id: number, layout: Layout.Layout, options: SimWorld.Opt
 		seat = 0,
 		tick = 0,
 		last_sent = -math.huge,
+		bark_pending = false,
 		others = {},
 		sent_bytes = 0,
 	}
@@ -146,8 +149,18 @@ function NetBClient.step(c: NetBClient, frame: InputFrame.InputFrame)
 			o.offset -= NetBClient.DRIFT
 		end
 	end
+	if InputFrame.held(frame, InputFrame.BARK) then
+		c.bark_pending = true
+	end
 	SimWorld.step(w, { frame })
 	c.tick += 1
+end
+
+-- Stops this client's human in place (e.g. a nearby bark in Tag).
+function NetBClient.stop_human(c: NetBClient, seconds: number)
+	if c.world and c.world.humans[1] then
+		HumanSim.stop(c.world.humans[1], seconds)
+	end
 end
 
 -- This pair's pose for the server when one is due, else nil. The pose's
@@ -160,6 +173,8 @@ function NetBClient.outbox(c: NetBClient): string?
 	c.last_sent = c.tick
 	local pose = PairPose.of(w, 1)
 	pose.tick = c.tick
+	pose.barked = c.bark_pending
+	c.bark_pending = false
 	local msg = PairPose.pack(pose)
 	c.sent_bytes += #msg
 	return msg

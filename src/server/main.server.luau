@@ -16,6 +16,7 @@ local NetBServer = require(Sim:WaitForChild("net_b_server"))
 local NetServer = require(Sim:WaitForChild("net_server"))
 local SimClock = require(Sim:WaitForChild("sim_clock"))
 local TagHost = require(Sim:WaitForChild("tag_host"))
+local TagRound = require(Sim:WaitForChild("tag_round"))
 local placa_doc = require(Sim:WaitForChild("layouts"):WaitForChild("grey_placa"))
 
 local Net = ReplicatedStorage:WaitForChild("Net")
@@ -36,6 +37,8 @@ type Scheme = {
 	receive: (id: number, msg: string) -> (),
 	step: () -> string?, -- a message for everyone when one is due
 	where: (id: number) -> TagHost.Where?, -- a player's pair, for the round
+	take_barks: () -> { number }, -- player ids who barked since the last tick
+	stop_human: (id: number, seconds: number) -> (),
 }
 
 local function scheme_a(): Scheme
@@ -70,6 +73,12 @@ local function scheme_a(): Scheme
 			end
 			return nil
 		end,
+		take_barks = function()
+			return NetServer.take_barks(server)
+		end,
+		stop_human = function(id, seconds)
+			NetServer.stop_human(server, id, seconds)
+		end,
 	}
 end
 
@@ -101,6 +110,10 @@ local function scheme_b(): Scheme
 			end
 			return nil
 		end,
+		take_barks = function()
+			return NetBServer.take_barks(server)
+		end,
+		stop_human = function(_id, _seconds) end,
 	}
 end
 
@@ -138,6 +151,11 @@ RunService.Heartbeat:Connect(function(dt)
 		local out = scheme.step()
 		if out then
 			Snapshot:FireAllClients(buffer.fromstring(out))
+		end
+		for _, id in scheme.take_barks() do
+			for _, victim in TagHost.bark(tag, id, scheme.where) do
+				scheme.stop_human(victim, TagRound.BARK_STOP)
+			end
 		end
 		TagHost.step(tag, scheme.where, SimClock.DT)
 		ticks += 1
