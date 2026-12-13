@@ -46,3 +46,8 @@ Each says who decided and when.
     two players, needs only small and medium pieces, and its wrap tag
     tests whether the leash is the fun. Square football stays the
     headliner for full servers. The pages are in `docs/rounds/`.
+13. **Repository is public (amends 3).** Santtu, 2026-12-13.
+    `cyanidesayonara/polr-roblox` is now public and linked from Santtu's
+    portfolio, with a public `README.md` and starter website in `site/`.
+    The repo still keeps its working name `polr-roblox` pending the
+    trademark search for "Leash Party".

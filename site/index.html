@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leash Party — a Path of Leash Resistance game</title>
+<meta name="description" content="A 3D leashed party game in development for Roblox. You are a dog, your human never looks up from their phone and the leash is a real rope.">
+<meta property="og:title" content="Leash Party — a Path of Leash Resistance game">
+<meta property="og:description" content="A 3D leashed party game in development for Roblox. You are a dog, your human never looks up from their phone and the leash is a real rope.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="tiles"></div>
+<div class="wrap">
+
+<header class="top">
+  <p class="kicker">A Path of Leash Resistance game</p>
+  <h1>Leash Party</h1>
+  <p class="pitch">You are a dog in a Barcelona plaça (square). Your human walks on autopilot with their eyes glued to their phone, and the leash between you is a real 3D rope.</p>
+</header>
+
+<div class="hero">
+  <svg viewBox="0 0 680 300" role="img" aria-label="A top-down sketch of a Barcelona square: a saffron dog winds a magenta leash round a lamppost while a turquoise human looks at their phone.">
+    <rect width="680" height="300" rx="10" fill="#1d2c52"/>
+    <!-- Subtle panot paving grid -->
+    <g stroke="#293d6e" stroke-width="1" opacity="0.6">
+      <line x1="85" y1="0" x2="85" y2="300"/>
+      <line x1="170" y1="0" x2="170" y2="300"/>
+      <line x1="255" y1="0" x2="255" y2="300"/>
+      <line x1="340" y1="0" x2="340" y2="300"/>
+      <line x1="425" y1="0" x2="425" y2="300"/>
+      <line x1="510" y1="0" x2="510" y2="300"/>
+      <line x1="595" y1="0" x2="595" y2="300"/>
+      <line x1="0" y1="75" x2="680" y2="75"/>
+      <line x1="0" y1="150" x2="680" y2="150"/>
+      <line x1="0" y1="225" x2="680" y2="225"/>
+    </g>
+    <!-- Central fountain -->
+    <circle cx="340" cy="150" r="44" fill="#14203d" stroke="#1fc9b7" stroke-width="4"/>
+    <circle cx="340" cy="150" r="24" fill="#1fc9b7" opacity="0.25"/>
+    <!-- Lampposts -->
+    <circle cx="195" cy="95" r="12" fill="#0b1430" stroke="#ffb020" stroke-width="3"/>
+    <circle cx="485" cy="205" r="12" fill="#0b1430" stroke="#ffb020" stroke-width="3"/>
+    <!-- Leash coiled round left lamppost -->
+    <path d="M 140 185 C 165 150, 175 115, 195 81 C 218 81, 218 112, 195 112 C 178 112, 178 86, 198 84 C 228 84, 245 125, 270 112" fill="none" stroke="#e5487a" stroke-width="5" stroke-linecap="round"/>
+    <!-- Human (turquoise, eyes on phone) -->
+    <g transform="translate(135, 190)">
+      <circle cx="0" cy="0" r="18" fill="#1fc9b7"/>
+      <circle cx="0" cy="0" r="10" fill="#fff1d6"/>
+      <rect x="8" y="-14" width="10" height="6" rx="2" fill="#0b1430"/>
+      <text x="-38" y="34" fill="#f4f1ea" font-family="Inter, sans-serif" font-size="13" font-weight="700">Whoa!</text>
+    </g>
+    <!-- Dog (saffron, pulling away) -->
+    <g transform="translate(274, 110)">
+      <ellipse cx="0" cy="0" rx="16" ry="11" fill="#ffb020"/>
+      <circle cx="13" cy="-2" r="8" fill="#ffb020"/>
+      <circle cx="19" cy="-2" r="2.5" fill="#0b1430"/>
+      <text x="16" y="-16" fill="#fff1d6" font-family="Inter, sans-serif" font-size="13" font-weight="700">Woof!</text>
+    </g>
+    <!-- Second pair near right lamppost -->
+    <path d="M 555 135 Q 520 170 465 175" fill="none" stroke="#f4f1ea" stroke-width="4" stroke-linecap="round"/>
+    <g transform="translate(558, 132)">
+      <circle cx="0" cy="0" r="16" fill="#1fc9b7"/>
+      <circle cx="0" cy="0" r="9" fill="#fff1d6"/>
+    </g>
+    <g transform="translate(462, 176)">
+      <ellipse cx="0" cy="0" rx="14" ry="10" fill="#8bcb3c"/>
+      <circle cx="-11" cy="2" r="7" fill="#8bcb3c"/>
+    </g>
+  </svg>
+  <p class="hero-caption">In development for Roblox. Prototype underway; Studio screenshots coming soon.</p>
+</div>
+
+<div class="actions">
+  <a class="btn btn-primary" href="https://github.com/cyanidesayonara/polr-roblox">View on GitHub</a>
+  <a class="btn" href="https://cyanidesayonara.github.io/path-of-leash-resistance/">Play Path of Leash Resistance (2D)</a>
+</div>
+<p class="note">Built for phones, keyboard and gamepad: a thumbstick, Plant and Bark. Not published on Roblox yet.</p>
+
+<section>
+  <h2>What you do</h2>
+  <div class="grid-3">
+    <div class="card">
+      <span class="card-num">01 &middot; Plant and tug</span>
+      <h3>Outsmart the autopilot</h3>
+      <p>Your human outweighs you four to one in a straight tug. Dig in to hold ground, steer them with steady tension and watch their patience ("Hm?", "Hey!", "Heel!") before the yank reels you back.</p>
+    </div>
+    <div class="card">
+      <span class="card-num">02 &middot; Wrap and whirl</span>
+      <h3>Use every lamppost</h3>
+      <p>The visible rope is the gameplay physics. Wind round a post and pull taut to whirl your human into orbit and fling them across the plaça (square) with a soft cartoon tumble.</p>
+    </div>
+    <div class="card">
+      <span class="card-num">03 &middot; Short party rounds</span>
+      <h3>Two to eight pairs</h3>
+      <p>Three-to-five-minute minigames in one sunlit square. Join a round in progress, chase, wrap, dig and rematch in seconds with no tutorial wall.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>The rounds</h2>
+  <div class="grid-rounds">
+    <div class="card">
+      <h3>Tag</h3>
+      <p>One pair is it. Tag another dog by touch, or wind your leash all the way round their human for a 5-point wrap bonus. Bark when it to stop nearby humans for a second.</p>
+      <span class="status status-done">Playable in Studio</span>
+    </div>
+    <div class="card">
+      <h3>Fetch frenzy</h3>
+      <p>Hold Plant to dig up buried bones and lost balls, or haul 1.5 m big sticks past lampposts to your human's feet. Bark to sniff out hidden treasure.</p>
+      <span class="status">Sim underway</span>
+    </div>
+    <div class="card">
+      <h3>Futbol a la plaça (Square football)</h3>
+      <p>Two teams, one big ball, two goals. Sweep the ball with your leash, park your human in the goalmouth and fling humans across the square.</p>
+      <span class="status">Designed</span>
+    </div>
+    <div class="card">
+      <h3>Embolic (Tangle)</h3>
+      <p>Free-for-all knots. Cross leashes with other pairs and fling humans into the fountain splash zone.</p>
+      <span class="status">Designed</span>
+    </div>
+    <div class="card">
+      <h3>La volta (The loop)</h3>
+      <p>A race round the plaça's loop through three checkpoints while other dogs snag you on lampposts.</p>
+      <span class="status">Designed</span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Built in the open</h2>
+  <ul class="tech">
+    <li><strong>Pure Luau 3D rope simulation:</strong> 120 Hz fixed-step verlet solver with segment-against-cylinder contacts, stick-slip friction, height, tug, whirl and stretch cap — zero Roblox globals in <code>src/sim/</code>.</li>
+    <li><strong>Fast enough for a full square:</strong> 12 whole pairs step in 1.48 ms per 60 Hz frame (9% of a frame), tested headless under Lune with unit tests, scenario tests, a 140-run soak and golden moments.</li>
+    <li><strong>Kid-safe from day one:</strong> slapstick without harm, no chat-centered play, no player data leaving Roblox and fixed-price cosmetics only.</li>
+  </ul>
+</section>
+
+<footer>
+  <span>Leash Party — a Path of Leash Resistance spin-off by Santtu Nykänen.</span>
+  <nav aria-label="Links">
+    <a href="https://github.com/cyanidesayonara/polr-roblox">GitHub</a>
+    <a href="https://cyanidesayonara.github.io/path-of-leash-resistance/">Path of Leash Resistance</a>
+    <a href="https://github.com/cyanidesayonara/path-of-leash-resistance-2">PoLR 2</a>
+  </nav>
+</footer>
+
+</div>
+</body>
+</html>
