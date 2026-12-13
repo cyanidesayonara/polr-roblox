@@ -218,6 +218,12 @@ what done looks like.
     (DECISIONS 13), GitHub description and topics updated, `README.md`
     written and starter static website added in `site/` (with
     `.github/workflows/pages.yml` ready whenever GitHub Pages is turned on).
+16. **Plaça in the trencadís palette.** Done (2026-12-13): `src/client/placa_view.luau`
+    dressed in the POLR trencadís palette (warm stone paving, mosaic-rimmed
+    fountain with spout, terracotta wall coping, glowing navy lampposts,
+    trencadís-accented benches, layered trees, golden-afternoon lighting and
+    festive Festa Major garland pennants strung high between the four corner
+    lampposts).
 
 ## Prototype (after the spike go)
 
