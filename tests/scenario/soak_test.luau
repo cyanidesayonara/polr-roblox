@@ -46,9 +46,11 @@ end)
 -- Found by the second long soak: a flung human (street, seed 10) and a
 -- leash riding over a box (plaza, seed 6) make the dog the anchor, and a
 -- solid stopped the human, so neither end took the stretch and the dog ran
--- on past her leash.
+-- on past her leash. Seed 7 on plaza flung the human into a solid he
+-- bounced off from tick to tick, so he never read as stopped while the
+-- leash ran past its cap.
 T.test("a pinned human leaves the cap to the dog", function()
-	for _, run in { { "street", 1, 10, 110 }, { "plaza", 2, 6, 108 } } do
+	for _, run in { { "street", 1, 10, 110 }, { "plaza", 2, 6, 108 }, { "plaza", 2, 7, 65 } } do
 		local r = Soak.new(run[1], run[2], run[3], run[4])
 		Soak.run(r)
 		T.eq(table.concat(Soak.describe(r), "\n"), "", `{run[1]}, seed {run[3]}`)
