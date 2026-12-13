@@ -62,6 +62,7 @@ function RopeSim.new(): Rope
 		winding = 0,
 		human_end_winding = 0,
 		contacts = 0,
+		crossing = 0,
 		static_winding = 0,
 		nearest_pole = 0,
 		nearest_pole_coil = 0,
@@ -589,6 +590,7 @@ function RopeSim.step(
 	local chord = vector.magnitude(dog - hand)
 	local free = not rope.whirl
 		and rope.contacts == 0
+		and rope.crossing == 0
 		and rope.free_slip <= 0
 		and not near_line(rope, obs, dog, hand)
 	local seg = (if free then math.min(rope.rest, chord * T.FREE_SLACK) else rope.rest) / (N - 1)
@@ -648,7 +650,7 @@ end
 -- the step before (stretch and contacts among them); vectors go as 4-byte
 -- floats, exact for single precision.
 local POINT = "<ffffffi2B"
-local TAIL = "<ddBBdd" .. "ddddddi2di2"
+local TAIL = "<ddBBdd" .. "ddddddi2i2di2"
 
 function RopeSim.state(rope: Rope): string
 	local parts = table.create(N + 1)
@@ -682,6 +684,7 @@ function RopeSim.state(rope: Rope): string
 		rope.human_end_winding,
 		rope.static_winding,
 		rope.contacts,
+		rope.crossing,
 		rope.nearest_pole_coil,
 		rope.nearest_pole
 	)
@@ -698,7 +701,7 @@ function RopeSim.load(rope: Rope, s: string, pos: number): number
 		rope.grounded[i] = grounded
 		pos = after
 	end
-	local rest, free_slip, whirl, let_go, heave, lift, length, stretch, taut, winding, end_winding, static_winding, contacts, coil, pole, after =
+	local rest, free_slip, whirl, let_go, heave, lift, length, stretch, taut, winding, end_winding, static_winding, contacts, crossing, coil, pole, after =
 		string.unpack(TAIL, s, pos)
 	rope.rest = rest
 	rope.free_slip = free_slip
@@ -713,6 +716,7 @@ function RopeSim.load(rope: Rope, s: string, pos: number): number
 	rope.human_end_winding = end_winding
 	rope.static_winding = static_winding
 	rope.contacts = contacts
+	rope.crossing = crossing
 	rope.nearest_pole_coil = coil
 	rope.nearest_pole = pole
 	return after

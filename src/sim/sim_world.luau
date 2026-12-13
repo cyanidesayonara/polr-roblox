@@ -8,6 +8,7 @@ local DogSim = require("./dog_sim")
 local HumanSim = require("./human_sim")
 local InputFrame = require("./input_frame")
 local Layout = require("./layout")
+local RopeCross = require("./rope_cross")
 local RopeEnds = require("./rope_ends")
 local RopeLift = require("./rope_lift")
 local RopeObstacles = require("./rope_obstacles")
@@ -26,6 +27,7 @@ export type SimWorld = {
 	humans: { HumanSim.Human },
 	-- One per human: ropes[i] joins dogs[i] to humans[i].
 	ropes: { RopeSim.Rope },
+	cross: RopeCross.RopeCross?,
 	tugs: { TugSim.Tug },
 	whirls: { WhirlSim.Whirl },
 	solids: { Solid.Solid },
@@ -76,6 +78,7 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 		dogs = {},
 		humans = {},
 		ropes = {},
+		cross = nil,
 		tugs = {},
 		whirls = {},
 		solids = {},
@@ -122,6 +125,9 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 		table.insert(w.ropes, rope)
 		table.insert(w.tugs, TugSim.new())
 		table.insert(w.whirls, WhirlSim.new())
+	end
+	if #w.ropes >= 2 then
+		w.cross = RopeCross.new(#w.ropes)
 	end
 	return w
 end
@@ -278,6 +284,9 @@ function SimWorld.step(w: SimWorld, inputs: { InputFrame.InputFrame })
 	for i = 1, #w.ropes do
 		step_rope(w, i, inputs[i] or InputFrame.IDLE)
 	end
+	if w.cross then
+		RopeCross.step(w.cross, w.ropes)
+	end
 	w.tick += 1
 end
 
@@ -323,6 +332,9 @@ function SimWorld.state(w: SimWorld): string
 	for _, wh in w.whirls do
 		table.insert(parts, WhirlSim.state(wh))
 	end
+	if w.cross then
+		table.insert(parts, RopeCross.state(w.cross))
+	end
 	return table.concat(parts)
 end
 
@@ -348,6 +360,9 @@ function SimWorld.load(w: SimWorld, s: string, pos: number?): number
 	end
 	for _, wh in w.whirls do
 		at = WhirlSim.load(wh, s, at)
+	end
+	if w.cross then
+		at = RopeCross.load(w.cross, s, at)
 	end
 	return at
 end

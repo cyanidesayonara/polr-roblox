@@ -3,6 +3,10 @@
     {
       "final": "e7141d83",
       "reason": "initial spike golden"
+    },
+    {
+      "final": "34345ee3",
+      "reason": "add rope.crossing to RopeSim.state (backlog 6b)"
     }
   ],
   "expect": [
@@ -14,8 +18,8 @@
   "name": "whirl_ccw",
   "pin": {
     "hashes": {
-      "1200": "e7141d83",
-      "600": "af9f2173"
+      "1200": "34345ee3",
+      "600": "1b0ca833"
     },
     "summaries": [
       {

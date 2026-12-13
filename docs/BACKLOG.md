@@ -45,10 +45,11 @@ what done looks like.
    so Lune stands in for Studio. Play's startup hitches dropped 1.41 s
    during the warm-up and one 237 ms frame dropped 0.14 s after it: the
    clock's cap of 12 steps a frame works as meant.
-6b. **Leash on leash.** Needs PoLR 2 to commit `rope_cross` (in progress
-   there on 2026-12-12, not yet committed). Port it and its tests
-   (`test_rope_cross`, `test_leash_on_leash`) the same way. Done when they
-   pass.
+6b. **Leash on leash.** Done (2026-12-13): ported PoLR 2's committed
+    `rope_cross` (`src/sim/rope_cross.luau`), wired into `RopeSim` (`crossing`
+    field drops free chord mode) and `SimWorld` (stepped after ropes and
+    packed into `SimWorld.state`/`load`), with all 8 unit tests in
+    `tests/sim/rope_cross_test.luau` passing.
 7. **Grey-box plaça.** Done (2026-12-12, Santtu's Studio session: "works
    pretty nicely"). `src/sim/layouts/grey_placa.luau`: a walled square, a
    fountain, a lamppost at each corner of the human's loop, bollards, two
