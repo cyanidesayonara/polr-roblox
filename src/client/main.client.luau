@@ -22,6 +22,7 @@ local Snapshot = Net:WaitForChild("Snapshot") :: RemoteEvent
 local Round = Net:WaitForChild("Round") :: RemoteEvent
 
 local CameraRig = require("./camera_rig")
+local Coats = require("./coats")
 local Controls = require("./controls")
 local FetchView = require("./fetch_view")
 local LeashView = require("./leash_view")
@@ -134,6 +135,15 @@ end)
 type Views = { pair: PairView.PairView, leash: LeashView.LeashView }
 local views: { [number]: Views } = {}
 local bark_pending = false
+local own_coat: Color3 = COATS[1]
+local coat_picker = Coats.new(player_gui, player.UserId, 1, function(color: Color3)
+	own_coat = color
+	local mine = views[player.UserId]
+	if mine then
+		PairView.set_coat(mine.pair, color)
+	end
+end)
+own_coat = Coats.current(coat_picker)
 
 local function display_name(uid: number): string
 	local who = Players:GetPlayerByUserId(uid)
@@ -164,12 +174,9 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		seen[d.id] = true
 		local v = views[d.id]
 		if v == nil then
+			local coat = if d.own then own_coat else COATS[(d.seat - 1) % #COATS + 1]
 			v = {
-				pair = PairView.new(
-					workspace,
-					COATS[(d.seat - 1) % #COATS + 1],
-					display_name(d.id)
-				),
+				pair = PairView.new(workspace, coat, display_name(d.id)),
 				leash = LeashView.new(#d.rope, if d.own then OWN_LEASH else OTHER_LEASH),
 			}
 			views[d.id] = v
