@@ -93,8 +93,37 @@ what done looks like.
        24 ticks at a 200 ms round trip.
    - Not yet: the other players' barks show only when the server saw them
      in its last 50 ms, and nobody's name floats over their pair.
-9. **Networking, scheme B.** Each client owns its own pair; the server
+9. **Networking, scheme B.** Built on top of item 8, waiting on Santtu's
+   Studio check (2026-12-12). Each client owns its own pair; the server
    resolves contacts between pairs. Done as 8.
+   - `src/sim/net_b_client.luau` steps only this player's pair. Other pairs
+     are drawn from their owners' poses (`src/sim/pair_pose.luau`, 347
+     bytes) 150 ms behind the newest, sliding between two. Their bodies
+     are guests in this world (`SimWorld.guests`), so this leash keeps
+     clear of them.
+   - `src/sim/net_b_server.luau` seats players, steps no world, and passes
+     the latest believable pose of each pair to everyone 20 times a
+     second. It drops poses that move faster than 12 m/s, claim more time
+     than has passed, or put the dog off her leash.
+   - Both schemes run from one build: set the `Scheme` attribute on
+     ReplicatedStorage.Net to `A` or `B` before pressing Start.
+   - `tests/scenario/net_b_test.luau` runs whole sessions over a fake
+     network. Findings, against scheme A:
+     - Your own dog is never corrected by construction, whatever the lag.
+     - Another player's dog is drawn up to 1.6 m behind where she is, at
+       100 or 200 ms (scheme A: corrections of up to 1.2 m, but ahead of
+       time rather than behind). The draw delay had to be three poses:
+       two let a pose that waited at the server run out under jitter.
+     - Bandwidth is a third of scheme A's: 6.7 KB/s up a player, 14 KB/s
+       down for two pairs.
+     - There is nothing between pairs for the server to settle yet: pairs
+       touch only through leash-on-body clearance, which each owner works
+       out alone, so two players can see a contact differently.
+       Leash on leash (6b) is the first contact the server must settle.
+     - Trust: the owner decides her whole pair, so the server can only
+       bound what she claims. Anything within the bounds (a tug she
+       always wins, a whirl she never takes) is invisible to it.
+   - Not yet: other players' barks do not show.
 10. **Round designs.** Done (2026-12-13): Santtu picked **Tag** as the
     first round to prove (DECISIONS 12). `docs/rounds/`, one page
     each, with what each needs built and a two-player feel test. The index

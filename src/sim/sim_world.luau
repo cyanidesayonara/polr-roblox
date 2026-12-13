@@ -31,8 +31,12 @@ export type SimWorld = {
 	solids: { Solid.Solid },
 	rope_obstacles: RopeObstacles.RopeObstacles,
 	solid_grid: SolidGrid.SolidGrid,
-	-- Upright body cylinders for rope clearance: dogs first, then humans.
+	-- Upright body cylinders for rope clearance: dogs first, then humans,
+	-- then guests.
 	bodies: { RopePoints.Body },
+	-- Bodies of pairs this world does not step (another player's pair in
+	-- networking scheme B), set from outside before each step.
+	guests: { RopePoints.Body },
 }
 
 local SimWorld = {
@@ -51,6 +55,9 @@ local SimWorld = {
 export type Options = {
 	-- Humans walk the route round and round instead of stopping at its end.
 	loop_route: boolean?,
+	-- The seat of the first pair (default 1): a world of one pair can sit
+	-- where that player's pair sits in everyone else's.
+	seat: number?,
 }
 
 -- Without a layout the dogs stand at the origin on an empty plane and there
@@ -71,6 +78,7 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 		rope_obstacles = RopeObstacles.from_solids({}),
 		solid_grid = SolidGrid.new({}),
 		bodies = {},
+		guests = {},
 	}
 	for _ = 1, players do
 		table.insert(w.dogs, DogSim.new())
@@ -85,13 +93,15 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 	local spawn_human = Layout.anchor(layout, "spawn_human")
 	local heel = Layout.anchor(layout, "spawn_dog") - spawn_human
 	local loop = options ~= nil and options.loop_route == true and #route > 0
+	local seat0 = (options and options.seat or 1) - 1
 	for i = 1, players do
 		local h = HumanSim.new()
-		local at = spawn_human + SimWorld.PAIR_OFFSET * (i - 1)
+		local seat = seat0 + i
+		local at = spawn_human + SimWorld.PAIR_OFFSET * (seat - 1)
 		local first = 1
 		if loop then
-			first = (i - 1) % #route + 1
-			at = route[first] + SimWorld.PAIR_OFFSET * ((i - 1) // #route)
+			first = (seat - 1) % #route + 1
+			at = route[first] + SimWorld.PAIR_OFFSET * ((seat - 1) // #route)
 		end
 		local off = at - (if loop then route[first] else spawn_human)
 		local wanted = {}
@@ -124,6 +134,23 @@ local function fill_bodies(w: SimWorld)
 			{ x = p.x, y = p.y + HumanSim.HEIGHT, z = p.z, w = T.HUMAN_BODY_RADIUS }
 		)
 	end
+	for _, g in w.guests do
+		table.insert(w.bodies, g)
+	end
+end
+
+-- The bodies of a dog and a human at these feet, as guests take them.
+function SimWorld.guest_bodies(dog_at: vector, human_at: vector, into: { RopePoints.Body })
+	table.insert(
+		into,
+		{ x = dog_at.x, y = dog_at.y + DogSim.HEIGHT, z = dog_at.z, w = T.DOG_BODY_RADIUS }
+	)
+	table.insert(into, {
+		x = human_at.x,
+		y = human_at.y + HumanSim.HEIGHT,
+		z = human_at.z,
+		w = T.HUMAN_BODY_RADIUS,
+	})
 end
 
 -- Moves one body (the dog or the human) by move, collides it, and returns

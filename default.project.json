@@ -16,6 +16,9 @@
         },
         "Snapshot": {
           "$className": "RemoteEvent"
+        },
+        "$attributes": {
+          "Scheme": "A"
         }
       }
     },
