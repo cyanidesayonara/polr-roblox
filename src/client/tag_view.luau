@@ -9,6 +9,7 @@ local NAVY = Color3.fromHex("#14203d")
 local INK = Color3.fromHex("#f4f1ea")
 local MAGENTA = Color3.fromHex("#e5487a")
 local SAFFRON = Color3.fromHex("#ffb020")
+local TURQUOISE = Color3.fromHex("#1fc9b7")
 local CREAM = Color3.fromHex("#fff1d6")
 
 export type TagView = {
@@ -114,6 +115,42 @@ function TagView.update(view: TagView, shown: any)
 			return a.points > b.points
 		end)
 		local lines = { "Good dogs, all of you.", "" }
+		for k, p in order do
+			table.insert(lines, `{k}. {TagView.name(p.id)}   {p.points}`)
+		end
+		table.insert(lines, "")
+		table.insert(lines, `Next round in {math.ceil(shown.left)}`)
+		view.board_text.Text = table.concat(lines, "\n")
+	end
+end
+
+-- shown: FetchHost.read's table.
+function TagView.update_fetch(view: TagView, shown: any)
+	local mine = 0
+	for _, p in shown.players do
+		if p.id == view.own then
+			mine = p.points
+		end
+	end
+	view.points.Text = `{mine} points`
+	view.board.Visible = shown.phase == "scores"
+	if shown.phase == "waiting" then
+		view.banner.Text = "Fetch frenzy"
+		view.banner.BackgroundColor3 = NAVY
+		view.clock.Text = "-:--"
+	elseif shown.phase == "playing" then
+		view.banner.Text = "Fetch frenzy: dig and bring!"
+		view.banner.BackgroundColor3 = TURQUOISE
+		view.clock.Text = mmss(shown.left)
+	else
+		view.banner.Text = "Round over"
+		view.banner.BackgroundColor3 = SAFFRON
+		view.clock.Text = "0:00"
+		local order = table.clone(shown.players)
+		table.sort(order, function(a, b)
+			return a.points > b.points
+		end)
+		local lines = { "Good dog! Pocket count:", "" }
 		for k, p in order do
 			table.insert(lines, `{k}. {TagView.name(p.id)}   {p.points}`)
 		end

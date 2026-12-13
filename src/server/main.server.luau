@@ -11,12 +11,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Sim = ReplicatedStorage:WaitForChild("Sim")
+local FetchHost = require(Sim:WaitForChild("fetch_host"))
 local Layout = require(Sim:WaitForChild("layout"))
 local NetBServer = require(Sim:WaitForChild("net_b_server"))
 local NetServer = require(Sim:WaitForChild("net_server"))
 local SimClock = require(Sim:WaitForChild("sim_clock"))
 local TagHost = require(Sim:WaitForChild("tag_host"))
 local TagRound = require(Sim:WaitForChild("tag_round"))
+local WhirlSim = require(Sim:WaitForChild("whirl_sim"))
 local placa_doc = require(Sim:WaitForChild("layouts"):WaitForChild("grey_placa"))
 
 local Net = ReplicatedStorage:WaitForChild("Net")
@@ -36,7 +38,8 @@ type Scheme = {
 	leave: (id: number) -> (),
 	receive: (id: number, msg: string) -> (),
 	step: () -> string?, -- a message for everyone when one is due
-	where: (id: number) -> TagHost.Where?, -- a player's pair, for the round
+	where: (id: number) -> TagHost.Where?, -- a player's pair, for Tag
+	fetch_where: (id: number) -> FetchHost.Where?, -- a player's pair, for Fetch
 	take_barks: () -> { number }, -- player ids who barked since the last tick
 	stop_human: (id: number, seconds: number) -> (),
 }
@@ -68,6 +71,20 @@ local function scheme_a(): Scheme
 						dog = w.dogs[i].position,
 						human = w.humans[i].position,
 						rope = w.ropes[i].points,
+					}
+				end
+			end
+			return nil
+		end,
+		fetch_where = function(id)
+			for i, slot in server.slots do
+				if slot.id == id then
+					local w = server.world
+					return {
+						dog = w.dogs[i].position,
+						human = w.humans[i].position,
+						planted = w.dogs[i].planted,
+						flung = w.whirls[i].state == WhirlSim.State.FLUNG,
 					}
 				end
 			end
@@ -110,6 +127,20 @@ local function scheme_b(): Scheme
 			end
 			return nil
 		end,
+		fetch_where = function(id)
+			for _, seat in server.seats do
+				local pose = seat.pose
+				if seat.id == id and pose then
+					return {
+						dog = pose.dog,
+						human = pose.human,
+						planted = pose.planted,
+						flung = pose.whirl_state == WhirlSim.State.FLUNG,
+					}
+				end
+			end
+			return nil
+		end,
 		take_barks = function()
 			return NetBServer.take_barks(server)
 		end,
@@ -120,13 +151,25 @@ end
 local scheme = if Net:GetAttribute("Scheme") == "B" then scheme_b() else scheme_a()
 print(`net: scheme {if Net:GetAttribute("Scheme") == "B" then "B" else "A"}`)
 
--- Tag runs over whichever scheme is playing (docs/rounds/tag.md).
-local tag = TagHost.new(os.time())
+-- Rounds rotate between Tag (2+ players) and Fetch frenzy (1+ players).
+-- Solo players play Fetch frenzy right away; set Net's Round attribute to
+-- "Tag" or "Fetch" to lock one round for testing.
+local seed = os.time()
+local tag = TagHost.new(seed)
+local fetch = FetchHost.new(seed + 17)
+local locked_round = Net:GetAttribute("Round")
+local mode: "Tag" | "Fetch" = if locked_round == "Tag" then "Tag" else "Fetch"
 local ticks = 0
 
 local function join(player: Player)
 	if scheme.join(player.UserId) then
 		TagHost.join(tag, player.UserId)
+		FetchHost.join(fetch, player.UserId)
+		-- When a second player arrives during a solo Fetch warm-up, let Fetch
+		-- finish cleanly unless locked to Tag.
+		if locked_round == "Tag" then
+			mode = "Tag"
+		end
 	else
 		warn(`net: the plaça is full, {player.Name} watches`)
 	end
@@ -138,6 +181,10 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	scheme.leave(player.UserId)
 	TagHost.leave(tag, player.UserId)
+	FetchHost.leave(fetch, player.UserId)
+	if #tag.ids < 2 and locked_round ~= "Tag" then
+		mode = "Fetch"
+	end
 end)
 
 Inputs.OnServerEvent:Connect(function(player, msg)
@@ -153,14 +200,32 @@ RunService.Heartbeat:Connect(function(dt)
 			Snapshot:FireAllClients(buffer.fromstring(out))
 		end
 		for _, id in scheme.take_barks() do
-			for _, victim in TagHost.bark(tag, id, scheme.where) do
-				scheme.stop_human(victim, TagRound.BARK_STOP)
+			if mode == "Tag" then
+				for _, victim in TagHost.bark(tag, id, scheme.where) do
+					scheme.stop_human(victim, TagRound.BARK_STOP)
+				end
+			else
+				FetchHost.bark(fetch, id, scheme.fetch_where)
 			end
 		end
-		TagHost.step(tag, scheme.where, SimClock.DT)
+		if mode == "Tag" then
+			if TagHost.step(tag, scheme.where, SimClock.DT) and locked_round ~= "Tag" then
+				mode = "Fetch"
+				FetchHost.reset(fetch)
+			end
+		else
+			if FetchHost.step(fetch, scheme.fetch_where, SimClock.DT) then
+				if locked_round ~= "Fetch" and #tag.ids >= 2 then
+					mode = "Tag"
+				end
+			end
+		end
 		ticks += 1
 		if ticks % ROUND_EVERY == 0 then
-			Round:FireAllClients(buffer.fromstring(TagHost.message(tag)))
+			local payload = if mode == "Tag"
+				then "T" .. TagHost.message(tag)
+				else "F" .. FetchHost.message(fetch)
+			Round:FireAllClients(buffer.fromstring(payload))
 		end
 	end
 end)

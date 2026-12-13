@@ -228,7 +228,11 @@ what done looks like.
     the open (3 pts), Bark to sniff the nearest hidden treasure (2 s glint,
     6 s cooldown), whirl-to-steal dropping carried items when a flung human
     passes within 1.2 m, and automatic respawn so the plaça never empties.
-    `tests/scenario/fetch_test.luau` covers all of it. Not built yet:
-    `fetch_host`, Studio visuals (dig mounds, sticks, glint) and stick
-    snagging on solids.
+    `tests/scenario/fetch_test.luau` covers all of it.
+    In Studio (2026-12-13): `src/sim/fetch_host.luau` (`tests/sim/fetch_host_test.luau`),
+    `src/client/fetch_view.luau` (dig mounds, sniff glint, bones, balls,
+    1.5 m big sticks, dig progress bar) and automatic Tag <-> Fetch frenzy
+    rotation (solo starts in Fetch frenzy right away; set `Round` on
+    `ReplicatedStorage.Net` to `"Tag"` or `"Fetch"` to lock one). Not built
+    yet: stick snagging on solids.
 

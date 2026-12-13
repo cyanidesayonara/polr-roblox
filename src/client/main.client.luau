@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Sim = ReplicatedStorage:WaitForChild("Sim")
+local FetchHost = require(Sim:WaitForChild("fetch_host"))
 local InputFrame = require(Sim:WaitForChild("input_frame"))
 local Layout = require(Sim:WaitForChild("layout"))
 local SimClock = require(Sim:WaitForChild("sim_clock"))
@@ -22,6 +23,7 @@ local Round = Net:WaitForChild("Round") :: RemoteEvent
 
 local CameraRig = require("./camera_rig")
 local Controls = require("./controls")
+local FetchView = require("./fetch_view")
 local LeashView = require("./leash_view")
 local PairView = require("./pair_view")
 local PlacaView = require("./placa_view")
@@ -77,6 +79,7 @@ local rig = CameraRig.new(workspace.CurrentCamera, PLACA_MIDDLE)
 local player_gui = player:WaitForChild("PlayerGui")
 Controls.init(player_gui)
 local hud = TagView.new(player_gui, player.UserId)
+local fetch_view = FetchView.new(workspace, player_gui)
 
 Snapshot.OnClientEvent:Connect(function(msg)
 	if typeof(msg) == "buffer" then
@@ -84,14 +87,31 @@ Snapshot.OnClientEvent:Connect(function(msg)
 	end
 end)
 
--- Tag's state from the server; a tag shows once, over the dogs involved.
+-- Round state from the server ("T" for Tag, "F" for Fetch frenzy).
 local shown: TagHost.Shown? = nil
 local fresh_tag: any = nil
+local fresh_fetch: any = nil
 local was_stopped = false
 Round.OnClientEvent:Connect(function(msg)
-	if typeof(msg) == "buffer" then
-		local ok, s = pcall(TagHost.read, buffer.tostring(msg))
+	if typeof(msg) ~= "buffer" then
+		return
+	end
+	local raw = buffer.tostring(msg)
+	local kind = string.sub(raw, 1, 1)
+	local body = string.sub(raw, 2)
+	if kind == "F" then
+		local ok, s = pcall(FetchHost.read, body)
 		if ok then
+			shown = nil
+			was_stopped = false
+			fresh_fetch = s.event
+			TagView.update_fetch(hud, s)
+			FetchView.update(fetch_view, s, player.UserId)
+		end
+	elseif kind == "T" then
+		local ok, s = pcall(TagHost.read, body)
+		if ok then
+			FetchView.clear(fetch_view)
 			shown = s
 			fresh_tag = s.tag
 			local now_stopped = false
@@ -181,6 +201,17 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 			elseif tag and tag.from == d.id then
 				PairView.say(v.pair, if tag.kind == "wrap" then "Wrapped! +5" else "Got you!", 1.2)
 			end
+		else
+			d.pose.stopped = false
+			PairView.mark(v.pair, false, false)
+			local ev = fresh_fetch
+			if ev and ev.by == d.id then
+				local word = if ev.kind == "stick"
+					then "Big stick! +3"
+					elseif ev.kind == "ball" then "Ball! +1"
+					else "Bone! +1"
+				PairView.say(v.pair, word, 1.2)
+			end
 		end
 		PairView.update(v.pair, d.pose, dt)
 		LeashView.update(v.leash, d.rope)
@@ -196,5 +227,6 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		end
 	end
 	fresh_tag = nil
+	fresh_fetch = nil
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 end)
