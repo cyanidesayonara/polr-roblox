@@ -63,8 +63,8 @@ what done looks like.
    wall while her human walks away is jostled back along it (0.6 m over a
    few seconds in a scripted test); the leash's promises do not cover walls
    yet.
-8. **Networking, scheme A.** Built, waiting on Santtu's Studio check
-   (2026-12-12). Server authoritative, client predicts its own pair. Done
+8. **Networking, scheme A.** Done (2026-12-13, Santtu's Studio session,
+   every feel card item passed: "0.2 lag feels totally fine"). Server authoritative, client predicts its own pair. Done
    when it runs at 100 and 200 ms under network simulation.
    - `src/sim/net_server.luau` steps the one true world at 120 Hz, taking
      one numbered input a tick from each player's queue (repeating the
@@ -93,8 +93,8 @@ what done looks like.
        24 ticks at a 200 ms round trip.
    - Not yet: the other players' barks show only when the server saw them
      in its last 50 ms, and nobody's name floats over their pair.
-9. **Networking, scheme B.** Built on top of item 8, waiting on Santtu's
-   Studio check (2026-12-12). Each client owns its own pair; the server
+9. **Networking, scheme B.** Done (2026-12-13, Santtu's Studio session,
+   every feel card item passed). Each client owns its own pair; the server
    resolves contacts between pairs. Done as 8.
    - `src/sim/net_b_client.luau` steps only this player's pair. Other pairs
      are drawn from their owners' poses (`src/sim/pair_pose.luau`, 347
@@ -147,7 +147,7 @@ what done looks like.
     Every second seat walks the loop the other way (`alternate`), so
     pairs meet. `tests/scenario/tag_test.luau` plays it with scripted
     pairs.
-    In Studio (stacked on the sim side, waiting on Santtu's session):
+    In Studio (accepted in Santtu's session, 2026-12-13):
     - `src/sim/tag_host.luau` runs rounds by player id over either scheme.
       A round waits for a second player and starts clean when one comes.
       A scoreboard shows for 8 s between rounds. The state goes to every
@@ -157,3 +157,9 @@ what done looks like.
       bandana, a safe pair glows, and tags pop up over the dogs ("Tagged!",
       "Got you!", "Wrapped! +5").
     - Not built: Bark stopping nearby humans for a second.
+13. **Playtest walker.** Built 2026-12-13 after PoLR 2's `play.py`:
+    `lune run tools/play` walks a pull request's feel card while Santtu
+    plays in Studio and posts the result with a label (docs/TOOLING.md).
+    Not carried over yet: replays of failed items as tests, the soak, the
+    leash lab, goldens, test tiers and rule checks. PoLR 2's screenshot
+    proof sheets can't carry over, because Studio can't render in CI.
