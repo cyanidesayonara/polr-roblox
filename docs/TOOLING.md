@@ -96,10 +96,10 @@ lune run tools/play
 - It walks the card one item at a time: Enter passes, `f` fails (then
   asks what happened), `s` skips, `q` stops, and anything else is a note
   (then it asks pass, fail or skip). Then "Fun 1-5, and why".
-- It saves the result to `out/playtest/` and, only when you answer `y`,
-  posts it on the pull request as a comment with a label: `playtested`
-  when every item passed or was skipped, `needs-work` when one failed.
-  The first post creates the two labels.
+- It saves the result to `out/playtest/` and, when you press Enter or
+  answer `y` (`Y/n`), posts it on the pull request as a comment with a
+  label: `playtested` when every item passed or was skipped, `needs-work`
+  when one failed. The first post creates the two labels.
 - At the end, or if anything goes wrong, it stops its Rojo and switches
   back to the branch you were on.
 - `--dry` after a number walks the card and posts nothing.

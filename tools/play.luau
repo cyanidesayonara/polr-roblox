@@ -252,13 +252,12 @@ local function walk(n: number, dry: boolean)
 		local verdict = FeelCard.verdict(t)
 		if dry then
 			say("A dry run: nothing posted.")
-		elseif
-			verdict
-			and string.lower(answer(`Post this on #{n} and label it {verdict}? y/n`) or "")
-				== "y"
-		then
-			post(t, verdict, file)
-			say(`Posted on #{n}.`)
+		elseif verdict then
+			local reply = answer(`Post this on #{n} and label it {verdict}? Y/n`)
+			if reply ~= nil and (reply == "" or string.lower(reply) == "y") then
+				post(t, verdict, file)
+				say(`Posted on #{n}.`)
+			end
 		end
 	end)
 	if rojo then
