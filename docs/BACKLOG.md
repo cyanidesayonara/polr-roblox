@@ -224,6 +224,10 @@ what done looks like.
     trencadís-accented benches, layered trees, golden-afternoon lighting and
     festive Festa Major garland pennants strung high between the four corner
     lampposts).
+17. **Animated dog and human rigs.** Done (2026-12-13): `src/client/pair_view.luau`
+    now animates four-leg dog trot gait, bouncing ears, wagging tail, human
+    two-leg stride, swinging left arm and phone tilt when bark-stopped or
+    flung — pure CFrame math on Studio parts, zero sim changes.
 
 ## Prototype (after the spike go)
 
