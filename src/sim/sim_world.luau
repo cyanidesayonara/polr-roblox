@@ -202,7 +202,9 @@ end
 -- pushes into a solid takes less: what one end cannot take goes to the
 -- other, so the cap holds unless both ends are pinned. Whirling or flung,
 -- or riding over a snag box, the human takes it all first: the dog is the
--- anchor the human swings from.
+-- anchor the human swings from. Whirling, a dog running off still takes
+-- what the orbiting human cannot (found by the soak: otherwise the leash
+-- stays past its cap and the human shakes between orbit and cap).
 local function hold_cap(
 	w: SimWorld,
 	dog: DogSim.Dog,
@@ -222,9 +224,13 @@ local function hold_cap(
 	local got_d = SimWorld.cap_body(w, dog, nil, RopeEnds.cap_end(rope, 1, want_d), want_d)
 	local want_h = math.min(over - got_d, RopeEnds.reach(rope, 2))
 	local got_h = SimWorld.cap_body(w, nil, human, RopeEnds.cap_end(rope, 2, want_h), want_h)
-	-- An anchor stays put: what the swinging human cannot take, the rope
-	-- slides off (let_go), never the dog.
-	local more = if first_human then 0 else math.min(over - got_d - got_h, reach_d - want_d)
+	-- An anchor stays put: what a flung human or a lifted rope cannot take,
+	-- the rope slides off (let_go), never the dog. But a human a solid stops
+	-- (kept under CAP_HOLD_KEPT of his move) is no end to slide to: then the
+	-- dog meets the cap, or she runs on past the leash (found by the soak).
+	local pinned = want_h > 0 and got_h < want_h * SimWorld.CAP_HOLD_KEPT
+	local anchor = (whirl.state == WhirlSim.State.FLUNG or rope.lift > 0) and not pinned
+	local more = if anchor then 0 else math.min(over - got_d - got_h, reach_d - want_d)
 	if more > 0 then
 		got_d += SimWorld.cap_body(w, dog, nil, RopeEnds.cap_end(rope, 1, more), more)
 	end

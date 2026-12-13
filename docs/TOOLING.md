@@ -165,8 +165,8 @@ that plays that run again: the same seed gives the same run.
   for each layout and pair count (about 30 minutes; `--seeds=20` for
   about 11), prints every breach and writes `out/soak/report.md`. It exits
   1 on any breach. `--layout=placa --players=4 --seed=17` plays one run.
-  Until the whirl overstretch (BACKLOG item 14) is fixed, expect about
-  half the runs to report "the leash holds".
+  Expect one breach in about 140 runs, a human flung into a solid
+  (BACKLOG item 14), until that is fixed.
 
 Not carried over from PoLR 2's soak: its camera check (the camera here is
 Roblox's, outside the sim).

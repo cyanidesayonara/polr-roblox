@@ -374,16 +374,21 @@ function Soak.check(r: Run)
 	end
 end
 
+-- One tick: the monkeys choose, the world steps, every promise is checked.
+function Soak.step(r: Run)
+	local frame = {}
+	for i, m in r.monkeys do
+		frame[i] = drive(m, r.world, i)
+	end
+	Replay.step(r.replay, r.world, frame)
+	Soak.check(r)
+end
+
 -- Plays the run, checking every tick, then replays its inputs into a
 -- fresh world: it must match at every checkpoint.
 function Soak.run(r: Run)
 	for _ = 1, math.round(r.seconds * SimClock.HZ) do
-		local frame = {}
-		for i, m in r.monkeys do
-			frame[i] = drive(m, r.world, i)
-		end
-		Replay.step(r.replay, r.world, frame)
-		Soak.check(r)
+		Soak.step(r)
 	end
 	r.determinism = Replay.verify(r.replay, world_for(r.layout, r.players))
 	if r.determinism >= 0 then
