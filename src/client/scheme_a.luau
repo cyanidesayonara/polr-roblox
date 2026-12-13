@@ -58,6 +58,7 @@ function SchemeA.new(id: number, layout: Layout.Layout, options: any): Scene.Sch
 			end
 			return out
 		end,
+		stop_human = function(_seconds: number) end,
 	}
 	return scheme
 end

@@ -15,12 +15,18 @@ local Scene = require("./scene")
 
 local SchemeB = {}
 
-local function drawn(p: PairPose.PairPose, id: number, seat: number, own: boolean): Scene.Drawn
+local function drawn(
+	p: PairPose.PairPose,
+	id: number,
+	seat: number,
+	own: boolean,
+	barked: boolean
+): Scene.Drawn
 	return {
 		id = id,
 		seat = seat,
 		own = own,
-		barked = false,
+		barked = barked,
 		pose = {
 			dog_at = p.dog,
 			dog_facing = p.dog_facing,
@@ -37,6 +43,7 @@ end
 
 function SchemeB.new(id: number, layout: Layout.Layout, options: any): Scene.Scheme
 	local net = NetBClient.new(id, layout, options)
+	local bark_tick: { [number]: number } = {}
 	local scheme: Scene.Scheme = {
 		step = function(frame: InputFrame.InputFrame)
 			NetBClient.step(net, frame)
@@ -51,15 +58,23 @@ function SchemeB.new(id: number, layout: Layout.Layout, options: any): Scene.Sch
 			local out = {}
 			local w = net.world
 			if w then
-				table.insert(out, drawn(PairPose.of(w, 1), id, net.seat, true))
+				table.insert(out, drawn(PairPose.of(w, 1), id, net.seat, true, false))
 			end
 			for _, o in net.others do
 				local p = NetBClient.pose_of(net, o)
 				if p then
-					table.insert(out, drawn(p, o.id, o.seat, false))
+					local barked = false
+					if p.barked and (bark_tick[o.id] or -1) < math.floor(p.tick) then
+						barked = true
+						bark_tick[o.id] = math.floor(p.tick) + NetBClient.SEND_EVERY
+					end
+					table.insert(out, drawn(p, o.id, o.seat, false, barked))
 				end
 			end
 			return out
+		end,
+		stop_human = function(seconds: number)
+			NetBClient.stop_human(net, seconds)
 		end,
 	}
 	return scheme

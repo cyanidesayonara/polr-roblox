@@ -63,19 +63,7 @@ function TagHost.leave(h: TagHost, id: number)
 	end
 end
 
--- One tick: where says where each player's pair is (nil before it shows).
--- A round runs only with two pairs or more.
-function TagHost.step(h: TagHost, where: (id: number) -> Where?, dt: number)
-	if h.rest > 0 then
-		h.rest -= dt
-		if h.rest <= 0 then
-			fresh(h)
-		end
-		return
-	end
-	if #h.ids < 2 then
-		return
-	end
+local function build_view(h: TagHost, where: (id: number) -> Where?): TagRound.View
 	local view: TagRound.View = { dogs = {}, humans = {}, ropes = {} }
 	for i, id in h.ids do
 		local at = where(id)
@@ -89,7 +77,43 @@ function TagHost.step(h: TagHost, where: (id: number) -> Where?, dt: number)
 			view.ropes[i] = { TagHost.NOWHERE }
 		end
 	end
-	TagRound.step(h.round, view, dt)
+	return view
+end
+
+-- Player id barks; returns the player ids whose humans were stopped.
+function TagHost.bark(h: TagHost, id: number, where: (id: number) -> Where?): { number }
+	if h.rest > 0 or #h.ids < 2 then
+		return {}
+	end
+	local by = table.find(h.ids, id)
+	if not by then
+		return {}
+	end
+	local hit = TagRound.bark(h.round, build_view(h, where), by)
+	local out = {}
+	for _, j in hit do
+		local pid = h.ids[j]
+		if pid then
+			table.insert(out, pid)
+		end
+	end
+	return out
+end
+
+-- One tick: where says where each player's pair is (nil before it shows).
+-- A round runs only with two pairs or more.
+function TagHost.step(h: TagHost, where: (id: number) -> Where?, dt: number)
+	if h.rest > 0 then
+		h.rest -= dt
+		if h.rest <= 0 then
+			fresh(h)
+		end
+		return
+	end
+	if #h.ids < 2 then
+		return
+	end
+	TagRound.step(h.round, build_view(h, where), dt)
 	if h.round.over then
 		h.rest = TagHost.REST
 	end
@@ -100,7 +124,7 @@ export type Shown = {
 	phase: "waiting" | "playing" | "scores",
 	left: number, -- s of round, or of scoreboard
 	it: number, -- player id; 0 for none
-	players: { { id: number, points: number, safe: boolean } },
+	players: { { id: number, points: number, safe: boolean, stopped: boolean } },
 	-- The newest tag not yet sent, if any.
 	tag: { kind: TagRound.Kind, from: number, to: number }?,
 }
@@ -124,10 +148,8 @@ function TagHost.message(h: TagHost): string
 		),
 	}
 	for i, id in h.ids do
-		table.insert(
-			parts,
-			string.pack("<dI2B", id, TagRound.points(r, i), if r.safe[i] > 0 then 1 else 0)
-		)
+		local flags = (if r.safe[i] > 0 then 1 else 0) + (if r.stopped[i] > 0 then 2 else 0)
+		table.insert(parts, string.pack("<dI2B", id, TagRound.points(r, i), flags))
 	end
 	local tag = r.tags[#r.tags]
 	if #r.tags > h.last_tag and tag and h.ids[tag.from] and h.ids[tag.to] then
@@ -145,8 +167,13 @@ function TagHost.read(msg: string): Shown
 	local phase, left, it, n, pos = string.unpack("<BfdB", msg)
 	local players = {}
 	for _ = 1, n do
-		local id, points, safe, at = string.unpack("<dI2B", msg, pos)
-		table.insert(players, { id = id, points = points, safe = safe == 1 })
+		local id, points, flags, at = string.unpack("<dI2B", msg, pos)
+		table.insert(players, {
+			id = id,
+			points = points,
+			safe = bit32.band(flags, 1) ~= 0,
+			stopped = bit32.band(flags, 2) ~= 0,
+		})
 		pos = at
 	end
 	local kind, at = string.unpack("<B", msg, pos)

@@ -6,6 +6,7 @@
 -- the last input number taken and the input itself, so each client can
 -- replay its own inputs on top and guess everyone else's. Pure Luau; the
 -- transport lives in src/server.
+local HumanSim = require("./human_sim")
 local InputFrame = require("./input_frame")
 local Layout = require("./layout")
 local SimWorld = require("./sim_world")
@@ -26,6 +27,7 @@ export type Slot = {
 	ack: number, -- the last input number taken (or dropped)
 	last: InputFrame.InputFrame,
 	barked: boolean, -- since the last snapshot
+	bark_event: boolean, -- since the last take_barks
 	starved: number, -- ticks with nothing queued
 	dropped: number,
 }
@@ -92,6 +94,7 @@ function NetServer.join(s: NetServer, id: number): boolean
 		ack = 0,
 		last = InputFrame.IDLE,
 		barked = false,
+		bark_event = false,
 		starved = 0,
 		dropped = 0,
 	})
@@ -157,13 +160,36 @@ function NetServer.step(s: NetServer)
 		if f then
 			slot.ack += 1
 			slot.last = f
-			slot.barked = slot.barked or InputFrame.held(f, InputFrame.BARK)
+			if InputFrame.held(f, InputFrame.BARK) then
+				slot.barked = true
+				slot.bark_event = true
+			end
 		else
 			slot.starved += 1
 		end
 		frames[i] = slot.last
 	end
 	SimWorld.step(s.world, frames)
+end
+
+-- Returns player ids who barked since the last call, and clears the flags.
+function NetServer.take_barks(s: NetServer): { number }
+	local out = {}
+	for _, slot in s.slots do
+		if slot.bark_event then
+			slot.bark_event = false
+			table.insert(out, slot.id)
+		end
+	end
+	return out
+end
+
+-- Stops player id's human in place (e.g. a nearby bark in Tag).
+function NetServer.stop_human(s: NetServer, id: number, seconds: number)
+	local i = find(s, id)
+	if i > 0 and s.world.humans[i] then
+		HumanSim.stop(s.world.humans[i], seconds)
+	end
 end
 
 -- The snapshot every client gets: "<B" pairs; per pair "<dI4" (player id,

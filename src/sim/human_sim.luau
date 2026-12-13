@@ -26,6 +26,7 @@ export type Human = {
 	loop: boolean,
 	arrived: boolean,
 	paused: boolean,
+	stop_timer: number, -- s left standing still (e.g. a nearby bark in Tag)
 }
 
 local HumanSim = {
@@ -64,6 +65,7 @@ function HumanSim.new(): Human
 		loop = false,
 		arrived = true,
 		paused = false,
+		stop_timer = 0,
 	}
 	HumanSim.reset_hand(h)
 	return h
@@ -85,6 +87,7 @@ function HumanSim.start(h: Human, at: vector, wanted: { vector }, loop: boolean?
 	h.loop = loop == true
 	h.arrived = #wanted == 0
 	h.paused = false
+	h.stop_timer = 0
 	HumanSim.reset_hand(h)
 end
 
@@ -94,7 +97,16 @@ function HumanSim.collide(h: Human, grid: SolidGrid.SolidGrid)
 	h.position = vector.create(p.x, Collide.floor_near(grid, p, p.y), p.z)
 end
 
+-- Stops the human in place for at least seconds (eyes up from the phone).
+function HumanSim.stop(h: Human, seconds: number)
+	h.stop_timer = math.max(h.stop_timer, seconds)
+end
+
 function HumanSim.step(h: Human, dt: number, grid: SolidGrid.SolidGrid)
+	if h.stop_timer > 0 then
+		h.stop_timer = math.max(0, h.stop_timer - dt)
+		return
+	end
 	if h.arrived or h.paused then
 		return
 	end
@@ -261,11 +273,12 @@ function HumanSim.state(h: Human): string
 	table.insert(
 		parts,
 		string.pack(
-			"<i4BBB",
+			"<i4BBBf",
 			h.next,
 			if h.arrived then 1 else 0,
 			if h.paused then 1 else 0,
-			if h.loop then 1 else 0
+			if h.loop then 1 else 0,
+			h.stop_timer
 		)
 	)
 	return table.concat(parts)
@@ -280,11 +293,12 @@ function HumanSim.load(h: Human, s: string, pos: number): number
 		pos = after
 	end
 	h.position, h.velocity, h.facing, h.hand_dir, h.hand_off = v[1], v[2], v[3], v[4], v[5]
-	local nxt, arrived, paused, loop, after = string.unpack("<i4BBB", s, pos)
+	local nxt, arrived, paused, loop, stop_timer, after = string.unpack("<i4BBBf", s, pos)
 	h.next = nxt
 	h.arrived = arrived == 1
 	h.paused = paused == 1
 	h.loop = loop == 1
+	h.stop_timer = stop_timer
 	return after
 end
 

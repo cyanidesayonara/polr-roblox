@@ -123,7 +123,8 @@ what done looks like.
      - Trust: the owner decides her whole pair, so the server can only
        bound what she claims. Anything within the bounds (a tug she
        always wins, a whirl she never takes) is invisible to it.
-   - Not yet: other players' barks do not show.
+   - Other players' barks now cross the wire in the pose flags byte (zero
+     extra bytes). Not yet: nobody's name floats over their pair.
 10. **Round designs.** Done (2026-12-13): Santtu picked **Tag** as the
     first round to prove (DECISIONS 12). `docs/rounds/`, one page
     each, with what each needs built and a two-player feel test. The index
@@ -160,7 +161,9 @@ what done looks like.
       points and the scoreboard. The dog who is it wears a magenta
       bandana, a safe pair glows, and tags pop up over the dogs ("Tagged!",
       "Got you!", "Wrapped! +5").
-    - Not built: Bark stopping nearby humans for a second.
+    - Bark when it stops every other human within 3 m for 1 s on a 5 s
+      cooldown (`TagRound.bark`, `TagHost.bark`, `HumanSim.stop`); stopped
+      humans say "Huh?" and other players' barks show in scheme B too.
 13. **Playtest walker.** Built 2026-12-13 after PoLR 2's `play.py`:
     `lune run tools/play` walks a pull request's feel card while Santtu
     plays in Studio and posts the result with a label (docs/TOOLING.md).
