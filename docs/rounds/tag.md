@@ -48,8 +48,10 @@
 
 - The grey-box plaça as it is. The four corner lampposts and the
   fountain are the shields and the whirl posts.
-- Humans walk their own loops (one to a corner), so the pairs cross
-  paths every lap without anyone steering them together.
+- Humans walk the loop one to a corner, and every second one walks it the
+  other way, so the pairs meet twice a lap without anyone steering them
+  together. (Walking the same way, two humans 10 m apart would stay 10 m
+  apart forever, out of a 5 m leash's reach.)
 
 ## Joining and the first 20 seconds
 

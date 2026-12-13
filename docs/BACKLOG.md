@@ -135,6 +135,20 @@ what done looks like.
     tug retuned.
 11. **Spike report.** Go or no-go with the numbers, which scheme won, and
     a feel card for one Studio session. Then, on a go, the prototype plan.
+12. **Tag, the sim side.** Started 2026-12-13 ahead of the spike report,
+    at Santtu's word; stacked on scheme B. `src/sim/tag_round.luau` runs
+    the round from a view of where everything is, so either scheme's
+    server can run it:
+    - a touch between collars, or a leash wound 0.9 turns round another
+      human, tags;
+    - a wrap scores 5 more, and every second not it scores one;
+    - no tag-back for 3 s, and late joiners are safe as long;
+    - the round ends at 3 minutes.
+    Every second seat walks the loop the other way (`alternate`), so
+    pairs meet. `tests/scenario/tag_test.luau` plays it with scripted
+    pairs. Next: run it on the server, the "You're it!" banner, the
+    bandana and a scoreboard in Studio. Bark stopping nearby humans for a
+    second is not built.
 13. **Playtest walker.** Built 2026-12-13 after PoLR 2's `play.py`:
     `lune run tools/play` walks a pull request's feel card while Santtu
     plays in Studio and posts the result with a label (docs/TOOLING.md).
