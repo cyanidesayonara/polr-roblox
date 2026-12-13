@@ -2,8 +2,9 @@
 -- Measures how a leash behaves, tick by tick, for one pair in any scripted
 -- world: what the leash does to the dog against her will, what it winds
 -- on, what it costs her in reach, and how the whirl and the tug go. sample
--- after every world step; summary for the numbers a scenario asserts on.
--- Ported from PoLR 2 tests/lib/leash_probe.gd, without its CSV trace.
+-- after every world step; summary for the numbers a report shows. With a
+-- trace, every tick is also kept as a CSV row (the leash lab writes them).
+-- Ported from PoLR 2 tests/lib/leash_probe.gd.
 local HumanSim = require("../../src/sim/human_sim")
 local InputFrame = require("../../src/sim/input_frame")
 local RopeSim = require("../../src/sim/rope_sim")
@@ -58,6 +59,9 @@ export type Probe = {
 	flings: number,
 	yanks: number,
 	untangle_worst: number,
+	tension_sum: number,
+	hard_ticks: number, -- ticks at TugSim.PATIENCE_HARD or over
+	trace: { string }?, -- CSV rows, TRACE_HEADER first
 	dog_last: vector,
 	whirl_last: number,
 	tug_last: number,
@@ -83,6 +87,9 @@ function LeashProbe.new(pair: number): Probe
 		flings = 0,
 		yanks = 0,
 		untangle_worst = 0,
+		tension_sum = 0,
+		hard_ticks = 0,
+		trace = nil,
 		dog_last = vector.zero,
 		whirl_last = WhirlSim.State.IDLE,
 		tug_last = TugSim.Conv.CALM,
@@ -181,6 +188,10 @@ function LeashProbe.sample(p: Probe, w: SimWorld.SimWorld, intent: InputFrame.In
 		p.reach_lost_max = math.max(p.reach_lost_max, rope.rest - chord - LeashProbe.REACH_SLACK)
 	end
 	p.tension_max = math.max(p.tension_max, tug.tension)
+	p.tension_sum += tug.tension
+	if tug.tension >= TugSim.PATIENCE_HARD then
+		p.hard_ticks += 1
+	end
 	p.coil_max = math.max(p.coil_max, math.abs(rope.static_winding))
 	local st = whirl.state
 	if st ~= p.whirl_last then
@@ -214,6 +225,81 @@ function LeashProbe.sample(p: Probe, w: SimWorld.SimWorld, intent: InputFrame.In
 			p.untangle_worst = math.max(p.untangle_worst, p.since_fling)
 		end
 	end
+	local trace = p.trace
+	if trace then
+		local d, h = dog.position, human.position
+		table.insert(
+			trace,
+			string.format(
+				"%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.3f,%.4f,%.4f,%.4f,%d,%d,%d,%d",
+				p.ticks,
+				d.x,
+				d.z,
+				h.x,
+				h.z,
+				rope.length,
+				rope.stretch,
+				tug.tension,
+				tug.patience,
+				rope.static_winding,
+				own,
+				tug.state,
+				whirl.state,
+				if dog.planted then 1 else 0,
+				rope.contacts
+			)
+		)
+	end
+end
+
+LeashProbe.TRACE_HEADER =
+	"tick,dog_x,dog_z,human_x,human_z,length,stretch,tension,patience,coil,own_wrap,tug_state,whirl_state,planted,contacts"
+
+-- Keep every tick from now on as a CSV row.
+function LeashProbe.trace(p: Probe)
+	p.trace = { LeashProbe.TRACE_HEADER }
+end
+
+-- The report's numbers, in its column order.
+LeashProbe.COLUMNS = {
+	"dog_dragged",
+	"dog_held",
+	"dog_pulled_back",
+	"dog_yanked",
+	"own_wrap_max",
+	"own_wrap_time",
+	"other_wrap_max",
+	"reach_lost_max",
+	"tension_mean",
+	"tension_max",
+	"hard_share",
+	"coil_max",
+	"whirls",
+	"flings",
+	"yanks",
+	"untangle_worst",
+}
+
+function LeashProbe.summary(p: Probe): { [string]: number }
+	local n = math.max(p.ticks, 1)
+	return {
+		dog_dragged = p.dog_dragged,
+		dog_held = p.dog_held,
+		dog_pulled_back = p.dog_pulled_back,
+		dog_yanked = p.dog_yanked,
+		own_wrap_max = p.own_wrap_max,
+		own_wrap_time = p.own_wrap_time,
+		other_wrap_max = p.other_wrap_max,
+		reach_lost_max = p.reach_lost_max,
+		tension_mean = p.tension_sum / n,
+		tension_max = p.tension_max,
+		hard_share = p.hard_ticks / n,
+		coil_max = p.coil_max,
+		whirls = p.whirls,
+		flings = p.flings,
+		yanks = p.yanks,
+		untangle_worst = p.untangle_worst,
+	}
 end
 
 -- The promises a run breaks, as lines; empty when it keeps them all.

@@ -160,6 +160,31 @@ what done looks like.
 13. **Playtest walker.** Built 2026-12-13 after PoLR 2's `play.py`:
     `lune run tools/play` walks a pull request's feel card while Santtu
     plays in Studio and posts the result with a label (docs/TOOLING.md).
-    Not carried over yet: replays of failed items as tests, the soak, the
-    leash lab, goldens, test tiers and rule checks. PoLR 2's screenshot
+    Not carried over yet: replays of failed items as tests, goldens, test
+    tiers and rule checks (the soak and the leash lab are item 14). PoLR 2's screenshot
     proof sheets can't carry over, because Studio can't render in CI.
+14. **The soak and the leash lab.** Built 2026-12-13 after PoLR 2's
+    (docs/TOOLING.md). `lune run tools/leash_lab` measures every scripted
+    leash scenario and compares runs; `lune run tools/soak` plays seeded
+    random dogs on every layout with the sim's promises checked every tick.
+    The short soak runs with the tests. The first long soak (20 seeds of
+    120 s for each layout and pair count, 140 runs) found:
+    - **Fixed: a replay could step differently from the run it recorded.**
+      A stick a hair left of center made an input of -0, which the three
+      input bytes carry as 0, and atan2 (the whirl and the coil use it)
+      reads them half a turn apart. So a server or a replay stepping the
+      decoded input could leave the client's prediction. 8 of the first 44
+      runs on the street showed it.
+      `InputFrame.make` now gives 0; the test that caught it is in
+      `tests/sim/input_frame_test.luau`.
+    - **Not fixed: the leash overstretches in a whirl.** 63 of 140 runs,
+      on every layout: with the human whirled round a post, coiled 0.2 to 3
+      turns, the leash runs 6.0 to 7.1 m on its 5 m reel for over 0.1 s.
+      The cap gives the whole pull to the swinging human, and when he
+      can't take it the rope is meant to slide, but it stays long. On
+      street seed 8 the human jumps up to 0.35 m back and forth a tick,
+      which a player would see. PoLR 2's first soak found the same family
+      ("the cap in a whirl round two bollards") and fixed it in the game.
+      Reproduce: `lune run tools/soak --layout=street --players=1 --seed=8
+      --seconds=120`. Nothing else breached.
+

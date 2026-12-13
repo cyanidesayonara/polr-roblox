@@ -28,9 +28,11 @@ function InputFrame.make(x: number, z: number, buttons: number?): InputFrame
 		x /= len
 		z /= len
 	end
+	-- + 0 turns -0 into 0: the bytes carry no sign on zero, and atan2 tells
+	-- them apart.
 	return table.freeze({
-		x = math.round(x * QUANT) / QUANT,
-		z = math.round(z * QUANT) / QUANT,
+		x = math.round(x * QUANT) / QUANT + 0,
+		z = math.round(z * QUANT) / QUANT + 0,
 		buttons = buttons or 0,
 	})
 end

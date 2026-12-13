@@ -106,3 +106,68 @@ The card is the pull request's `## Feel card` section: setup lines first,
 then one item a line, `1. Do: <what to try>. Expect: <what should
 happen>.` The reader is `tools/lib/feel_card.luau`, tested in
 `tests/tools/feel_card_test.luau`.
+
+## The leash lab
+
+Every scripted leash scenario (`tests/lib/leash_scenario.luau`: heel,
+circling the human, lamp passes, whirls, the bollard weave and the rest)
+measured by the leash probe (`tests/lib/leash_probe.luau`), in about two
+seconds:
+
+```powershell
+lune run tools/leash_lab
+```
+
+It prints one line a pair and writes to `out/leash/`: `report.md` (a row a
+pair, a column a measure), `summary.json` and a CSV of every tick of each
+pair. `--only=whirl_cw` runs one scenario.
+
+To see what a tuning change does: copy `out/leash` to `out/leash-before`,
+make the change, then
+
+```powershell
+lune run tools/leash_lab --against=out/leash-before/summary.json
+```
+
+Every number that moved shows what it was, "1.240 (was 0.981)", and the
+report ends with how many moved.
+
+## The soak
+
+Seeded random dogs on every layout (the test street, the test plaza and
+the grey-box plaça), with the sim's promises checked after every tick. It
+finds what fooling around would find, before anyone fools around. After
+PoLR 2's soak.
+
+Each dog is a monkey that switches every 0.3 to 3 s between wandering
+(sprinting now and then), circling the nearest pole either way, pulling
+straight away from her human and planting, and sitting.
+
+| Check | Holds when |
+|---|---|
+| finite | every body, velocity, rope point, rope length, stretch and tension is a number |
+| rope above its floor | no rope point more than 0.05 m under its floor for two ticks in a row (the rope finds its floors once a step) |
+| rope outside solids | no rope point more than 0.05 m inside a solid, between its bottom and top |
+| bodies outside solids | pushing a dog or human out of the solids moves them at most 0.02 m |
+| the leash holds | the leash is at most 1.15 + 0.05 times its reel (the full reel during a yank), or over it for at most 12 ticks |
+| whirls end | no whirl lasts past its timeout and two ticks |
+| determinism | the run's recorded inputs, replayed into a fresh world, match it at every checkpoint |
+
+A breach is reported once per check per run, with its tick and the command
+that plays that run again: the same seed gives the same run.
+
+- **Short soak**, in every test run (`tests/scenario/soak_test.luau`): six
+  15 s runs over the three layouts with one, two and four pairs. It fails
+  on any breach, or if the runs never touched a solid, wrapped one, whirled,
+  flung or yanked: a soak that does none of them proves nothing. A second
+  test plants one fault for each check and expects each caught.
+- **Long soak**, by hand: `lune run tools/soak` plays 50 seeds of 120 s
+  for each layout and pair count (about 30 minutes; `--seeds=20` for
+  about 11), prints every breach and writes `out/soak/report.md`. It exits
+  1 on any breach. `--layout=placa --players=4 --seed=17` plays one run.
+  Until the whirl overstretch (BACKLOG item 14) is fixed, expect about
+  half the runs to report "the leash holds".
+
+Not carried over from PoLR 2's soak: its camera check (the camera here is
+Roblox's, outside the sim).
+
