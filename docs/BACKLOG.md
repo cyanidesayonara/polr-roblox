@@ -167,9 +167,12 @@ what done looks like.
 13. **Playtest walker.** Built 2026-12-13 after PoLR 2's `play.py`:
     `lune run tools/play` walks a pull request's feel card while Santtu
     plays in Studio and posts the result with a label (docs/TOOLING.md).
-    Not carried over yet: replays of failed items as tests, goldens, test
-    tiers and rule checks (the soak and the leash lab are item 14). PoLR 2's screenshot
-    proof sheets can't carry over, because Studio can't render in CI.
+    Rule checks (`lune run tools/check_rules`, in CI) and test tiers
+    (`lune run tests/run --fast`, `--tier=scenario`, `--tier=soak`,
+    `--only=<name>`) are in. Not carried over yet: replays of failed items
+    as tests and goldens (the soak and the leash lab are item 14). PoLR 2's
+    screenshot proof sheets can't carry over, because Studio can't render in
+    CI.
 14. **The soak and the leash lab.** Built 2026-12-13 after PoLR 2's
     (docs/TOOLING.md). `lune run tools/leash_lab` measures every scripted
     leash scenario and compares runs; `lune run tools/soak` plays seeded
