@@ -101,7 +101,12 @@ local function nearest_pole(w: SimWorld.SimWorld, p: vector): number
 	return best
 end
 
-local WHIRL_NAMES = { [0] = "no whirl", "whirling", "flung", "whirl cooling down" }
+local WHIRL_NAMES = {
+	[WhirlSim.State.IDLE] = "no whirl",
+	[WhirlSim.State.WHIRLING] = "whirling",
+	[WhirlSim.State.FLUNG] = "flung",
+	[WhirlSim.State.COOLDOWN] = "whirl cooling down",
+}
 
 local MODES = { "wander", "circle", "tug", "sit" }
 
