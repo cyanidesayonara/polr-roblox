@@ -80,7 +80,10 @@ end
 local function human_overhead(head: BasePart, text: string): (TextLabel, TextLabel)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(120, 70)
-	gui.StudsOffset = Vector3.new(0, 1.0, 0)
+	-- Bottom-anchor the billboard above the head so the name tag clears the
+	-- skull cleanly at every camera distance.
+	gui.StudsOffset = Vector3.new(0, 0.55, 0)
+	gui.SizeOffset = Vector2.new(0, 0.5)
 	gui.AlwaysOnTop = true
 	gui.Adornee = head
 

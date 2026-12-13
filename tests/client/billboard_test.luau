@@ -24,6 +24,10 @@ T.test("human speech bubble and display name share one BillboardGui", function()
 		head_guis <= 1,
 		`human head must not mount two separate BillboardGuis (found {head_guis}, total constructors {count})`
 	)
+	T.ok(
+		string.find(src, "SizeOffset = Vector2.new(0, 0.5)", 1, true) ~= nil,
+		"human overhead BillboardGui is bottom-anchored above the head"
+	)
 end)
 
 return T
