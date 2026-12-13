@@ -15,11 +15,15 @@ local Layout = require(Sim:WaitForChild("layout"))
 local NetBServer = require(Sim:WaitForChild("net_b_server"))
 local NetServer = require(Sim:WaitForChild("net_server"))
 local SimClock = require(Sim:WaitForChild("sim_clock"))
+local TagHost = require(Sim:WaitForChild("tag_host"))
 local placa_doc = require(Sim:WaitForChild("layouts"):WaitForChild("grey_placa"))
 
 local Net = ReplicatedStorage:WaitForChild("Net")
 local Inputs = Net:WaitForChild("Inputs") :: RemoteEvent
 local Snapshot = Net:WaitForChild("Snapshot") :: RemoteEvent
+local Round = Net:WaitForChild("Round") :: RemoteEvent
+
+local ROUND_EVERY = 12 -- ticks: the round's state 10 times a second
 
 local MAX_MESSAGE = 1024 -- bytes; a frame's inputs are a few dozen, a pose 347
 
@@ -31,6 +35,7 @@ type Scheme = {
 	leave: (id: number) -> (),
 	receive: (id: number, msg: string) -> (),
 	step: () -> string?, -- a message for everyone when one is due
+	where: (id: number) -> TagHost.Where?, -- a player's pair, for the round
 }
 
 local function scheme_a(): Scheme
@@ -49,6 +54,19 @@ local function scheme_a(): Scheme
 			NetServer.step(server)
 			if server.world.tick % NetServer.SNAPSHOT_EVERY == 0 then
 				return NetServer.snapshot(server)
+			end
+			return nil
+		end,
+		where = function(id)
+			for i, slot in server.slots do
+				if slot.id == id then
+					local w = server.world
+					return {
+						dog = w.dogs[i].position,
+						human = w.humans[i].position,
+						rope = w.ropes[i].points,
+					}
+				end
 			end
 			return nil
 		end,
@@ -74,14 +92,29 @@ local function scheme_b(): Scheme
 			end
 			return nil
 		end,
+		where = function(id)
+			for _, seat in server.seats do
+				local pose = seat.pose
+				if seat.id == id and pose then
+					return { dog = pose.dog, human = pose.human, rope = pose.rope }
+				end
+			end
+			return nil
+		end,
 	}
 end
 
 local scheme = if Net:GetAttribute("Scheme") == "B" then scheme_b() else scheme_a()
 print(`net: scheme {if Net:GetAttribute("Scheme") == "B" then "B" else "A"}`)
 
+-- Tag runs over whichever scheme is playing (docs/rounds/tag.md).
+local tag = TagHost.new(os.time())
+local ticks = 0
+
 local function join(player: Player)
-	if not scheme.join(player.UserId) then
+	if scheme.join(player.UserId) then
+		TagHost.join(tag, player.UserId)
+	else
 		warn(`net: the plaça is full, {player.Name} watches`)
 	end
 end
@@ -91,6 +124,7 @@ for _, player in Players:GetPlayers() do
 end
 Players.PlayerRemoving:Connect(function(player)
 	scheme.leave(player.UserId)
+	TagHost.leave(tag, player.UserId)
 end)
 
 Inputs.OnServerEvent:Connect(function(player, msg)
@@ -104,6 +138,11 @@ RunService.Heartbeat:Connect(function(dt)
 		local out = scheme.step()
 		if out then
 			Snapshot:FireAllClients(buffer.fromstring(out))
+		end
+		TagHost.step(tag, scheme.where, SimClock.DT)
+		ticks += 1
+		if ticks % ROUND_EVERY == 0 then
+			Round:FireAllClients(buffer.fromstring(TagHost.message(tag)))
 		end
 	end
 end)

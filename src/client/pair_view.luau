@@ -11,6 +11,7 @@ local DEEP = Color3.fromHex("#0b1430")
 local TURQUOISE = Color3.fromHex("#1fc9b7")
 local CREAM = Color3.fromHex("#fff1d6")
 local INK = Color3.fromHex("#f4f1ea")
+local MAGENTA = Color3.fromHex("#e5487a")
 
 type Piece = { part: BasePart, offset: CFrame }
 
@@ -24,6 +25,9 @@ export type PairView = {
 	dog_bubble: TextLabel,
 	human_bubble: TextLabel,
 	bark_left: number,
+	saying: string,
+	bandana: BasePart, -- shows on the dog who is it
+	glow: BasePart, -- shows round a pair that cannot be tagged
 }
 
 local function part(
@@ -112,6 +116,17 @@ function PairView.new(parent: Instance, coat: Color3?): PairView
 			offset = CFrame.new(0, 0.09, 0),
 		},
 	}
+	local bandana = part(folder, "dog_bandana", MAGENTA, Vector3.new(0.4, 0.1, 0.22))
+	bandana.Transparency = 1
+	table.insert(dog, { part = bandana, offset = CFrame.new(0, 0.46, -0.2) })
+	local glow =
+		part(folder, "dog_glow", CREAM, Vector3.new(0.04, 1.2, 1.2), Enum.PartType.Cylinder)
+	glow.Material = Enum.Material.Neon
+	glow.Transparency = 1
+	table.insert(
+		dog,
+		{ part = glow, offset = CFrame.new(0, 0.03, 0) * CFrame.Angles(0, 0, math.pi / 2) }
+	)
 	local head =
 		part(folder, "human_head", CREAM, Vector3.new(0.32, 0.32, 0.32), Enum.PartType.Ball)
 	local human = {
@@ -143,6 +158,9 @@ function PairView.new(parent: Instance, coat: Color3?): PairView
 		dog_bubble = bubble(dog_head, 1.0),
 		human_bubble = bubble(head, 0.9),
 		bark_left = 0,
+		saying = "",
+		bandana = bandana,
+		glow = glow,
 	}
 end
 
@@ -176,7 +194,7 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	end
 	view.hand.CFrame = CFrame.new(pose.hand)
 	view.bark_left = math.max(0, view.bark_left - dt)
-	view.dog_bubble.Text = "Woof!"
+	view.dog_bubble.Text = view.saying
 	view.dog_bubble.Visible = view.bark_left > 0
 	local says = if pose.flung then "Whoa!" else SAYS[pose.tug_state]
 	view.human_bubble.Visible = says ~= nil
@@ -188,7 +206,20 @@ function PairView.destroy(view: PairView)
 end
 
 function PairView.bark(view: PairView)
-	view.bark_left = 0.7
+	PairView.say(view, "Woof!", 0.7)
+end
+
+-- A few words over the dog for a moment.
+function PairView.say(view: PairView, text: string, seconds: number)
+	view.saying = text
+	view.bark_left = seconds
+end
+
+-- Tag's marks: the bandana on the dog who is it, a glow under a pair that
+-- cannot be tagged.
+function PairView.mark(view: PairView, it: boolean, safe: boolean)
+	view.bandana.Transparency = if it then 0 else 1
+	view.glow.Transparency = if safe then 0.55 else 1
 end
 
 return PairView

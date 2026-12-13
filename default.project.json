@@ -19,6 +19,9 @@
         },
         "$attributes": {
           "Scheme": "A"
+        },
+        "Round": {
+          "$className": "RemoteEvent"
         }
       }
     },
