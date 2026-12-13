@@ -325,7 +325,7 @@ function LeashScenario.new(name: string): Scenario
 	return s
 end
 
-function LeashScenario.run(s: Scenario)
+function LeashScenario.run(s: Scenario, on_tick: ((w: SimWorld.SimWorld) -> ())?)
 	for _ = 1, math.round(s.seconds * SimClock.HZ) do
 		local frame = inputs(s)
 		SimWorld.step(s.world, frame)
@@ -335,6 +335,9 @@ function LeashScenario.run(s: Scenario)
 		end
 		if s.lifted_at < 0 and s.world.ropes[1].lift > 0 then
 			s.lifted_at = s.clock
+		end
+		if on_tick then
+			on_tick(s.world)
 		end
 	end
 end

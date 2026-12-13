@@ -1,0 +1,43 @@
+{
+  "blessings": [
+    {
+      "final": "e7141d83",
+      "reason": "initial spike golden"
+    }
+  ],
+  "expect": [
+    "whirls >= 1",
+    "flings >= 1",
+    "dog_pulled_back <= 0.15"
+  ],
+  "moment": "Counter-clockwise wrap and whirl round a lamppost with clean release.",
+  "name": "whirl_ccw",
+  "pin": {
+    "hashes": {
+      "1200": "e7141d83",
+      "600": "af9f2173"
+    },
+    "summaries": [
+      {
+        "coil_max": 1.3810919239300101,
+        "dog_dragged": 23.03167350312644,
+        "dog_held": 22.818749700989876,
+        "dog_pulled_back": 0.10551071166992188,
+        "dog_yanked": 1.613546371459961,
+        "flings": 1,
+        "hard_share": 0.57,
+        "other_wrap_max": 0,
+        "own_wrap_max": 0.09188565326347856,
+        "own_wrap_time": 0,
+        "reach_lost_max": 2.2627313137054443,
+        "tension_max": 23.5,
+        "tension_mean": 13.504520198955815,
+        "untangle_worst": 0,
+        "whirls": 1,
+        "yanks": 1
+      }
+    ],
+    "ticks": 1200
+  },
+  "scenario": "whirl_ccw"
+}

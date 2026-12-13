@@ -1,0 +1,43 @@
+{
+  "blessings": [
+    {
+      "final": "76d5fba1",
+      "reason": "initial spike golden"
+    }
+  ],
+  "expect": [
+    "coil_max >= 0.8",
+    "dog_pulled_back <= 0.05"
+  ],
+  "moment": "Weaving through bollards on the test street without over-pulling the dog.",
+  "name": "bollard_weave",
+  "pin": {
+    "hashes": {
+      "1200": "58aad6a3",
+      "1680": "76d5fba1",
+      "600": "3f147a84"
+    },
+    "summaries": [
+      {
+        "coil_max": 1.118006702049948,
+        "dog_dragged": 23.881101562208954,
+        "dog_held": 22.01951800387329,
+        "dog_pulled_back": 0,
+        "dog_yanked": 1.5315594279437883,
+        "flings": 0,
+        "hard_share": 0.4660714285714286,
+        "other_wrap_max": 0,
+        "own_wrap_max": 0.205703208874728,
+        "own_wrap_time": 0,
+        "reach_lost_max": 3.893655240535736,
+        "tension_max": 23.5,
+        "tension_mean": 11.550763472527748,
+        "untangle_worst": 0,
+        "whirls": 0,
+        "yanks": 1
+      }
+    ],
+    "ticks": 1680
+  },
+  "scenario": "bollard_weave"
+}
