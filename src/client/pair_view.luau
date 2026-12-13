@@ -19,8 +19,14 @@ export type PairView = {
 	folder: Folder,
 	dog: { Piece },
 	dog_head: BasePart,
+	dog_legs: { { part: BasePart, hip: Vector3, phase: number } },
+	dog_ears: { { part: BasePart, offset: CFrame } },
+	dog_tail: BasePart,
 	human: { Piece },
 	human_head: BasePart,
+	human_legs: { { part: BasePart, hip: Vector3, sign: number } },
+	human_arm_l: BasePart,
+	human_phone: BasePart,
 	hand: BasePart,
 	dog_bubble: TextLabel,
 	human_bubble: TextLabel,
@@ -29,6 +35,11 @@ export type PairView = {
 	saying: string,
 	bandana: BasePart, -- shows on the dog who is it
 	glow: BasePart, -- shows round a pair that cannot be tagged
+	clock: number,
+	dog_phase: number,
+	human_phase: number,
+	last_dog: Vector3?,
+	last_human: Vector3?,
 }
 
 local function part(
@@ -137,6 +148,9 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 	-- Offsets from the feet; -z is forward (CFrame.lookAt's look vector).
 	local fur = coat or SAFFRON
 	local dog_head = part(folder, "dog_head", fur, Vector3.new(0.3, 0.28, 0.3))
+	local dog_ear_l = part(folder, "dog_ear_l", NAVY, Vector3.new(0.07, 0.16, 0.1))
+	local dog_ear_r = part(folder, "dog_ear_r", NAVY, Vector3.new(0.07, 0.16, 0.1))
+	local dog_tail = part(folder, "dog_tail", fur, Vector3.new(0.06, 0.06, 0.26))
 	local dog = {
 		{
 			part = part(folder, "dog_body", fur, Vector3.new(0.36, 0.3, 0.62)),
@@ -147,21 +161,32 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 			part = part(folder, "dog_nose", NAVY, Vector3.new(0.1, 0.08, 0.06)),
 			offset = CFrame.new(0, 0.48, -0.53),
 		},
+	}
+	local dog_ears = {
+		{ part = dog_ear_l, offset = CFrame.new(-0.13, 0.66, -0.34) },
+		{ part = dog_ear_r, offset = CFrame.new(0.13, 0.66, -0.34) },
+	}
+	-- Four separate legs with diagonal trot phases (FL/BR together, FR/BL opposite).
+	local dog_legs = {
 		{
-			part = part(folder, "dog_ear_l", NAVY, Vector3.new(0.07, 0.16, 0.1)),
-			offset = CFrame.new(-0.13, 0.66, -0.34),
+			part = part(folder, "dog_leg_fl", DEEP, Vector3.new(0.09, 0.22, 0.09)),
+			hip = Vector3.new(-0.12, 0.22, -0.2),
+			phase = 0,
 		},
 		{
-			part = part(folder, "dog_ear_r", NAVY, Vector3.new(0.07, 0.16, 0.1)),
-			offset = CFrame.new(0.13, 0.66, -0.34),
+			part = part(folder, "dog_leg_fr", DEEP, Vector3.new(0.09, 0.22, 0.09)),
+			hip = Vector3.new(0.12, 0.22, -0.2),
+			phase = math.pi,
 		},
 		{
-			part = part(folder, "dog_tail", fur, Vector3.new(0.06, 0.06, 0.26)),
-			offset = CFrame.new(0, 0.45, 0.38) * CFrame.Angles(math.rad(35), 0, 0),
+			part = part(folder, "dog_leg_bl", DEEP, Vector3.new(0.09, 0.22, 0.09)),
+			hip = Vector3.new(-0.12, 0.22, 0.2),
+			phase = math.pi,
 		},
 		{
-			part = part(folder, "dog_legs", DEEP, Vector3.new(0.3, 0.18, 0.5)),
-			offset = CFrame.new(0, 0.09, 0),
+			part = part(folder, "dog_leg_br", DEEP, Vector3.new(0.09, 0.22, 0.09)),
+			hip = Vector3.new(0.12, 0.22, 0.2),
+			phase = 0,
 		},
 	}
 	local bandana = part(folder, "dog_bandana", MAGENTA, Vector3.new(0.4, 0.1, 0.22))
@@ -177,20 +202,29 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 	)
 	local head =
 		part(folder, "human_head", CREAM, Vector3.new(0.32, 0.32, 0.32), Enum.PartType.Ball)
+	local human_phone = part(folder, "human_phone", NAVY, Vector3.new(0.1, 0.16, 0.03))
+	local human_arm_l = part(folder, "human_arm_l", TURQUOISE, Vector3.new(0.13, 0.52, 0.13))
 	local human = {
-		{
-			part = part(folder, "human_legs", DEEP, Vector3.new(0.36, 0.85, 0.24)),
-			offset = CFrame.new(0, 0.425, 0),
-		},
 		{
 			part = part(folder, "human_torso", TURQUOISE, Vector3.new(0.48, 0.6, 0.28)),
 			offset = CFrame.new(0, 1.15, 0),
 		},
-		{ part = head, offset = CFrame.new(0, 1.62, 0) },
-		-- Eyes on the phone.
 		{
-			part = part(folder, "human_phone", NAVY, Vector3.new(0.1, 0.16, 0.03)),
-			offset = CFrame.new(0.06, 1.42, -0.26) * CFrame.Angles(math.rad(-30), 0, 0),
+			part = part(folder, "human_arm_r", TURQUOISE, Vector3.new(0.13, 0.46, 0.13)),
+			offset = CFrame.new(0.28, 1.24, -0.14) * CFrame.Angles(math.rad(45), 0, 0),
+		},
+		{ part = head, offset = CFrame.new(0, 1.62, 0) },
+	}
+	local human_legs = {
+		{
+			part = part(folder, "human_leg_l", DEEP, Vector3.new(0.15, 0.84, 0.18)),
+			hip = Vector3.new(-0.11, 0.84, 0),
+			sign = 1,
+		},
+		{
+			part = part(folder, "human_leg_r", DEEP, Vector3.new(0.15, 0.84, 0.18)),
+			hip = Vector3.new(0.11, 0.84, 0),
+			sign = -1,
 		},
 	}
 	local hand =
@@ -201,8 +235,14 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 		folder = folder,
 		dog = dog,
 		dog_head = dog_head,
+		dog_legs = dog_legs,
+		dog_ears = dog_ears,
+		dog_tail = dog_tail,
 		human = human,
 		human_head = head,
+		human_legs = human_legs,
+		human_arm_l = human_arm_l,
+		human_phone = human_phone,
 		hand = hand,
 		dog_bubble = bubble(dog_head, 1.0),
 		human_bubble = human_bubble,
@@ -211,6 +251,11 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 		saying = "",
 		bandana = bandana,
 		glow = glow,
+		clock = 0,
+		dog_phase = 0,
+		human_phase = 0,
+		last_dog = nil,
+		last_human = nil,
 	}
 end
 
@@ -230,8 +275,26 @@ export type Pose = {
 	stopped: boolean?,
 }
 
+local function flat_step(prev: Vector3?, now: Vector3, dt: number): number
+	if prev == nil or dt <= 1e-4 then
+		return 0
+	end
+	local d = now - prev
+	return math.min(10, Vector3.new(d.X, 0, d.Z).Magnitude / dt)
+end
+
 function PairView.update(view: PairView, pose: Pose, dt: number)
-	local dog_cf = frame(pose.dog_at, pose.dog_facing)
+	view.clock += dt
+	local dog_speed = flat_step(view.last_dog, pose.dog_at, dt)
+	local human_speed = flat_step(view.last_human, pose.human_at, dt)
+	view.last_dog = pose.dog_at
+	view.last_human = pose.human_at
+
+	local dog_run = if pose.planted then 0 else math.clamp(dog_speed / 4.5, 0, 1)
+	view.dog_phase += dt * (4 + 14 * dog_run)
+	local dog_bob = math.abs(math.sin(view.dog_phase)) * 0.035 * dog_run
+
+	local dog_cf = frame(pose.dog_at, pose.dog_facing) * CFrame.new(0, dog_bob, 0)
 	if pose.planted then
 		-- Squat: rear down, chest up, braced.
 		dog_cf *= CFrame.new(0, -0.08, 0) * CFrame.Angles(math.rad(14), 0, 0)
@@ -239,10 +302,51 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	for _, piece in view.dog do
 		piece.part.CFrame = dog_cf * piece.offset
 	end
-	local human_cf = frame(pose.human_at, pose.human_facing)
+	for _, leg in view.dog_legs do
+		local swing = math.sin(view.dog_phase + leg.phase) * math.rad(34) * dog_run
+		leg.part.CFrame = dog_cf
+			* CFrame.new(leg.hip)
+			* CFrame.Angles(swing, 0, 0)
+			* CFrame.new(0, -0.11, 0)
+	end
+	local ear_bounce = math.sin(view.dog_phase * 2) * math.rad(12) * dog_run
+	for _, ear in view.dog_ears do
+		ear.part.CFrame = dog_cf * ear.offset * CFrame.Angles(ear_bounce, 0, 0)
+	end
+	local wag_speed = if dog_run > 0.1 then 16 else 8
+	local wag = math.sin(view.clock * wag_speed) * math.rad(24)
+	view.dog_tail.CFrame = dog_cf
+		* CFrame.new(0, 0.45, 0.33)
+		* CFrame.Angles(math.rad(35), wag, 0)
+		* CFrame.new(0, 0, 0.08)
+
+	local human_walk = if pose.flung or pose.stopped then 0 else math.clamp(human_speed / 1.4, 0, 1)
+	view.human_phase += dt * (3 + 7 * human_walk)
+	local human_bob = math.abs(math.sin(view.human_phase)) * 0.025 * human_walk
+	local human_cf = frame(pose.human_at, pose.human_facing) * CFrame.new(0, human_bob, 0)
+	if pose.flung then
+		human_cf *= CFrame.Angles(math.rad(-14), 0, 0)
+	end
 	for _, piece in view.human do
 		piece.part.CFrame = human_cf * piece.offset
 	end
+	for _, leg in view.human_legs do
+		local swing = math.sin(view.human_phase) * leg.sign * math.rad(24) * human_walk
+		leg.part.CFrame = human_cf
+			* CFrame.new(leg.hip)
+			* CFrame.Angles(swing, 0, 0)
+			* CFrame.new(0, -0.42, 0)
+	end
+	local arm_swing = -math.sin(view.human_phase) * math.rad(20) * human_walk
+	view.human_arm_l.CFrame = human_cf
+		* CFrame.new(-0.3, 1.38, 0)
+		* CFrame.Angles(arm_swing, 0, 0)
+		* CFrame.new(0, -0.24, 0)
+	local phone_pitch = if pose.stopped or pose.flung then math.rad(-5) else math.rad(-30)
+	view.human_phone.CFrame = human_cf
+		* CFrame.new(0.18, 1.4, -0.28)
+		* CFrame.Angles(phone_pitch, 0, 0)
+
 	view.hand.CFrame = CFrame.new(pose.hand)
 	view.bark_left = math.max(0, view.bark_left - dt)
 	view.dog_bubble.Text = view.saying
