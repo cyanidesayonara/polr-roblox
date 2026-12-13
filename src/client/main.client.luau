@@ -115,6 +115,14 @@ type Views = { pair: PairView.PairView, leash: LeashView.LeashView }
 local views: { [number]: Views } = {}
 local bark_pending = false
 
+local function display_name(uid: number): string
+	local who = Players:GetPlayerByUserId(uid)
+	if who then
+		return who.DisplayName
+	end
+	return ""
+end
+
 RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local x, z, plant, bark = Controls.read()
 	if bark then
@@ -137,10 +145,16 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		local v = views[d.id]
 		if v == nil then
 			v = {
-				pair = PairView.new(workspace, COATS[(d.seat - 1) % #COATS + 1]),
+				pair = PairView.new(
+					workspace,
+					COATS[(d.seat - 1) % #COATS + 1],
+					display_name(d.id)
+				),
 				leash = LeashView.new(#d.rope, if d.own then OWN_LEASH else OTHER_LEASH),
 			}
 			views[d.id] = v
+		elseif #v.pair.name_label.Text == 0 then
+			PairView.set_name(v.pair, display_name(d.id))
 		end
 		if d.barked or (d.own and bark) then
 			PairView.bark(v.pair)

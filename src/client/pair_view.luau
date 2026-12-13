@@ -24,6 +24,7 @@ export type PairView = {
 	hand: BasePart,
 	dog_bubble: TextLabel,
 	human_bubble: TextLabel,
+	name_label: TextLabel,
 	bark_left: number,
 	saying: string,
 	bandana: BasePart, -- shows on the dog who is it
@@ -74,6 +75,31 @@ local function bubble(head: BasePart, height: number): TextLabel
 	return label
 end
 
+-- Subtle floating display name over the human's head, below speech bubbles.
+local function name_tag(head: BasePart, text: string): TextLabel
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(120, 22)
+	gui.StudsOffset = Vector3.new(0, 0.45, 0)
+	gui.AlwaysOnTop = true
+	gui.Adornee = head
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = DEEP
+	label.BackgroundTransparency = 0.45
+	label.TextColor3 = INK
+	label.Font = Enum.Font.GothamMedium
+	label.TextSize = 13
+	label.TextTruncate = Enum.TextTruncate.AtEnd
+	label.Text = text
+	label.Visible = #text > 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.4, 0)
+	corner.Parent = label
+	label.Parent = gui
+	gui.Parent = head
+	return label
+end
+
 -- A pose: the frame at the feet, facing along facing on the ground plane.
 local function frame(at: Vector3, facing: Vector3): CFrame
 	local f = Vector3.new(facing.X, 0, facing.Z)
@@ -83,7 +109,7 @@ local function frame(at: Vector3, facing: Vector3): CFrame
 	return CFrame.lookAt(at, at + f)
 end
 
-function PairView.new(parent: Instance, coat: Color3?): PairView
+function PairView.new(parent: Instance, coat: Color3?, display_name: string?): PairView
 	local folder = Instance.new("Folder")
 	folder.Name = "Pair"
 	-- Offsets from the feet; -z is forward (CFrame.lookAt's look vector).
@@ -157,6 +183,7 @@ function PairView.new(parent: Instance, coat: Color3?): PairView
 		hand = hand,
 		dog_bubble = bubble(dog_head, 1.0),
 		human_bubble = bubble(head, 0.9),
+		name_label = name_tag(head, display_name or ""),
 		bark_left = 0,
 		saying = "",
 		bandana = bandana,
@@ -218,6 +245,11 @@ end
 function PairView.say(view: PairView, text: string, seconds: number)
 	view.saying = text
 	view.bark_left = seconds
+end
+
+function PairView.set_name(view: PairView, text: string)
+	view.name_label.Text = text
+	view.name_label.Visible = #text > 0
 end
 
 -- Tag's marks: the bandana on the dog who is it, a glow under a pair that

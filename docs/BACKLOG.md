@@ -92,7 +92,7 @@ what done looks like.
      - Each snapshot replays every untaken tick of the whole world: about
        24 ticks at a 200 ms round trip.
    - Not yet: the other players' barks show only when the server saw them
-     in its last 50 ms, and nobody's name floats over their pair.
+     in its last 50 ms. Display names now float over every pair.
 9. **Networking, scheme B.** Done (2026-12-13, Santtu's Studio session,
    every feel card item passed). Each client owns its own pair; the server
    resolves contacts between pairs. Done as 8.
@@ -123,8 +123,8 @@ what done looks like.
      - Trust: the owner decides her whole pair, so the server can only
        bound what she claims. Anything within the bounds (a tug she
        always wins, a whirl she never takes) is invisible to it.
-   - Other players' barks now cross the wire in the pose flags byte (zero
-     extra bytes). Not yet: nobody's name floats over their pair.
+   - Other players' barks cross the wire in the pose flags byte (zero
+     extra bytes), and Roblox display names float over every pair.
 10. **Round designs.** Done (2026-12-13): Santtu picked **Tag** as the
     first round to prove (DECISIONS 12). `docs/rounds/`, one page
     each, with what each needs built and a two-player feel test. The index
