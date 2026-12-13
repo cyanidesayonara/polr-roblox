@@ -5,7 +5,8 @@ Resistance (POLR). You are a dog, your human walks on autopilot with their
 phone, and the leash is a real rope. Rounds of minigames in one plaça.
 Working name `polr-roblox`; the title is not chosen yet.
 
-**Status: setting up.** The toolchain is in; the rope spike is next.
+**Status: prototype underway.** The rope spike passed (`docs/SPIKE_REPORT.md`),
+Tag is playable in Studio on scheme B and the repo is public (`README.md`, `site/`).
 `docs/BACKLOG.md` says what is next. `CLAUDE.md` only points here. Read in
 this order:
 

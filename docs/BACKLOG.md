@@ -214,4 +214,8 @@ what done looks like.
       while a human bouncing off a solid leaves the leftover stretch to the
       dog. `tests/scenario/soak_test.luau` plays seed 7 alongside the other
       regression seeds.
+15. **Public repo, README and website.** Done (2026-12-13): repo made public
+    (DECISIONS 13), GitHub description and topics updated, `README.md`
+    written and starter static website added in `site/` (with
+    `.github/workflows/pages.yml` ready whenever GitHub Pages is turned on).
 

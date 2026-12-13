@@ -1,0 +1,14 @@
+/* Shared Path of Leash Resistance palette: trencadis colors on deep navy. */
+:root {
+  --navy-deep: #0b1430;
+  --navy: #14203d;
+  --navy-raised: #1d2c52;
+  --ink: #f4f1ea;
+  --ink-soft: #c9cfdf;
+  --ink-faint: #8590ad;
+  --cream: #fff1d6;
+  --saffron: #ffb020;
+  --turquoise: #1fc9b7;
+  --magenta: #e5487a;
+  --leaf: #8bcb3c;
+}
