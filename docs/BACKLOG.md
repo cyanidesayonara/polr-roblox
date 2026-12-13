@@ -215,3 +215,16 @@ what done looks like.
       dog. `tests/scenario/soak_test.luau` plays seed 7 alongside the other
       regression seeds.
 
+## Prototype (after the spike go)
+
+15. **Fetch frenzy, the sim side.** Started 2026-12-13 (`docs/rounds/fetch-frenzy.md`):
+    `src/sim/fetch_round.luau` runs the second round (1 to 8 pairs, 3
+    minutes) from a `View` so either networking scheme can host it: 20
+    buried bones and balls (1 pt, hold Plant 1 s to dig), 3 big sticks in
+    the open (3 pts), Bark to sniff the nearest hidden treasure (2 s glint,
+    6 s cooldown), whirl-to-steal dropping carried items when a flung human
+    passes within 1.2 m, and automatic respawn so the plaça never empties.
+    `tests/scenario/fetch_test.luau` covers all of it. Not built yet:
+    `fetch_host`, Studio visuals (dig mounds, sticks, glint) and stick
+    snagging on solids.
+
