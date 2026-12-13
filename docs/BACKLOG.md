@@ -238,6 +238,12 @@ what done looks like.
     (auto-hidden on touch devices, toggled with `H` on desktop) that
     updates per round, plus winner callouts and next-round countdowns on
     the scoreboard.
+20. **Embolic (Tangle), the sim side.** Started 2026-12-13 (unblocked by
+    6b, `docs/rounds/tangle.md`): `src/sim/tangle_round.luau` scores 1 pt/s
+    per other crossed leash (`RopeCross.crossed_with`), 10 pts for flinging
+    a human into the fountain splash zone, Bark to show your crossing count
+    and a round-end bonus for the biggest active knot. Covered by
+    `tests/scenario/tangle_test.luau`.
 
 ## Prototype (after the spike go)
 
