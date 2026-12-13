@@ -39,3 +39,6 @@ jobs:
 
       - name: Client and server scripts compile
         run: lune run tools/check_syntax
+
+      - name: Rule checks
+        run: lune run tools/check_rules
