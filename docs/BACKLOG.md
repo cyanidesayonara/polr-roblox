@@ -232,6 +232,11 @@ what done looks like.
     adds lightweight `ParticleEmitter` dust puffs while sprinting, brake
     puffs on Plant, turquoise trail while flung and trencadís color bursts
     on barks, tags, +5 wrap tags and Fetch frenzy deliveries.
+19. **Controls legend and next-round scoreboard.** Done (2026-12-13):
+    `src/client/tag_view.luau` adds a compact bottom-left controls strip
+    (auto-hidden on touch devices, toggled with `H` on desktop) that
+    updates per round, plus winner callouts and next-round countdowns on
+    the scoreboard.
 
 ## Prototype (after the spike go)
 
