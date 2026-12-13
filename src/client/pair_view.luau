@@ -40,6 +40,10 @@ export type PairView = {
 	human_phase: number,
 	last_dog: Vector3?,
 	last_human: Vector3?,
+	was_planted: boolean,
+	dust: ParticleEmitter,
+	burst_fx: ParticleEmitter,
+	whoosh: ParticleEmitter,
 }
 
 local function part(
@@ -133,6 +137,33 @@ local function human_overhead(head: BasePart, text: string): (TextLabel, TextLab
 	return speech, label
 end
 
+local function emitter(
+	parent: Instance,
+	name: string,
+	color: Color3,
+	size_start: number,
+	speed: NumberRange,
+	lifetime: NumberRange
+): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Name = name
+	e.Color = ColorSequence.new(color)
+	e.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, size_start),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	e.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	e.Speed = speed
+	e.Lifetime = lifetime
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rate = 0
+	e.Parent = parent
+	return e
+end
+
 -- A pose: the frame at the feet, facing along facing on the ground plane.
 local function frame(at: Vector3, facing: Vector3): CFrame
 	local f = Vector3.new(facing.X, 0, facing.Z)
@@ -151,9 +182,10 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 	local dog_ear_l = part(folder, "dog_ear_l", NAVY, Vector3.new(0.07, 0.16, 0.1))
 	local dog_ear_r = part(folder, "dog_ear_r", NAVY, Vector3.new(0.07, 0.16, 0.1))
 	local dog_tail = part(folder, "dog_tail", fur, Vector3.new(0.06, 0.06, 0.26))
+	local dog_body = part(folder, "dog_body", fur, Vector3.new(0.36, 0.3, 0.62))
 	local dog = {
 		{
-			part = part(folder, "dog_body", fur, Vector3.new(0.36, 0.3, 0.62)),
+			part = dog_body,
 			offset = CFrame.new(0, 0.32, 0),
 		},
 		{ part = dog_head, offset = CFrame.new(0, 0.5, -0.36) },
@@ -204,9 +236,10 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 		part(folder, "human_head", CREAM, Vector3.new(0.32, 0.32, 0.32), Enum.PartType.Ball)
 	local human_phone = part(folder, "human_phone", NAVY, Vector3.new(0.1, 0.16, 0.03))
 	local human_arm_l = part(folder, "human_arm_l", TURQUOISE, Vector3.new(0.13, 0.52, 0.13))
+	local human_torso = part(folder, "human_torso", TURQUOISE, Vector3.new(0.48, 0.6, 0.28))
 	local human = {
 		{
-			part = part(folder, "human_torso", TURQUOISE, Vector3.new(0.48, 0.6, 0.28)),
+			part = human_torso,
 			offset = CFrame.new(0, 1.15, 0),
 		},
 		{
@@ -229,6 +262,30 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 	}
 	local hand =
 		part(folder, "human_hand", CREAM, Vector3.new(0.12, 0.12, 0.12), Enum.PartType.Ball)
+	local dust = emitter(
+		dog_body,
+		"dust",
+		CREAM,
+		0.22,
+		NumberRange.new(0.6, 1.6),
+		NumberRange.new(0.25, 0.45)
+	)
+	local burst_fx = emitter(
+		dog_body,
+		"burst",
+		SAFFRON,
+		0.32,
+		NumberRange.new(2.5, 5.5),
+		NumberRange.new(0.35, 0.6)
+	)
+	local whoosh = emitter(
+		human_torso,
+		"whoosh",
+		TURQUOISE,
+		0.28,
+		NumberRange.new(1.0, 2.5),
+		NumberRange.new(0.25, 0.45)
+	)
 	local human_bubble, name_label = human_overhead(head, display_name or "")
 	folder.Parent = parent
 	return {
@@ -256,6 +313,10 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 		human_phase = 0,
 		last_dog = nil,
 		last_human = nil,
+		was_planted = false,
+		dust = dust,
+		burst_fx = burst_fx,
+		whoosh = whoosh,
 	}
 end
 
@@ -348,6 +409,13 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		* CFrame.Angles(phone_pitch, 0, 0)
 
 	view.hand.CFrame = CFrame.new(pose.hand)
+	-- Tactile dust while sprinting, brake puff on plant, whoosh trail while flung.
+	view.dust.Rate = if dog_run > 0.6 then 12 else 0
+	if pose.planted and not view.was_planted then
+		view.dust:Emit(6)
+	end
+	view.was_planted = pose.planted
+	view.whoosh.Rate = if pose.flung then 18 else 0
 	view.bark_left = math.max(0, view.bark_left - dt)
 	view.dog_bubble.Text = view.saying
 	view.dog_bubble.Visible = view.bark_left > 0
@@ -366,6 +434,13 @@ end
 
 function PairView.bark(view: PairView)
 	PairView.say(view, "Woof!", 0.7)
+	PairView.burst(view, CREAM, 6)
+end
+
+-- Emits a short particle burst on the dog in color (tags, fetch scores, barks).
+function PairView.burst(view: PairView, color: Color3, count: number)
+	view.burst_fx.Color = ColorSequence.new(color)
+	view.burst_fx:Emit(count)
 end
 
 -- A few words over the dog for a moment.
