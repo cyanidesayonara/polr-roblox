@@ -1,0 +1,41 @@
+{
+  "blessings": [
+    {
+      "final": "b79a1ff2",
+      "reason": "initial spike golden"
+    }
+  ],
+  "expect": [
+    "dog_pulled_back <= 0.10"
+  ],
+  "moment": "Leash snagged across a plaza terrace chair lifts free under a determined pull.",
+  "name": "terrace_snag",
+  "pin": {
+    "hashes": {
+      "600": "1780a22f",
+      "960": "b79a1ff2"
+    },
+    "summaries": [
+      {
+        "coil_max": 0.7749250617857724,
+        "dog_dragged": 27.571382052845834,
+        "dog_held": 26.754169966004635,
+        "dog_pulled_back": 0.027698234491783387,
+        "dog_yanked": 1.5010657416868884,
+        "flings": 0,
+        "hard_share": 0.7958333333333333,
+        "other_wrap_max": 0,
+        "own_wrap_max": 0.3022325775898307,
+        "own_wrap_time": 0.008333333333333333,
+        "reach_lost_max": 1.1011097431182861,
+        "tension_max": 23.5,
+        "tension_mean": 19.124171994005074,
+        "untangle_worst": 0,
+        "whirls": 0,
+        "yanks": 1
+      }
+    ],
+    "ticks": 960
+  },
+  "scenario": "terrace_snag"
+}

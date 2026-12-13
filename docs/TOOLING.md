@@ -19,6 +19,7 @@ Checked on Windows 11, 2026-12-12. Versions are pinned in `rokit.toml`.
 |---|---|
 | Tests | `lune run tests/run` (`--fast`, `--tier=scenario`, `--tier=soak`, `--only=<name>`) |
 | Rule checks | `lune run tools/check_rules` (also runs in CI) |
+| Golden moments | `lune run tools/golden [list|check|bless]` (`tests/goldens/`, `tests/replays/`) |
 | Format | `stylua src tests tools` (CI runs `--check`) |
 | Lint | `selene src tests tools` |
 | Type check the sim | `luau-lsp analyze --platform=standard src/sim` (CI only, see below) |

@@ -1,0 +1,9 @@
+{
+  "name": "whirl_twice_no_overpull",
+  "moment": "Two consecutive whirls keep dog pullback within the leash promise without pinning hashes.",
+  "scenario": "whirl_twice",
+  "expect": [
+    "whirls >= 2",
+    "dog_pulled_back <= 0.15"
+  ]
+}
