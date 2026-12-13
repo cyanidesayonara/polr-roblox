@@ -133,8 +133,12 @@ what done looks like.
     speeds him up (a lap at heel 20.7 s, the best steady pull 19.3 s,
     pulling harder 21.4 s with two yanks), so the race round needs the
     tug retuned.
-11. **Spike report.** Go or no-go with the numbers, which scheme won, and
-    a feel card for one Studio session. Then, on a go, the prototype plan.
+11. **Spike report.** Written 2026-12-13 (`docs/SPIKE_REPORT.md`): go
+    verdict with the numbers from items 6, 8, 9, 12 and 14, scheme B
+    picked for the prototype (scheme A kept in the repo for shared-object
+    rounds), one feel card covering the spike gate and PR 12's unplayed
+    whirl-cap checks, and the four-week prototype plan. Pending Santtu's
+    sign-off and Studio session.
 12. **Tag, the sim side.** Started 2026-12-13 ahead of the spike report,
     at Santtu's word; stacked on scheme B. `src/sim/tag_round.luau` runs
     the round from a view of where everything is, so either scheme's
