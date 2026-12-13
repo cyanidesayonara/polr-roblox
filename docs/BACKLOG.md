@@ -124,7 +124,20 @@ what done looks like.
        bound what she claims. Anything within the bounds (a tug she
        always wins, a whirl she never takes) is invisible to it.
    - Not yet: other players' barks do not show.
-10. **Round designs.** The five in `docs/PLAN.md` written out, one page
-    each. Done when Santtu picks the first to prove.
+10. **Round designs.** Done (2026-12-13): Santtu picked **Tag** as the
+    first round to prove (DECISIONS 12). `docs/rounds/`, one page
+    each, with what each needs built and a two-player feel test. The index
+    recommends proving **Tag** first (works at two, needs only small and
+    medium pieces) and keeping Square football as the headliner for full
+    servers. Found while checking numbers: pulling your human ahead barely
+    speeds him up (a lap at heel 20.7 s, the best steady pull 19.3 s,
+    pulling harder 21.4 s with two yanks), so the race round needs the
+    tug retuned.
 11. **Spike report.** Go or no-go with the numbers, which scheme won, and
     a feel card for one Studio session. Then, on a go, the prototype plan.
+13. **Playtest walker.** Built 2026-12-13 after PoLR 2's `play.py`:
+    `lune run tools/play` walks a pull request's feel card while Santtu
+    plays in Studio and posts the result with a label (docs/TOOLING.md).
+    Not carried over yet: replays of failed items as tests, the soak, the
+    leash lab, goldens, test tiers and rule checks. PoLR 2's screenshot
+    proof sheets can't carry over, because Studio can't render in CI.

@@ -42,3 +42,7 @@ Each says who decided and when.
 11. **Test layouts carry no real place names.** 2026-12-12. PoLR 2's plaza
     layout is copied into `tests/data/grey_plaza.json` with its geometry
     unchanged and every street name and label taken out.
+12. **Tag is the first round to prove.** Santtu, 2026-12-13. It works with
+    two players, needs only small and medium pieces, and its wrap tag
+    tests whether the leash is the fun. Square football stays the
+    headliner for full servers. The pages are in `docs/rounds/`.

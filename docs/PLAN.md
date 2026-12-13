@@ -118,9 +118,9 @@ Each is a three-to-five-minute round in the same plaça.
    to your human. The content brief's dig, fetch and sniff, as a round.
 
 The prototype's first week builds the one Santtu picks and plays it with
-two players before anything is built for a full server. My pick is
-**Square football**: every child already knows the rules, teams make it
-co-op, and it puts the whirl and fling in front of the ball.
+two players before anything is built for a full server. Santtu picked
+**Tag** (2026-12-13, DECISIONS 12; the pages are in `docs/rounds/`).
+Square football stays the headliner for full servers.
 
 ## The order of work
 

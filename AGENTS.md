@@ -63,9 +63,10 @@ open place.
   Co-authored-by trailers, no "Generated with" lines, no AI or tool
   acknowledgement anywhere: commits, pull requests or files.
 - Never push to `main`. A branch per change; a pull request with a
-  `## Feel card` section (3 to 5 numbered items, each "Do: ... Expect:
-  ...", with real keys and phone gestures); merge when checks pass. Do not
-  poll CI.
+  `## Feel card` section (setup lines, then 3 to 5 numbered items, each
+  "Do: ... Expect: ...", one a line, with real keys and phone gestures:
+  `lune run tools/play` reads it that way); merge when checks pass. Do
+  not poll CI.
 - Nothing is created on GitHub or Roblox, nothing published, no money
   spent and no asset uploaded without Santtu's yes.
 - Simulation stays apart from presentation. Any number of pairs: dogs,
