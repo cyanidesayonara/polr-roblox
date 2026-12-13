@@ -75,15 +75,33 @@ local function bubble(head: BasePart, height: number): TextLabel
 	return label
 end
 
--- Subtle floating display name over the human's head, below speech bubbles.
-local function name_tag(head: BasePart, text: string): TextLabel
+-- Single BillboardGui over the human's head stacking the speech bubble above
+-- the display name so they never overlap or Z-fight at high camera angles.
+local function human_overhead(head: BasePart, text: string): (TextLabel, TextLabel)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(120, 22)
-	gui.StudsOffset = Vector3.new(0, 0.45, 0)
+	gui.Size = UDim2.fromOffset(120, 70)
+	gui.StudsOffset = Vector3.new(0, 1.0, 0)
 	gui.AlwaysOnTop = true
 	gui.Adornee = head
+
+	local speech = Instance.new("TextLabel")
+	speech.Size = UDim2.fromOffset(110, 40)
+	speech.Position = UDim2.fromOffset(5, 0)
+	speech.ZIndex = 2
+	speech.BackgroundColor3 = INK
+	speech.TextColor3 = NAVY
+	speech.Font = Enum.Font.GothamBold
+	speech.TextScaled = true
+	speech.Visible = false
+	local speech_corner = Instance.new("UICorner")
+	speech_corner.CornerRadius = UDim.new(0.4, 0)
+	speech_corner.Parent = speech
+	speech.Parent = gui
+
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
+	label.Size = UDim2.fromOffset(120, 22)
+	label.Position = UDim2.fromOffset(0, 46)
+	label.ZIndex = 1
 	label.BackgroundColor3 = DEEP
 	label.BackgroundTransparency = 0.45
 	label.TextColor3 = INK
@@ -92,12 +110,13 @@ local function name_tag(head: BasePart, text: string): TextLabel
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.Text = text
 	label.Visible = #text > 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.4, 0)
-	corner.Parent = label
+	local name_corner = Instance.new("UICorner")
+	name_corner.CornerRadius = UDim.new(0.4, 0)
+	name_corner.Parent = label
 	label.Parent = gui
+
 	gui.Parent = head
-	return label
+	return speech, label
 end
 
 -- A pose: the frame at the feet, facing along facing on the ground plane.
@@ -173,6 +192,7 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 	}
 	local hand =
 		part(folder, "human_hand", CREAM, Vector3.new(0.12, 0.12, 0.12), Enum.PartType.Ball)
+	local human_bubble, name_label = human_overhead(head, display_name or "")
 	folder.Parent = parent
 	return {
 		folder = folder,
@@ -182,8 +202,8 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 		human_head = head,
 		hand = hand,
 		dog_bubble = bubble(dog_head, 1.0),
-		human_bubble = bubble(head, 0.9),
-		name_label = name_tag(head, display_name or ""),
+		human_bubble = human_bubble,
+		name_label = name_label,
 		bark_left = 0,
 		saying = "",
 		bandana = bandana,
