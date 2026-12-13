@@ -2,6 +2,7 @@
 -- Tag on screen: a banner saying who is it, the time left and your points,
 -- and the scoreboard between rounds. Names are players' display names.
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 
 local TagView = {}
 
@@ -19,6 +20,8 @@ export type TagView = {
 	points: TextLabel,
 	board: Frame,
 	board_text: TextLabel,
+	legend: TextLabel,
+	legend_hidden: boolean,
 }
 
 local function label(parent: Instance, size: UDim2, pos: UDim2, text_size: number): TextLabel
@@ -66,15 +69,41 @@ function TagView.new(player_gui: Instance, own: number): TagView
 	board_text.TextYAlignment = Enum.TextYAlignment.Top
 	board_text.Parent = board
 	board.Parent = gui
+
+	local legend = Instance.new("TextLabel")
+	legend.Size = UDim2.fromOffset(470, 30)
+	legend.AnchorPoint = Vector2.new(0, 1)
+	legend.Position = UDim2.new(0, 14, 1, -14)
+	legend.BackgroundColor3 = NAVY
+	legend.BackgroundTransparency = 0.2
+	legend.TextColor3 = INK
+	legend.Font = Enum.Font.GothamMedium
+	legend.TextSize = 13
+	legend.Text = "WASD: Move   Space/Shift: Plant   E: Bark   H: Hide"
+	legend.Visible = not UserInputService.TouchEnabled
+	local legend_corner = Instance.new("UICorner")
+	legend_corner.CornerRadius = UDim.new(0, 8)
+	legend_corner.Parent = legend
+	legend.Parent = gui
+
 	gui.Parent = player_gui
-	return {
+	local view: TagView = {
 		own = own,
 		banner = banner,
 		clock = clock,
 		points = points,
 		board = board,
 		board_text = board_text,
+		legend = legend,
+		legend_hidden = UserInputService.TouchEnabled,
 	}
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.H then
+			view.legend_hidden = not view.legend_hidden
+			view.legend.Visible = not view.legend_hidden
+		end
+	end)
+	return view
 end
 
 function TagView.name(id: number): string
@@ -97,6 +126,8 @@ function TagView.update(view: TagView, shown: any)
 	end
 	view.points.Text = `{mine} points`
 	view.board.Visible = shown.phase == "scores"
+	view.legend.Text = "WASD: Move   Space/Shift: Plant   E: Bark (stop human when it)   H: Hide"
+	view.legend.Visible = not view.legend_hidden
 	if shown.phase == "waiting" then
 		view.banner.Text = "Waiting for another dog"
 		view.banner.BackgroundColor3 = NAVY
@@ -114,12 +145,15 @@ function TagView.update(view: TagView, shown: any)
 		table.sort(order, function(a, b)
 			return a.points > b.points
 		end)
-		local lines = { "Good dogs, all of you.", "" }
+		local heading = if #order >= 2 and order[1].points > order[2].points
+			then `{TagView.name(order[1].id)} wins!`
+			else "Good dogs, all of you."
+		local lines = { heading, "" }
 		for k, p in order do
 			table.insert(lines, `{k}. {TagView.name(p.id)}   {p.points}`)
 		end
 		table.insert(lines, "")
-		table.insert(lines, `Next round in {math.ceil(shown.left)}`)
+		table.insert(lines, `Next: Fetch frenzy in {math.ceil(shown.left)}`)
 		view.board_text.Text = table.concat(lines, "\n")
 	end
 end
@@ -134,6 +168,8 @@ function TagView.update_fetch(view: TagView, shown: any)
 	end
 	view.points.Text = `{mine} points`
 	view.board.Visible = shown.phase == "scores"
+	view.legend.Text = "WASD: Move   Space/Shift: Plant / Dig   E: Bark (sniff)   H: Hide"
+	view.legend.Visible = not view.legend_hidden
 	if shown.phase == "waiting" then
 		view.banner.Text = "Fetch frenzy"
 		view.banner.BackgroundColor3 = NAVY
@@ -150,12 +186,16 @@ function TagView.update_fetch(view: TagView, shown: any)
 		table.sort(order, function(a, b)
 			return a.points > b.points
 		end)
-		local lines = { "Good dog! Pocket count:", "" }
+		local heading = if #order >= 2 and order[1].points > order[2].points
+			then `{TagView.name(order[1].id)} wins!`
+			else "Good dog! Pocket count:"
+		local lines = { heading, "" }
 		for k, p in order do
 			table.insert(lines, `{k}. {TagView.name(p.id)}   {p.points}`)
 		end
 		table.insert(lines, "")
-		table.insert(lines, `Next round in {math.ceil(shown.left)}`)
+		local next_name = if #order >= 2 then "Tag" else "Fetch frenzy"
+		table.insert(lines, `Next: {next_name} in {math.ceil(shown.left)}`)
 		view.board_text.Text = table.concat(lines, "\n")
 	end
 end
