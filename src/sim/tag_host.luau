@@ -101,22 +101,25 @@ function TagHost.bark(h: TagHost, id: number, where: (id: number) -> Where?): { 
 end
 
 -- One tick: where says where each player's pair is (nil before it shows).
--- A round runs only with two pairs or more.
-function TagHost.step(h: TagHost, where: (id: number) -> Where?, dt: number)
+-- A round runs only with two pairs or more. Returns true when a scoreboard
+-- finishes so a server can rotate rounds.
+function TagHost.step(h: TagHost, where: (id: number) -> Where?, dt: number): boolean
 	if h.rest > 0 then
 		h.rest -= dt
 		if h.rest <= 0 then
 			fresh(h)
+			return true
 		end
-		return
+		return false
 	end
 	if #h.ids < 2 then
-		return
+		return false
 	end
 	TagRound.step(h.round, build_view(h, where), dt)
 	if h.round.over then
 		h.rest = TagHost.REST
 	end
+	return false
 end
 
 -- What a client is told.
