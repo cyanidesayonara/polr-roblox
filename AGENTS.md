@@ -66,8 +66,14 @@ open place.
 - Never push to `main`. A branch per change; a pull request with a
   `## Feel card` section (setup lines, then 3 to 5 numbered items, each
   "Do: ... Expect: ...", one a line, with real keys and phone gestures:
-  `lune run tools/play` reads it that way); merge when checks pass. Do
-  not poll CI.
+  `lune run tools/play` reads it that way); merge when checks pass and
+  the playtest verdict is `playtested`. Do not poll CI.
+- A feel card holds only what a person must judge: fun, feel, look,
+  readability and comfort on a real phone. Anything a command, test or
+  tool can check is automated instead (a test, a rule check, a CI step).
+  A leftover "Do: run `<command>`" item is run by `tools/play` itself,
+  never by Santtu. A change with nothing to feel says so in one line and
+  asks for no session.
 - Nothing is created on GitHub or Roblox, nothing published, no money
   spent and no asset uploaded without Santtu's yes.
 - Simulation stays apart from presentation. Any number of pairs: dogs,
