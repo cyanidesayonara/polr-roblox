@@ -60,14 +60,20 @@ function Coats.new(
 	end
 	local index = (start_index - 1) % #list + 1
 
+	-- Inside the top bar, right of Roblox's controls: below the top bar the
+	-- right corner belongs to Roblox's name badge panel, which covered the
+	-- button in the PR 29 playtest. TopbarSafeInsets spans the free strip
+	-- between the core controls and the right safe edge (Creator Docs,
+	-- ScreenInsets and GuiService.TopbarInset, checked 2026-12-14).
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CoatPicker"
 	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 
 	local btn = Instance.new("TextButton")
 	btn.Size = UDim2.fromOffset(144, 32)
-	btn.AnchorPoint = Vector2.new(1, 0)
-	btn.Position = UDim2.new(1, -14, 0, 14)
+	btn.AnchorPoint = Vector2.new(1, 0.5)
+	btn.Position = UDim2.new(1, -8, 0.5, 0)
 	btn.BackgroundColor3 = NAVY
 	btn.BackgroundTransparency = 0.18
 	btn.TextColor3 = INK
