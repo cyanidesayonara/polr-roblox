@@ -87,6 +87,10 @@ Design plan, settled decisions and current state live in
 - [Path of Leash Resistance](https://cyanidesayonara.github.io/path-of-leash-resistance/) — the 2D original
 - [Path of Leash Resistance 2](https://github.com/cyanidesayonara/path-of-leash-resistance-2) — the 3D Godot sequel
 
+## Support
+
+If you like the project, you can [leave a tip on Ko-fi](https://ko-fi.com/santtunykanen).
+
 ## License
 
 Copyright (c) 2026 Santtu Nykänen. All rights reserved. See [`LICENSE`](LICENSE).
