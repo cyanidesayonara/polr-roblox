@@ -1,0 +1,132 @@
+--!strict
+-- Five free Barcelona dog coats (cycle with C or the corner Coat button),
+-- plus a kid-safe fixed-price cosmetic pass hook (PASS_ID = 0 until Santtu
+-- creates a pass on Roblox; never prompts during play, no gameplay edge).
+local MarketplaceService = game:GetService("MarketplaceService")
+local UserInputService = game:GetService("UserInputService")
+
+local Coats = {
+	-- Set to the Roblox Game Pass ID once created; 0 keeps pass coats off.
+	PASS_ID = 0,
+}
+
+export type Coat = { name: string, color: Color3, pass: boolean }
+
+local FREE_COATS: { Coat } = {
+	{ name = "Saffron", color = Color3.fromHex("#ffb020"), pass = false },
+	{ name = "Cream", color = Color3.fromHex("#fff1d6"), pass = false },
+	{ name = "Terracotta", color = Color3.fromHex("#c96a4b"), pass = false },
+	{ name = "Leaf", color = Color3.fromHex("#8bcb3c"), pass = false },
+	{ name = "Turquoise", color = Color3.fromHex("#1fc9b7"), pass = false },
+}
+
+local PASS_COATS: { Coat } = {
+	{ name = "Magenta", color = Color3.fromHex("#e5487a"), pass = true },
+	{ name = "Midnight", color = Color3.fromHex("#1d2c52"), pass = true },
+}
+
+local NAVY = Color3.fromHex("#14203d")
+local INK = Color3.fromHex("#f4f1ea")
+
+export type Picker = {
+	list: { Coat },
+	index: number,
+	button: TextButton,
+	swatch: Frame,
+	on_change: (color: Color3) -> (),
+}
+
+local function owns_pass(user_id: number): boolean
+	if Coats.PASS_ID <= 0 then
+		return false
+	end
+	local ok, owned = pcall(function()
+		return MarketplaceService:UserOwnsGamePassAsync(user_id, Coats.PASS_ID)
+	end)
+	return ok and owned == true
+end
+
+function Coats.new(
+	player_gui: Instance,
+	user_id: number,
+	start_index: number,
+	on_change: (color: Color3) -> ()
+): Picker
+	local list = table.clone(FREE_COATS)
+	if owns_pass(user_id) then
+		for _, c in PASS_COATS do
+			table.insert(list, c)
+		end
+	end
+	local index = (start_index - 1) % #list + 1
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "CoatPicker"
+	gui.ResetOnSpawn = false
+
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.fromOffset(144, 32)
+	btn.AnchorPoint = Vector2.new(1, 0)
+	btn.Position = UDim2.new(1, -14, 0, 14)
+	btn.BackgroundColor3 = NAVY
+	btn.BackgroundTransparency = 0.18
+	btn.TextColor3 = INK
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.TextXAlignment = Enum.TextXAlignment.Left
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 32)
+	pad.Parent = btn
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = btn
+
+	local swatch = Instance.new("Frame")
+	swatch.Size = UDim2.fromOffset(16, 16)
+	swatch.AnchorPoint = Vector2.new(0, 0.5)
+	swatch.Position = UDim2.new(0, -22, 0.5, 0)
+	swatch.BorderSizePixel = 0
+	local sw_corner = Instance.new("UICorner")
+	sw_corner.CornerRadius = UDim.new(1, 0)
+	sw_corner.Parent = swatch
+	swatch.Parent = btn
+
+	btn.Parent = gui
+	gui.Parent = player_gui
+
+	local picker: Picker = {
+		list = list,
+		index = index,
+		button = btn,
+		swatch = swatch,
+		on_change = on_change,
+	}
+
+	local function refresh()
+		local c = picker.list[picker.index]
+		picker.button.Text = `Coat: {c.name}`
+		picker.swatch.BackgroundColor3 = c.color
+		picker.on_change(c.color)
+	end
+
+	local function cycle()
+		picker.index = picker.index % #picker.list + 1
+		refresh()
+	end
+
+	btn.Activated:Connect(cycle)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.C then
+			cycle()
+		end
+	end)
+
+	refresh()
+	return picker
+end
+
+function Coats.current(picker: Picker): Color3
+	return picker.list[picker.index].color
+end
+
+return Coats

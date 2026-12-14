@@ -18,6 +18,7 @@ type Piece = { part: BasePart, offset: CFrame }
 export type PairView = {
 	folder: Folder,
 	dog: { Piece },
+	dog_fur: { BasePart },
 	dog_head: BasePart,
 	dog_legs: { { part: BasePart, hip: Vector3, phase: number } },
 	dog_ears: { { part: BasePart, offset: CFrame } },
@@ -291,6 +292,7 @@ function PairView.new(parent: Instance, coat: Color3?, display_name: string?): P
 	return {
 		folder = folder,
 		dog = dog,
+		dog_fur = { dog_body, dog_head, dog_tail },
 		dog_head = dog_head,
 		dog_legs = dog_legs,
 		dog_ears = dog_ears,
@@ -452,6 +454,12 @@ end
 function PairView.set_name(view: PairView, text: string)
 	view.name_label.Text = text
 	view.name_label.Visible = #text > 0
+end
+
+function PairView.set_coat(view: PairView, color: Color3)
+	for _, p in view.dog_fur do
+		p.Color = color
+	end
 end
 
 -- Tag's marks: the bandana on the dog who is it, a glow under a pair that
