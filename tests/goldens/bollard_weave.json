@@ -3,6 +3,10 @@
     {
       "final": "76d5fba1",
       "reason": "initial spike golden"
+    },
+    {
+      "final": "a64d16a9",
+      "reason": "add rope.crossing to RopeSim.state (backlog 6b)"
     }
   ],
   "expect": [
@@ -13,9 +17,9 @@
   "name": "bollard_weave",
   "pin": {
     "hashes": {
-      "1200": "58aad6a3",
-      "1680": "76d5fba1",
-      "600": "3f147a84"
+      "1200": "8634dbdb",
+      "1680": "a64d16a9",
+      "600": "c73fcd1c"
     },
     "summaries": [
       {

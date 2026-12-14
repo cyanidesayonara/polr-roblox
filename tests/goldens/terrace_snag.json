@@ -3,6 +3,10 @@
     {
       "final": "b79a1ff2",
       "reason": "initial spike golden"
+    },
+    {
+      "final": "9d02068a",
+      "reason": "add rope.crossing to RopeSim.state (backlog 6b)"
     }
   ],
   "expect": [
@@ -12,8 +16,8 @@
   "name": "terrace_snag",
   "pin": {
     "hashes": {
-      "600": "1780a22f",
-      "960": "b79a1ff2"
+      "600": "92daacff",
+      "960": "9d02068a"
     },
     "summaries": [
       {

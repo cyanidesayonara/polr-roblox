@@ -32,6 +32,7 @@ export type Rope = {
 	winding: number, -- turns, signed
 	human_end_winding: number, -- rad over the last END_SEGMENTS
 	contacts: number, -- distinct obstacles touched
+	crossing: number, -- segment pairs within CATCH of another leash (rope_cross)
 	static_winding: number, -- turns round touched obstacles
 	nearest_pole: number, -- the contact nearest the hand, if a pole, else 0
 	nearest_pole_coil: number, -- rad wound round it
