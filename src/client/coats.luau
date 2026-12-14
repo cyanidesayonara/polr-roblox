@@ -71,14 +71,15 @@ function Coats.new(
 	gui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.fromOffset(144, 32)
+	-- 44 px tall like Roblox's own top bar buttons: a fair touch target.
+	btn.Size = UDim2.fromOffset(152, 44)
 	btn.AnchorPoint = Vector2.new(1, 0.5)
 	btn.Position = UDim2.new(1, -8, 0.5, 0)
 	btn.BackgroundColor3 = NAVY
 	btn.BackgroundTransparency = 0.18
 	btn.TextColor3 = INK
 	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 13
+	btn.TextSize = 15
 	btn.TextXAlignment = Enum.TextXAlignment.Left
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 32)
@@ -88,7 +89,7 @@ function Coats.new(
 	corner.Parent = btn
 
 	local swatch = Instance.new("Frame")
-	swatch.Size = UDim2.fromOffset(16, 16)
+	swatch.Size = UDim2.fromOffset(20, 20)
 	swatch.AnchorPoint = Vector2.new(0, 0.5)
 	swatch.Position = UDim2.new(0, -22, 0.5, 0)
 	swatch.BorderSizePixel = 0

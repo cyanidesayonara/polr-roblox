@@ -23,4 +23,14 @@ T.test("coat button lives in the top bar safe area", function()
 	)
 end)
 
+-- Studio layout check, 2026-12-14: at 32 px tall the Coat button was under
+-- the 44 px touch target on phones.
+T.test("coat button is at least a 44 px touch target", function()
+	local src = fs.readFile("src/client/coats.luau")
+	local w, h = string.match(src, "btn%.Size = UDim2%.fromOffset%((%d+), (%d+)%)")
+	T.ok(w ~= nil, "found the button size")
+	T.ok(tonumber(h) :: number >= 44, `button is {h} px tall`)
+	T.ok(tonumber(w) :: number >= 44, `button is {w} px wide`)
+end)
+
 return T
