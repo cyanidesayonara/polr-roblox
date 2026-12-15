@@ -278,6 +278,31 @@ goes to feel.
     a joining player, and a Lune scenario plays a whole bots-only round of
     each with the sim's promises checked. The same bots are the automated
     multiplayer test.
+    Built 2026-12-15 (scheme A only):
+    - `src/sim/party_host.luau` is the server's game without the
+      transport (seating, round rotation, bots); `main.server.luau` only
+      carries its messages, so `tests/scenario/bots_test.luau` plays the
+      server's own loop. Four bots play a whole Tag round (8 to 10 tags
+      over seeds 4242, 7 and 99) and a whole Fetch frenzy round (every
+      bot scores) with the soak's promises checked every tick, and give
+      their seats up to joiners one by one.
+    - `src/sim/bot_brain.luau`: no sprint, a decision every 0.2 to 0.4 s
+      a little off aim; it chases where its quarry is headed, flees within
+      5 m and digs what is nearest its human. `src/sim/bot_roster.luau`:
+      negative ids, dog names with "(bot)" on the scoreboard. Net's `Bots`
+      attribute set to false turns them off.
+    - Found by the bots: a leave moved the pairs after it up one, and
+      clients rebuilt routes from the new index while the server kept the
+      old, so a player's own human walked two routes. Pairs now keep a
+      seat (`SimWorld` `seats`, sent in the snapshot); test in
+      `net_a_test.luau`.
+    - Found by the bots: the live plaça never set `alternate` (item 12),
+      so every human walked the loop the same way and bots managed 2 to 5
+      tags a round. Server and client now share `PartyHost.OPTIONS` with
+      it on.
+    Not built: bots in scheme B, whose server steps no pair (it would need
+    a server-side world for them; item 25 may settle the scheme first).
+    Studio check pending.
 24. **Playing within 10 seconds.** First-play bounce under 60 s and at 61
     to 180 s counts against discovery (June 2026). Done when a joiner
     controls a dog on a leash within 10 s, never waits out a round (light

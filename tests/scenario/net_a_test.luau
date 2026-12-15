@@ -8,6 +8,7 @@ local FakeNet = require("../lib/fake_net")
 local InputFrame = require("../../src/sim/input_frame")
 local Layout = require("../../src/sim/layout")
 local NetClient = require("../../src/sim/net_client")
+local NetServer = require("../../src/sim/net_server")
 local SimWorld = require("../../src/sim/sim_world")
 local Street = require("../lib/street")
 local T = require("../lib/t")
@@ -114,7 +115,6 @@ T.test("players come and go without disturbing the others", function()
 end)
 
 T.test("the server keeps inputs in order and within bounds", function()
-	local NetServer = require("../../src/sim/net_server")
 	local server = NetServer.new(LAYOUT, OPTIONS)
 	NetServer.join(server, 7)
 	local fast = string.pack("<i1i1B", 127, 127, 255)
@@ -128,6 +128,32 @@ T.test("the server keeps inputs in order and within bounds", function()
 	NetServer.receive(server, 7, "junk")
 	NetServer.receive(server, 8, string.pack("<I4B", 1, 1) .. fast)
 	T.eq(#server.slots, 1, "strangers and junk change nothing")
+end)
+
+-- Found by the bot pairs (BACKLOG item 23): a bot leaving to make room
+-- moved the pairs after it up one, and clients rebuilt each pair's route
+-- from its new place while the server kept the old one, so a player's
+-- own human walked one way on her screen and another on the server.
+T.test("a pair moved up by a leave keeps its route on every client", function()
+	local server = NetServer.new(LAYOUT, { loop_route = true, alternate = true })
+	for _, id in { 11, 22, 33 } do
+		NetServer.join(server, id)
+	end
+	for _ = 1, 120 do
+		NetServer.step(server)
+	end
+	NetServer.leave(server, 11)
+	NetServer.join(server, 44)
+	local c = NetClient.new(33, LAYOUT, { loop_route = true, alternate = true })
+	NetClient.receive(c, NetServer.snapshot(server))
+	local w = c.world :: SimWorld.SimWorld
+	for i, slot in server.slots do
+		local mine, theirs = w.humans[i].route, server.world.humans[i].route
+		T.eq(#mine, #theirs, `player {slot.id}'s route length`)
+		for k, p in theirs do
+			T.ok(vector.magnitude(mine[k] - p) < 1e-4, `player {slot.id}'s route corner {k}`)
+		end
+	end
 end)
 
 return T

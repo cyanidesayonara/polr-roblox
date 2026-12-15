@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Sim = ReplicatedStorage:WaitForChild("Sim")
+local BotRoster = require(Sim:WaitForChild("bot_roster"))
+local PartyHost = require(Sim:WaitForChild("party_host"))
 local FetchHost = require(Sim:WaitForChild("fetch_host"))
 local InputFrame = require(Sim:WaitForChild("input_frame"))
 local Layout = require(Sim:WaitForChild("layout"))
@@ -68,7 +70,7 @@ for _, name in { "Baseplate", "SpawnLocation" } do
 end
 
 local layout = Layout.from_doc(placa_doc)
-local options = { loop_route = true }
+local options = PartyHost.OPTIONS
 local scheme: Scene.Scheme = if Net:GetAttribute("Scheme") == "B"
 	then SchemeB.new(player.UserId, layout, options)
 	else SchemeA.new(player.UserId, layout, options)
@@ -136,6 +138,9 @@ local views: { [number]: Views } = {}
 local bark_pending = false
 
 local function display_name(uid: number): string
+	if BotRoster.is_bot(uid) then
+		return BotRoster.name(uid)
+	end
 	local who = Players:GetPlayerByUserId(uid)
 	if who then
 		return who.DisplayName

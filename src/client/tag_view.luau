@@ -1,8 +1,12 @@
 --!strict
 -- Tag on screen: a banner saying who is it, the time left and your points,
--- and the scoreboard between rounds. Names are players' display names.
+-- and the scoreboard between rounds. Names are players' display names and
+-- bots' dog names.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+
+local BotRoster = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("bot_roster"))
 
 local TagView = {}
 
@@ -107,6 +111,9 @@ function TagView.new(player_gui: Instance, own: number): TagView
 end
 
 function TagView.name(id: number): string
+	if BotRoster.is_bot(id) then
+		return BotRoster.name(id)
+	end
 	local p = Players:GetPlayerByUserId(id)
 	return if p then p.DisplayName else "A dog"
 end

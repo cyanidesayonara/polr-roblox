@@ -1,0 +1,125 @@
+--!strict
+-- Bot pairs (BACKLOG item 23), through the server's own loop (PartyHost):
+-- four bots play a whole round of Tag and of Fetch frenzy on their own
+-- with every sim promise checked each tick, play to win, and give their
+-- place up to people who join. They are the automated multiplayer test.
+local BotRoster = require("../../src/sim/bot_roster")
+local FetchRound = require("../../src/sim/fetch_round")
+local PartyHost = require("../../src/sim/party_host")
+local SimClock = require("../../src/sim/sim_clock")
+local Soak = require("../lib/soak")
+local T = require("../lib/t")
+local TagRound = require("../../src/sim/tag_round")
+
+local SEED = 4242
+
+-- Plays the host until its round ends (its scoreboard shows), checking the
+-- sim's promises on its world every tick.
+local function play_round(
+	h: PartyHost.PartyHost,
+	round: TagRound.TagRound | FetchRound.FetchRound
+): Soak.Run
+	local world = (h.scheme.world :: () -> any)()
+	local r = Soak.watch(world, "placa", SEED)
+	local limit = (TagRound.LENGTH + 5) * SimClock.HZ
+	for _ = 1, limit do
+		PartyHost.step(h)
+		Soak.check(r)
+		if round.over then
+			break
+		end
+	end
+	T.ok(round.over, "the round ends")
+	return r
+end
+
+T.test("four bots play a whole round of Tag, tagging and keeping every promise", function()
+	local h = PartyHost.new("A", SEED, { locked = "Tag", bots_alone = true })
+	T.eq(#h.bots, BotRoster.FILL, "four bots seated")
+	T.eq(#h.tag.ids, 4, "four pairs in Tag")
+	local round = h.tag.round
+	local r = play_round(h, round)
+	T.eq(table.concat(Soak.describe(r), "\n"), "", "promises kept")
+	T.ok(#round.tags >= 6, `bots tag each other ({#round.tags} tags)`)
+	local tagged: { [number]: boolean } = {}
+	for _, tag in round.tags do
+		tagged[tag.to] = true
+	end
+	local it_once = 0
+	for _ in tagged do
+		it_once += 1
+	end
+	T.ok(it_once >= 3, `it passes round the plaça ({it_once} pairs were it)`)
+	T.eq(h.tag.rest, 8, "the scoreboard shows")
+end)
+
+T.test("four bots play a whole round of Fetch frenzy and each one scores", function()
+	local h = PartyHost.new("A", SEED, { locked = "Fetch", bots_alone = true })
+	T.eq(#h.fetch.ids, 4, "four pairs in Fetch")
+	local round = h.fetch.round
+	local r = play_round(h, round)
+	T.eq(table.concat(Soak.describe(r), "\n"), "", "promises kept")
+	local total = 0
+	for i, s in round.scores do
+		T.ok(s >= 3, `bot {i} scores ({s} points)`)
+		total += s
+	end
+	T.ok(total >= 20, `bots fetch plenty ({total} points)`)
+end)
+
+T.test("bots give their place up to people and come back when they go", function()
+	local h = PartyHost.new("A", SEED)
+	T.eq(#h.bots, 0, "no bots on an empty server")
+	PartyHost.join(h, 1001)
+	T.eq(#h.bots, 3, "one person, three bots")
+	T.eq(h.mode, "Fetch", "the first round is Fetch frenzy")
+	-- Into a Tag round with a bot it.
+	for _ = 1, (FetchRound.LENGTH + 9) * SimClock.HZ do
+		PartyHost.step(h)
+		if h.mode == "Tag" then
+			break
+		end
+	end
+	T.eq(h.mode, "Tag", "four pairs, so Tag comes next")
+	for _ = 1, 10 * SimClock.HZ do
+		PartyHost.step(h)
+	end
+	PartyHost.join(h, 1002)
+	PartyHost.join(h, 1003)
+	T.eq(#h.bots, 1, "three people, one bot")
+	T.eq(#h.tag.ids, 4, "still four pairs in Tag")
+	T.ok(h.tag.round.it >= 1 and h.tag.round.it <= 4, "somebody is it")
+	PartyHost.join(h, 1004)
+	T.eq(#h.bots, 0, "four people, no bots")
+	T.eq(#h.tag.ids, 4, "four pairs")
+	for _, id in h.tag.ids do
+		T.ok(not BotRoster.is_bot(id), `{id} is a person`)
+	end
+	for _ = 1, 5 * SimClock.HZ do
+		PartyHost.step(h)
+	end
+	PartyHost.leave(h, 1004)
+	PartyHost.leave(h, 1003)
+	T.eq(#h.bots, 2, "two bots fill in for them")
+	T.eq(h.mode, "Tag", "Tag plays on")
+	for _ = 1, 5 * SimClock.HZ do
+		PartyHost.step(h)
+	end
+	PartyHost.leave(h, 1002)
+	PartyHost.leave(h, 1001)
+	T.eq(#h.bots, 0, "bots leave an empty server")
+end)
+
+T.test("scheme B seats no bots: its server steps no pair", function()
+	local h = PartyHost.new("B", SEED)
+	PartyHost.join(h, 1001)
+	T.eq(#h.bots, 0, "no bots")
+end)
+
+T.test("bots can be switched off", function()
+	local h = PartyHost.new("A", SEED, { bots = false })
+	PartyHost.join(h, 1001)
+	T.eq(#h.bots, 0, "no bots")
+end)
+
+return T

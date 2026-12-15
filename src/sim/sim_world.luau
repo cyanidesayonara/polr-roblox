@@ -63,6 +63,9 @@ export type Options = {
 	-- The seat of the first pair (default 1): a world of one pair can sit
 	-- where that player's pair sits in everyone else's.
 	seat: number?,
+	-- Each pair's seat, when pairs are not seated in order: a server whose
+	-- pairs come and go keeps each pair's seat, and so its route.
+	seats: { number }?,
 }
 
 -- Without a layout the dogs stand at the origin on an empty plane and there
@@ -103,7 +106,11 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 	local seat0 = (options and options.seat or 1) - 1
 	for i = 1, players do
 		local h = HumanSim.new()
-		local seat = seat0 + i
+		local seat = if options
+				and options.seats
+				and options.seats[i]
+			then options.seats[i]
+			else seat0 + i
 		local at = spawn_human + SimWorld.PAIR_OFFSET * (seat - 1)
 		local first = 1
 		if loop then

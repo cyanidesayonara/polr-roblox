@@ -164,13 +164,15 @@ local function world_for(layout: string, players: number): SimWorld.SimWorld
 	return Street.world(players, if layout == "plaza" then Street.PLAZA else Street.STREET)
 end
 
-function Soak.new(layout: string, players: number, seed: number, seconds: number): Run
-	local w = world_for(layout, players)
+-- A run that checks a world something else steps (a PartyHost's, with
+-- bots): Soak.check after every tick, no monkeys and no replay.
+function Soak.watch(w: SimWorld.SimWorld, layout: string, seed: number): Run
+	local players = #w.dogs
 	local r: Run = {
 		layout = layout,
 		players = players,
 		seed = seed,
-		seconds = seconds,
+		seconds = 0,
 		world = w,
 		replay = Replay.new(players),
 		breaches = {},
@@ -189,10 +191,18 @@ function Soak.new(layout: string, players: number, seed: number, seconds: number
 	for i = 1, #w.rope_obstacles.ground_top do
 		table.insert(r.slabs, i)
 	end
-	for i = 1, players do
+	for _ = 1, players do
 		table.insert(r.under, 0)
 		table.insert(r.over, 0)
 		table.insert(r.whirling, 0)
+	end
+	return r
+end
+
+function Soak.new(layout: string, players: number, seed: number, seconds: number): Run
+	local r = Soak.watch(world_for(layout, players), layout, seed)
+	r.seconds = seconds
+	for i = 1, players do
 		local m: Monkey = {
 			rng = (seed * 7919 + i * 104729) % 4294967296,
 			mode = "sit",
