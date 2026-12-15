@@ -233,6 +233,9 @@ export type PartyHost = {
 	-- is pinned or adapts after each round.
 	level: number,
 	level_pinned: boolean,
+	-- How the level moved when the last round ended, for the scoreboard.
+	level_move: "up" | "down" | "same",
+	rounds_ended: number,
 }
 
 local function poles_of(scheme: Scheme): { BotWhirl.Pole }
@@ -313,6 +316,8 @@ function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): Part
 		knobs = nil,
 		level = 2,
 		level_pinned = false,
+		level_move = "same",
+		rounds_ended = 0,
 	}
 	fill(h)
 	return h
@@ -374,6 +379,8 @@ end
 -- level if a person scored most, down if a bot did, and stay on a tie, so
 -- a server drifts to a close race for whoever plays (BACKLOG item 34).
 local function adapt(h: PartyHost, ids: { number }, scores: { number })
+	h.rounds_ended += 1
+	h.level_move = "same"
 	if h.level_pinned then
 		return
 	end
@@ -389,7 +396,9 @@ local function adapt(h: PartyHost, ids: { number }, scores: { number })
 	if person < 0 or bot < 0 or person == bot then
 		return
 	end
+	local was = h.level
 	set_level(h, h.level + if person > bot then 1 else -1)
+	h.level_move = if h.level > was then "up" elseif h.level < was then "down" else "same"
 end
 
 local function clamp(name: string, v: number?): number?

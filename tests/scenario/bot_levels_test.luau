@@ -69,8 +69,8 @@ T.test("each level is a closer race than the one below it", function()
 end)
 
 -- Plays rounds with a sharp player, or one who stands idle; the level
--- after each.
-local function levels_after(knobs: PartyHost.Knobs, rounds: number, idle: boolean?): { number }
+-- after each and how it moved, which the scoreboard shows, like "3 up".
+local function levels_after(knobs: PartyHost.Knobs, rounds: number, idle: boolean?): { string }
 	local h = PartyHost.new("A", 4242, { locked = "Fetch" })
 	PartyHost.tune(h, knobs)
 	PartyHost.join(h, ME)
@@ -85,7 +85,7 @@ local function levels_after(knobs: PartyHost.Knobs, rounds: number, idle: boolea
 		PartyHost.step(h)
 		if h.fetch.rest > 0 and seen ~= h.fetch.rounds + 1 then
 			seen = h.fetch.rounds + 1
-			table.insert(out, h.level)
+			table.insert(out, `{h.level} {h.level_move}`)
 		end
 	end
 	return out
@@ -95,15 +95,19 @@ T.test("a server steps its bots up after a person wins, down after a bot does", 
 	local won = levels_after({}, 1)
 	local idle = levels_after({ fetch_seconds = 60, scoreboard_seconds = 3 }, 2, true)
 	restore()
-	T.eq(won[1], 3, "the sharp player won a round at Normal (57 to 32): Hard next")
-	T.eq(table.concat(idle, ","), "1,1", "a player who stands idle loses: Easy, and no lower")
+	T.eq(won[1], "3 up", "the sharp player won a round at Normal (57 to 32): Hard next")
+	T.eq(
+		table.concat(idle, ","),
+		"1 down,1 same",
+		"a player who stands idle loses: Easy, and no lower"
+	)
 end)
 
 T.test("Configs can pin a level, and auto lets it adapt again", function()
 	local pinned =
 		levels_after({ fetch_seconds = 60, scoreboard_seconds = 3, bot_level = "easy" }, 2)
 	restore()
-	T.eq(table.concat(pinned, ","), "1,1", "pinned at Easy")
+	T.eq(table.concat(pinned, ","), "1 same,1 same", "pinned at Easy")
 	local h = PartyHost.new("A", 7)
 	PartyHost.tune(h, { bot_level = "hard" })
 	T.eq(h.level, 3, "pinned at Hard")

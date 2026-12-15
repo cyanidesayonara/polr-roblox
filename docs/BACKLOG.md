@@ -524,5 +524,11 @@ goes to feel.
     bot did, and stay on a tie; a server starts at Normal. Configs'
     `BotLevel` ("easy", "normal", "hard") pins it, "auto" frees it. The
     server prints "bots: <level> from the next round" on each change.
+    The level is one for the server and carries across Tag and Fetch.
+    First playtest (2026-12-16, fun 5, Hard fair) failed the step
+    checks: the round after a Fetch win is Tag, and nothing on screen
+    said the level had moved. The scoreboard now ends with "Bots next
+    round: Hard, a step up" (or down, or just the level) whenever bots
+    played.
     Tag is not measured per level: the levels change its bots' thinking
     and aim only.

@@ -34,6 +34,9 @@ local host = PartyHost.new(scheme, os.time(), {
 local clock = SimClock.new()
 local funnel = Funnel.new()
 local level = host.level
+local rounds_ended = 0
+-- The scoreboard shows the bots' level (src/client/tag_view.luau).
+Net:SetAttribute("BotLevel", BotLevels[level])
 -- Configs wait on Roblox (and longer where there are none): never hold
 -- the game up for them.
 task.spawn(Analytics.watch_configs, host)
@@ -81,8 +84,14 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 			end
 			Analytics.flush(funnel)
+			if host.rounds_ended ~= rounds_ended then
+				rounds_ended = host.rounds_ended
+				Net:SetAttribute("BotLevel", BotLevels[host.level])
+				Net:SetAttribute("BotLevelMove", host.level_move)
+			end
 			if host.level ~= level then
 				level = host.level
+				Net:SetAttribute("BotLevel", BotLevels[level])
 				print(`bots: {BotLevels[level]} from the next round`)
 			end
 		end
