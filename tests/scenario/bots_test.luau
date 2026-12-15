@@ -2,7 +2,9 @@
 -- Bot pairs (BACKLOG item 23), through the server's own loop (PartyHost):
 -- four bots play a whole round of Tag and of Fetch frenzy on their own
 -- with every sim promise checked each tick, play to win, and give their
--- place up to people who join. They are the automated multiplayer test.
+-- place up to people who join, and a person who hurries outscores them in
+-- Fetch frenzy. They are the automated multiplayer test.
+local BotBrain = require("../../src/sim/bot_brain")
 local BotRoster = require("../../src/sim/bot_roster")
 local FetchRound = require("../../src/sim/fetch_round")
 local PartyHost = require("../../src/sim/party_host")
@@ -71,6 +73,41 @@ T.test("four bots play a whole round of Fetch frenzy and each one scores", funct
 		total += s
 	end
 	T.ok(total >= 20, `bots fetch plenty ({total} points)`)
+end)
+
+-- Santtu's playtest of PR 37: 26 points to the top bot's 75 in his first
+-- Fetch round. A person who hurries is stood in for by a sharp brain (the
+-- bots' play without their Fetch handicaps) through the server's own input
+-- path; she must outscore every bot, and the bots must stay in a
+-- first-timer's reach.
+T.test("a player who hurries outscores every bot in Fetch frenzy", function()
+	for _, seed in { SEED, 7 } do
+		local h = PartyHost.new("A", seed, { locked = "Fetch" })
+		PartyHost.join(h, 1)
+		T.eq(#h.bots, 3, "one person, three bots")
+		local player = BotBrain.new(seed + 5, true)
+		local feed = h.scheme.feed :: (id: number, f: any) -> ()
+		local round = h.fetch.round
+		for _ = 1, (FetchRound.LENGTH + 5) * SimClock.HZ do
+			feed(1, BotBrain.fetch(player, h.fetch, 1, h.scheme.fetch_where, SimClock.DT))
+			PartyHost.step(h)
+			if round.over then
+				break
+			end
+		end
+		T.ok(round.over, "the round ends")
+		local mine = round.scores[table.find(h.fetch.ids, 1) :: number]
+		for i, id in h.fetch.ids do
+			if id ~= 1 then
+				local s = round.scores[i]
+				T.ok(s < mine, `seed {seed}: {BotRoster.name(id)} {s} points, the player {mine}`)
+				T.ok(
+					s <= 40,
+					`seed {seed}: {BotRoster.name(id)} {s} points, out of a first-timer's reach`
+				)
+			end
+		end
+	end
 end)
 
 T.test("bots give their place up to people and come back when they go", function()

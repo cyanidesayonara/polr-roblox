@@ -3,7 +3,8 @@
 -- every player is shown (where the pairs are, who is it, where the
 -- treasure lies). It sends the same inputs a player can (no sprint) and
 -- thinks a few times a second, a little off aim, so a person can outplay
--- it. Built from the soak's monkeys (tests/lib/soak.luau). Pure Luau,
+-- it; in Fetch frenzy it also dawdles after scoring and takes any of the
+-- few best treasures, so a person who hurries wins. Built from the soak's monkeys (tests/lib/soak.luau). Pure Luau,
 -- deterministic for a given seed.
 local DogSim = require("./dog_sim")
 local FetchHost = require("./fetch_host")
@@ -29,6 +30,13 @@ local BotBrain = {
 	STICK_PULL = 4.0, -- m of extra walk a 3-point stick is worth
 	DIG_AT = 0.6, -- m from a buried treasure to plant and dig
 	BARK_AT = 0.9, -- share of TagRound.BARK_REACH to bark from
+	-- Fetch frenzy handicaps, so a person who hurries outscores a bot
+	-- (Santtu's playtest of PR 37: 26 points to the top bot's 75). After
+	-- scoring a bot trots at heel for a while, and it takes any of the few
+	-- best treasures rather than the best.
+	FETCH_PAUSE_MIN = 1.5, -- s
+	FETCH_PAUSE_MAX = 3.5,
+	FETCH_CHOICES = 3,
 }
 
 export type Brain = {
@@ -42,11 +50,15 @@ export type Brain = {
 	seen: { [number]: vector },
 	seen_at: number,
 	clock: number, -- s this brain has run
+	-- No Fetch handicaps: the tests' stand-in for a person who hurries.
+	sharp: boolean,
+	carried: boolean, -- carrying a treasure at the last Fetch decision
+	idle_until: number, -- clock at which a pause after scoring ends
 }
 
 export type At = { dog: vector, human: vector }
 
-function BotBrain.new(seed: number): Brain
+function BotBrain.new(seed: number, sharp: boolean?): Brain
 	return {
 		rng = math.abs(math.floor(seed)) % 4294967296,
 		left = 0,
@@ -56,6 +68,9 @@ function BotBrain.new(seed: number): Brain
 		seen = {},
 		seen_at = 0,
 		clock = 0,
+		sharp = sharp == true,
+		carried = false,
+		idle_until = 0,
 	}
 end
 
@@ -171,8 +186,9 @@ end
 
 -- What a dog with her mouth empty goes for: near her, near her human,
 -- sticks first when they are not much farther.
-local function pick(r: FetchRound.FetchRound, me: At): number
-	local best, best_cost = 0, math.huge
+-- One of the `choices` cheapest free treasures to fetch, at random, or 0.
+local function pick(b: Brain, r: FetchRound.FetchRound, me: At, choices: number): number
+	local costs = {}
 	for _, it in r.items do
 		if it.carrier == 0 then
 			local cost = Vec.flat_distance(me.dog, it.position)
@@ -180,12 +196,17 @@ local function pick(r: FetchRound.FetchRound, me: At): number
 			if it.kind == "stick" then
 				cost -= BotBrain.STICK_PULL
 			end
-			if cost < best_cost then
-				best, best_cost = it.id, cost
-			end
+			table.insert(costs, { id = it.id, cost = cost })
 		end
 	end
-	return best
+	if #costs == 0 then
+		return 0
+	end
+	table.sort(costs, function(x, y)
+		return x.cost < y.cost or (x.cost == y.cost and x.id < y.id)
+	end)
+	local n = math.min(choices, #costs)
+	return costs[math.min(n, 1 + math.floor(next_u(b) * n))].id
 end
 
 local function fetch_think(
@@ -202,11 +223,20 @@ local function fetch_think(
 	end
 	if (r.carrying[i] or 0) ~= 0 then
 		b.target = 0
+		b.carried = true
 		return toward(b, me.dog, me.human)
+	end
+	if b.carried and not b.sharp then
+		local pause = BotBrain.FETCH_PAUSE_MAX - BotBrain.FETCH_PAUSE_MIN
+		b.idle_until = b.clock + BotBrain.FETCH_PAUSE_MIN + pause * next_u(b)
+	end
+	b.carried = false
+	if b.clock < b.idle_until then
+		return heel(b, me)
 	end
 	local target = find_item(r, b.target)
 	if target == nil or target.carrier ~= 0 then
-		b.target = pick(r, me)
+		b.target = pick(b, r, me, if b.sharp then 1 else BotBrain.FETCH_CHOICES)
 		target = find_item(r, b.target)
 	end
 	if target == nil then

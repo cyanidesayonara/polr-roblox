@@ -324,6 +324,12 @@ goes to feel.
     a server-side world for them; item 25 may settle the scheme first).
     Studio check (2026-12-15, PR 37 comment): bots seat, score and are
     named on desktop and the A06 phone simulator; layout clean on the phone.
+    Eased in Fetch frenzy 2026-12-15 after Santtu's playtest (26 points to
+    the top bot's 75): a bot trots at heel 1.5 to 3.5 s after scoring and
+    takes any of the three best treasures. With a player who does nothing,
+    the top bot made 39 to 61 points a round over six seeds before and 23
+    to 36 after. A sharp player (the old bots' play) beats every eased bot
+    on all six; `bots_test.luau` checks two seeds.
 24. **Playing within 10 seconds.** First-play bounce under 60 s and at 61
     to 180 s counts against discovery (June 2026). Done when a joiner
     controls a dog on a leash within 10 s, never waits out a round (light
