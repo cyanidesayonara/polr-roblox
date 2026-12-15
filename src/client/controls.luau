@@ -132,29 +132,11 @@ local function build_touch(parent: Instance)
 	gui.Parent = parent
 end
 
-local function build_hint(parent: Instance)
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "LeashHint"
-	gui.ResetOnSpawn = false
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, 0, 0, 28)
-	label.AnchorPoint = Vector2.new(0, 1)
-	label.Position = UDim2.fromScale(0, 1)
-	label.BackgroundTransparency = 1
-	label.TextColor3 = INK
-	label.TextStrokeTransparency = 0.4
-	label.Font = Enum.Font.GothamMedium
-	label.TextSize = 16
-	label.Text = "Move: WASD or arrows    Plant: hold Space    Bark: E    (gamepad: stick, R2, A)"
-	label.Parent = gui
-	gui.Parent = parent
-end
-
+-- Keyboard and gamepad hints live in the round HUD's legend
+-- (tag_view.luau), one per round; a second hint here overlapped it.
 function Controls.init(player_gui: Instance)
 	if UserInputService.TouchEnabled then
 		build_touch(player_gui)
-	else
-		build_hint(player_gui)
 	end
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then

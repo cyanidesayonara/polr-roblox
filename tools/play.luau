@@ -144,8 +144,27 @@ local function post(t: FeelCard.Playtest, verdict: string, file: string)
 	run("gh", { "pr", "edit", tostring(t.pr), "--add-label", verdict, "--remove-label", other })
 end
 
+-- Runs a command item instead of asking: its exit code is the result.
+local function auto(item: FeelCard.Item, words: { string }, of: number): FeelCard.Played
+	local line = table.concat(words, " ")
+	say("")
+	say(bold(`{item.n}/{of}  Running by itself: {line}`))
+	local ok, r = pcall(process.exec, words[1], table.move(words, 2, #words, 1, {}))
+	if ok and r.ok then
+		say("      passed")
+		return { item = item, result = "pass", note = `checked automatically: {line}` }
+	end
+	local why = if ok then `exit code {r.code}` else tostring(r)
+	say(`      failed ({why})`)
+	return { item = item, result = "fail", note = `checked automatically: {line} failed, {why}` }
+end
+
 -- Asks about one item; nil when the player wants to stop.
 local function ask(item: FeelCard.Item, of: number): FeelCard.Played?
+	local words = FeelCard.command(item)
+	if words then
+		return auto(item, words, of)
+	end
 	say("")
 	say(bold(`{item.n}/{of}  Do: {item.act}`))
 	if item.expect ~= "" then
@@ -222,7 +241,15 @@ local function walk(n: number, dry: boolean)
 		for _, line in card.setup do
 			say(line)
 		end
-		if answer("Connect Rojo in Studio, set things up as above, then press Enter") == nil then
+		local needs_person = false
+		for _, item in card.items do
+			needs_person = needs_person or FeelCard.command(item) == nil
+		end
+		if
+			needs_person
+			and answer("Connect Rojo in Studio, set things up as above, then press Enter")
+				== nil
+		then
 			return
 		end
 		local t: FeelCard.Playtest = {
