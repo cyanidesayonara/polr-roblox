@@ -3,7 +3,8 @@
 -- one, each client predicts its own pair and replays what the server has
 -- not taken yet. A lone player's guesses come true exactly; with jitter
 -- and with two players the corrections stay small and are drawn away,
--- not jumped; players come and go without disturbing the others.
+-- not jumped; players come and go without disturbing the others. Snapshots
+-- round the leash a little, so "exactly" means to within a millimeter.
 local FakeNet = require("../lib/fake_net")
 local InputFrame = require("../../src/sim/input_frame")
 local Layout = require("../../src/sim/layout")
@@ -18,6 +19,9 @@ local OPTIONS = { loop_route = true }
 -- A dog at full speed covers 4.85 / 60 m a frame; drawn corrections may
 -- add a little to that, never a jump.
 local SMOOTH_JUMP = 0.12
+-- Snapshots round the leash (SimWorld.state's wire), so a guess that comes
+-- true comes true to within this: far below anything drawn.
+local ROUNDED = 0.001 -- m
 
 -- Restless play: circles round her human at a period of her own, planting
 -- now and then, barking now and then.
@@ -36,12 +40,12 @@ local function restless(
 	end
 end
 
-T.test("a lone player's guesses come true exactly", function()
+T.test("a lone player's guesses come true to within a millimeter", function()
 	local s = FakeNet.new(LAYOUT, OPTIONS)
 	local p = FakeNet.add(s, 0.1, 0, restless(5))
 	FakeNet.run(s, 20, 2)
 	T.ok(p.snapshots > 350, `{p.snapshots} snapshots`)
-	T.eq(p.worst_correction, 0, "never corrected after the first 2 s")
+	T.ok(p.worst_correction < ROUNDED, `corrected by {p.worst_correction} m after the first 2 s`)
 	T.ok(p.most_replayed >= 24, `replays {p.most_replayed} ticks (200 ms round trip)`)
 	T.ok(p.jump < SMOOTH_JUMP, `the drawn dog never jumps ({p.jump} m in a frame)`)
 end)
@@ -93,8 +97,8 @@ T.test("once nobody touches the stick the clients see the server's world", funct
 	end
 	FakeNet.run(s, 4, 0)
 	for name, p in { a = a, b = b } do
-		T.eq(p.worst_correction, 0, `{name}: own dog corrected`)
-		T.eq(p.worst_others, 0, `{name}: other dog corrected`)
+		T.ok(p.worst_correction < ROUNDED, `{name}: own dog corrected by {p.worst_correction} m`)
+		T.ok(p.worst_others < ROUNDED, `{name}: other dog corrected by {p.worst_others} m`)
 	end
 end)
 

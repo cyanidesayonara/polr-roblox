@@ -152,7 +152,7 @@ function NetClient.receive(c: NetClient, msg: string)
 		c.seats = seats
 	end
 	local w = c.world :: SimWorld.SimWorld
-	SimWorld.load(w, msg, pos)
+	SimWorld.load(w, msg, pos, true)
 	c.ids = ids
 	c.others = lasts
 	c.barks = barks

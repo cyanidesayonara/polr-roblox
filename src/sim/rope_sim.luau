@@ -15,6 +15,7 @@ local RopeLift = require("./rope_lift")
 local RopeNear = require("./rope_near")
 local RopeObstacles = require("./rope_obstacles")
 local RopePoints = require("./rope_points")
+local RopeWire = require("./rope_wire")
 local SimClock = require("./sim_clock")
 local SimMath = require("./sim_math")
 local T = require("./rope_tuning")
@@ -652,57 +653,75 @@ end
 local POINT = "<ffffffi2B"
 local TAIL = "<ddBBdd" .. "ddddddi2i2di2"
 
-function RopeSim.state(rope: Rope): string
+local TAIL_WIRE = (string.gsub(TAIL, "d", "f"))
+
+-- Every piece of the rope's state as bytes; with an anchor, the network's
+-- smaller, inexact form (RopeWire, its tail in single precision).
+function RopeSim.state(rope: Rope, anchor: vector?): string
+	local wire = anchor ~= nil
 	local parts = table.create(N + 1)
-	for i = 1, N do
-		local p = rope.points[i]
-		local q = rope.prev[i]
-		parts[i] = string.pack(
-			POINT,
-			p.x,
-			p.y,
-			p.z,
-			q.x,
-			q.y,
-			q.z,
-			rope.touch[i] or 0,
-			rope.grounded[i] or 0
-		)
+	if anchor then
+		parts[1] = RopeWire.pack(rope, anchor)
+	else
+		for i = 1, N do
+			local p = rope.points[i]
+			local q = rope.prev[i]
+			parts[i] = string.pack(
+				POINT,
+				p.x,
+				p.y,
+				p.z,
+				q.x,
+				q.y,
+				q.z,
+				rope.touch[i] or 0,
+				rope.grounded[i] or 0
+			)
+		end
 	end
-	parts[N + 1] = string.pack(
-		TAIL,
-		rope.rest,
-		rope.free_slip,
-		if rope.whirl then 1 else 0,
-		if rope.let_go then 1 else 0,
-		rope.heave,
-		rope.lift,
-		rope.length,
-		rope.stretch,
-		rope.taut,
-		rope.winding,
-		rope.human_end_winding,
-		rope.static_winding,
-		rope.contacts,
-		rope.crossing,
-		rope.nearest_pole_coil,
-		rope.nearest_pole
+	table.insert(
+		parts,
+		string.pack(
+			if wire then TAIL_WIRE else TAIL,
+			rope.rest,
+			rope.free_slip,
+			if rope.whirl then 1 else 0,
+			if rope.let_go then 1 else 0,
+			rope.heave,
+			rope.lift,
+			rope.length,
+			rope.stretch,
+			rope.taut,
+			rope.winding,
+			rope.human_end_winding,
+			rope.static_winding,
+			rope.contacts,
+			rope.crossing,
+			rope.nearest_pole_coil,
+			rope.nearest_pole
+		)
 	)
 	return table.concat(parts)
 end
 
 -- Reads RopeSim.state back from s at pos; returns the position after it.
-function RopeSim.load(rope: Rope, s: string, pos: number): number
-	for i = 1, N do
-		local px, py, pz, qx, qy, qz, touch, grounded, after = string.unpack(POINT, s, pos)
-		rope.points[i] = vector.create(px, py, pz)
-		rope.prev[i] = vector.create(qx, qy, qz)
-		rope.touch[i] = touch
-		rope.grounded[i] = grounded
-		pos = after
+-- With an anchor, reads the network's form (RopeSim.state with the same
+-- anchor).
+function RopeSim.load(rope: Rope, s: string, pos: number, anchor: vector?): number
+	if anchor then
+		pos = RopeWire.unpack(rope, s, pos, anchor)
+	else
+		for i = 1, N do
+			local px, py, pz, qx, qy, qz, touch, grounded, after = string.unpack(POINT, s, pos)
+			rope.points[i] = vector.create(px, py, pz)
+			rope.prev[i] = vector.create(qx, qy, qz)
+			rope.touch[i] = touch
+			rope.grounded[i] = grounded
+			pos = after
+		end
 	end
 	local rest, free_slip, whirl, let_go, heave, lift, length, stretch, taut, winding, end_winding, static_winding, contacts, crossing, coil, pole, after =
-		string.unpack(TAIL, s, pos)
+		string.unpack(if anchor then TAIL_WIRE else TAIL, s, pos)
 	rope.rest = rest
 	rope.free_slip = free_slip
 	rope.whirl = whirl == 1

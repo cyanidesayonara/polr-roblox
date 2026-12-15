@@ -3,6 +3,7 @@
 -- the first: what the network's corrections rely on.
 local InputFrame = require("../../src/sim/input_frame")
 local Layout = require("../../src/sim/layout")
+local RopeWire = require("../../src/sim/rope_wire")
 local SimClock = require("../../src/sim/sim_clock")
 local SimWorld = require("../../src/sim/sim_world")
 local Street = require("../lib/street")
@@ -70,6 +71,52 @@ T.test("a world's state grows by the pair, not by pairs of pairs", function()
 		local bytes = #SimWorld.state(w)
 		T.ok(bytes <= per_pair * n, `{n} pairs: {bytes} bytes, over {per_pair * n}`)
 	end
+end)
+
+-- The network's form (BACKLOG item 31): about 600 bytes a pair, so four
+-- pairs fit 50 KB/s at 20 snapshots a second, and a world loaded from it
+-- differs only by its rounding.
+T.test("the network's state is small and rounds only the leash", function()
+	local layout = Layout.from_doc(require("../../src/sim/layouts/grey_placa"))
+	local wire_pair = 600 -- bytes
+	local w = SimWorld.new(8, layout, { loop_route = true, alternate = true })
+	for t = 1, 900 do
+		local frames = table.create(8, InputFrame.IDLE)
+		for i = 1, 8 do
+			local a = t * 0.01 * i
+			frames[i] = InputFrame.make(
+				math.cos(a),
+				math.sin(a),
+				if i % 3 == 0 then InputFrame.PLANT else 0
+			)
+		end
+		SimWorld.step(w, frames)
+	end
+	local wire = SimWorld.state(w, true)
+	T.ok(#wire <= wire_pair * 8, `8 pairs: {#wire} bytes, over {wire_pair * 8}`)
+	T.ok(#wire < #SimWorld.state(w) * 0.6, "under 60% of the exact state")
+	local copy = SimWorld.new(8, layout, { loop_route = true, alternate = true })
+	T.eq(SimWorld.load(copy, wire, 1, true), #wire + 1, "every byte read")
+	local at_err, step_err = 0, 0
+	for i = 1, 8 do
+		T.ok(copy.dogs[i].position == w.dogs[i].position, `dog {i} exact`)
+		T.ok(copy.humans[i].position == w.humans[i].position, `human {i} exact`)
+		local a, b = w.ropes[i], copy.ropes[i]
+		for k = 1, #a.points do
+			at_err = math.max(at_err, vector.magnitude(a.points[k] - b.points[k]))
+			if k == 1 or k == #a.points then
+				T.ok(b.prev[k] == a.prev[k], `pair {i} end {k}: prev exact`)
+			else
+				local da, db = a.points[k] - a.prev[k], b.points[k] - b.prev[k]
+				step_err = math.max(step_err, vector.magnitude(da - db))
+			end
+			T.eq(b.touch[k], a.touch[k] or 0, `pair {i} point {k} touch`)
+			T.eq(b.grounded[k], a.grounded[k] or 0, `pair {i} point {k} grounded`)
+		end
+	end
+	-- Half a unit on each axis, and single precision on top.
+	T.ok(at_err <= RopeWire.AT * 0.87 + 1e-5, `leash points off by {at_err} m`)
+	T.ok(step_err <= RopeWire.STEP * 0.87 + 2e-5, `leash steps off by {step_err} m`)
 end)
 
 return T
