@@ -1,0 +1,336 @@
+--!strict
+-- The server's game, without the transport: seats players over either
+-- networking scheme, rotates Tag (2+ pairs) and Fetch frenzy (1+), and
+-- tops rounds up with bot pairs (BACKLOG item 23) that give their place up
+-- to a joining player. src/server/main.server.luau carries its messages;
+-- the Lune scenarios play it whole, bots and all. Pure Luau.
+--   A (BACKLOG item 8): the server steps the one true plaça at 120 Hz on
+--     every player's inputs and sends the whole world to everyone 20 times
+--     a second; each client predicts its own pair.
+--   B (item 9): each client steps its own pair; the server checks the
+--     poses it is sent and passes them to everyone 20 times a second. No
+--     bots yet: a bot pair would need the server to step it.
+local BotBrain = require("./bot_brain")
+local BotRoster = require("./bot_roster")
+local FetchHost = require("./fetch_host")
+local InputFrame = require("./input_frame")
+local Layout = require("./layout")
+local NetBServer = require("./net_b_server")
+local NetServer = require("./net_server")
+local SimClock = require("./sim_clock")
+local SimWorld = require("./sim_world")
+local TagHost = require("./tag_host")
+local TagRound = require("./tag_round")
+local WhirlSim = require("./whirl_sim")
+local placa_doc = require("./layouts/grey_placa")
+
+local PartyHost = {
+	ROUND_EVERY = 12, -- ticks: the round's state 10 times a second
+	-- How the plaça's humans walk, on the server and every client: round
+	-- the loop, every second seat the other way, so pairs meet (item 12).
+	OPTIONS = table.freeze({ loop_route = true, alternate = true }) :: SimWorld.Options,
+}
+
+-- What each scheme does with players, messages and ticks.
+export type Scheme = {
+	max_pairs: number,
+	join: (id: number) -> boolean,
+	leave: (id: number) -> (),
+	receive: (id: number, msg: string) -> (),
+	step: () -> string?, -- a message for everyone when one is due
+	where: (id: number) -> TagHost.Where?, -- a player's pair, for Tag
+	fetch_where: (id: number) -> FetchHost.Where?, -- a player's pair, for Fetch
+	take_barks: () -> { number }, -- player ids who barked since the last tick
+	stop_human: (id: number, seconds: number) -> (),
+	-- An input the server makes for a pair it steps; nil when it steps none.
+	feed: ((id: number, f: InputFrame.InputFrame) -> ())?,
+	world: (() -> SimWorld.SimWorld)?, -- the world it steps, if it steps one
+}
+
+local function scheme_a(): Scheme
+	local server = NetServer.new(Layout.from_doc(placa_doc), PartyHost.OPTIONS)
+	local function index(id: number): number
+		for i, slot in server.slots do
+			if slot.id == id then
+				return i
+			end
+		end
+		return 0
+	end
+	return {
+		max_pairs = NetServer.MAX_PAIRS,
+		join = function(id)
+			return NetServer.join(server, id)
+		end,
+		leave = function(id)
+			NetServer.leave(server, id)
+		end,
+		receive = function(id, msg)
+			NetServer.receive(server, id, msg)
+		end,
+		step = function()
+			NetServer.step(server)
+			if server.world.tick % NetServer.SNAPSHOT_EVERY == 0 then
+				return NetServer.snapshot(server)
+			end
+			return nil
+		end,
+		where = function(id)
+			local i = index(id)
+			if i == 0 then
+				return nil
+			end
+			local w = server.world
+			return {
+				dog = w.dogs[i].position,
+				human = w.humans[i].position,
+				rope = w.ropes[i].points,
+			}
+		end,
+		fetch_where = function(id)
+			local i = index(id)
+			if i == 0 then
+				return nil
+			end
+			local w = server.world
+			return {
+				dog = w.dogs[i].position,
+				human = w.humans[i].position,
+				planted = w.dogs[i].planted,
+				flung = w.whirls[i].state == WhirlSim.State.FLUNG,
+			}
+		end,
+		take_barks = function()
+			return NetServer.take_barks(server)
+		end,
+		stop_human = function(id, seconds)
+			NetServer.stop_human(server, id, seconds)
+		end,
+		feed = function(id, f)
+			NetServer.feed(server, id, f)
+		end,
+		world = function()
+			return server.world
+		end,
+	}
+end
+
+local function scheme_b(): Scheme
+	local server = NetBServer.new()
+	local function pose_of(id: number)
+		for _, seat in server.seats do
+			if seat.id == id then
+				return seat.pose
+			end
+		end
+		return nil
+	end
+	return {
+		max_pairs = NetBServer.MAX_PAIRS,
+		join = function(id)
+			return NetBServer.join(server, id)
+		end,
+		leave = function(id)
+			NetBServer.leave(server, id)
+		end,
+		receive = function(id, msg)
+			NetBServer.receive(server, id, msg)
+		end,
+		step = function()
+			NetBServer.step(server)
+			if server.tick % NetBServer.SEND_EVERY == 0 then
+				return NetBServer.snapshot(server)
+			end
+			return nil
+		end,
+		where = function(id)
+			local pose = pose_of(id)
+			if pose == nil then
+				return nil
+			end
+			return { dog = pose.dog, human = pose.human, rope = pose.rope }
+		end,
+		fetch_where = function(id)
+			local pose = pose_of(id)
+			if pose == nil then
+				return nil
+			end
+			return {
+				dog = pose.dog,
+				human = pose.human,
+				planted = pose.planted,
+				flung = pose.whirl_state == WhirlSim.State.FLUNG,
+			}
+		end,
+		take_barks = function()
+			return NetBServer.take_barks(server)
+		end,
+		stop_human = function(_id, _seconds) end,
+	}
+end
+
+export type Options = {
+	-- Lock one round for testing: Net's Round attribute, "Tag" or "Fetch".
+	locked: string?,
+	-- Bot pairs at all (default true): Net's Bots attribute.
+	bots: boolean?,
+	-- Bots play with nobody on the server (the bots-only test round).
+	bots_alone: boolean?,
+}
+
+export type PartyHost = {
+	scheme: Scheme,
+	tag: TagHost.TagHost,
+	fetch: FetchHost.FetchHost,
+	mode: "Tag" | "Fetch",
+	locked: string?,
+	use_bots: boolean,
+	bots_alone: boolean,
+	people: { number }, -- ids of seated persons
+	bots: { number }, -- ids of seated bots
+	brains: { [number]: BotBrain.Brain },
+	seed: number,
+	ticks: number,
+}
+
+local function seat(h: PartyHost, id: number): boolean
+	if not h.scheme.join(id) then
+		return false
+	end
+	TagHost.join(h.tag, id)
+	FetchHost.join(h.fetch, id)
+	if h.locked == "Tag" then
+		h.mode = "Tag"
+	end
+	return true
+end
+
+local function unseat(h: PartyHost, id: number)
+	h.scheme.leave(id)
+	TagHost.leave(h.tag, id)
+	FetchHost.leave(h.fetch, id)
+	if #h.tag.ids < 2 and h.locked ~= "Tag" then
+		h.mode = "Fetch"
+	end
+end
+
+-- Seats or unseats bots until the round holds as many as it wants.
+local function fill(h: PartyHost)
+	local wanted = BotRoster.wanted(#h.people, h.scheme.max_pairs, h.bots_alone)
+	if h.scheme.feed == nil or not h.use_bots then
+		wanted = 0
+	end
+	local add, drop = BotRoster.plan(h.bots, wanted)
+	for _, id in drop do
+		unseat(h, id)
+		table.remove(h.bots, table.find(h.bots, id) :: number)
+		h.brains[id] = nil
+	end
+	for _, id in add do
+		if seat(h, id) then
+			table.insert(h.bots, id)
+			h.brains[id] = BotBrain.new(h.seed * 31 - id * 7919)
+		end
+	end
+end
+
+function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): PartyHost
+	local o: Options = options or {}
+	local h: PartyHost = {
+		scheme = if scheme == "B" then scheme_b() else scheme_a(),
+		tag = TagHost.new(seed),
+		fetch = FetchHost.new(seed + 17),
+		mode = if o.locked == "Tag" then "Tag" else "Fetch",
+		locked = o.locked,
+		use_bots = o.bots ~= false,
+		bots_alone = o.bots_alone == true,
+		people = {},
+		bots = {},
+		brains = {},
+		seed = seed,
+		ticks = 0,
+	}
+	fill(h)
+	return h
+end
+
+-- A person joins: a bot makes room first. False when the plaça is full.
+function PartyHost.join(h: PartyHost, id: number): boolean
+	if table.find(h.people, id) then
+		return true
+	end
+	table.insert(h.people, id)
+	fill(h)
+	if seat(h, id) then
+		return true
+	end
+	table.remove(h.people, table.find(h.people, id) :: number)
+	fill(h)
+	return false
+end
+
+function PartyHost.leave(h: PartyHost, id: number)
+	local k = table.find(h.people, id)
+	if not k then
+		return
+	end
+	table.remove(h.people, k)
+	unseat(h, id)
+	fill(h)
+end
+
+function PartyHost.receive(h: PartyHost, id: number, msg: string)
+	if table.find(h.people, id) then
+		h.scheme.receive(id, msg)
+	end
+end
+
+local function bot_inputs(h: PartyHost)
+	local feed = h.scheme.feed
+	if feed == nil then
+		return
+	end
+	for _, id in h.bots do
+		local b = h.brains[id]
+		local f = if h.mode == "Tag"
+			then BotBrain.tag(b, h.tag, id, h.scheme.where, SimClock.DT)
+			else BotBrain.fetch(b, h.fetch, id, h.scheme.fetch_where, SimClock.DT)
+		feed(id, f)
+	end
+end
+
+-- One tick at SimClock.HZ. Returns the world message and the round message
+-- when either is due (nil when not).
+function PartyHost.step(h: PartyHost): (string?, string?)
+	bot_inputs(h)
+	local out = h.scheme.step()
+	for _, id in h.scheme.take_barks() do
+		if h.mode == "Tag" then
+			for _, victim in TagHost.bark(h.tag, id, h.scheme.where) do
+				h.scheme.stop_human(victim, TagRound.BARK_STOP)
+			end
+		else
+			FetchHost.bark(h.fetch, id, h.scheme.fetch_where)
+		end
+	end
+	if h.mode == "Tag" then
+		if TagHost.step(h.tag, h.scheme.where, SimClock.DT) and h.locked ~= "Tag" then
+			h.mode = "Fetch"
+			FetchHost.reset(h.fetch)
+		end
+	elseif FetchHost.step(h.fetch, h.scheme.fetch_where, SimClock.DT) then
+		if h.locked ~= "Fetch" and #h.tag.ids >= 2 then
+			h.mode = "Tag"
+		end
+	end
+	h.ticks += 1
+	local round: string? = nil
+	if h.ticks % PartyHost.ROUND_EVERY == 0 then
+		round = if h.mode == "Tag"
+			then "T" .. TagHost.message(h.tag)
+			else "F" .. FetchHost.message(h.fetch)
+	end
+	return out, round
+end
+
+return PartyHost

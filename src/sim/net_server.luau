@@ -22,6 +22,7 @@ local NetServer = {
 
 export type Slot = {
 	id: number,
+	seat: number, -- where on the loop its pair was seated; kept while it stays
 	queue: { InputFrame.InputFrame },
 	received: number, -- the last input number queued
 	ack: number, -- the last input number taken (or dropped)
@@ -61,7 +62,13 @@ end
 -- keep lists the old pair for each new one (0: seat a fresh pair).
 local function reseat(s: NetServer, keep: { number })
 	local old = s.world
-	local w = SimWorld.new(#s.slots, s.layout, s.options)
+	local options: SimWorld.Options = table.clone(s.options or {})
+	local seats = {}
+	for i, slot in s.slots do
+		seats[i] = slot.seat
+	end
+	options.seats = seats
+	local w = SimWorld.new(#s.slots, s.layout, options)
 	for i, from in keep do
 		if from > 0 then
 			w.dogs[i] = old.dogs[from]
@@ -84,11 +91,18 @@ function NetServer.join(s: NetServer, id: number): boolean
 		return false
 	end
 	local keep = {}
-	for i in s.slots do
+	local taken = {}
+	for i, slot in s.slots do
 		keep[i] = i
+		taken[slot.seat] = true
+	end
+	local seat = 1
+	while taken[seat] do
+		seat += 1
 	end
 	table.insert(s.slots, {
 		id = id,
+		seat = seat,
 		queue = {},
 		received = 0,
 		ack = 0,
@@ -153,6 +167,17 @@ function NetServer.receive(s: NetServer, id: number, msg: string)
 	end
 end
 
+-- One input from the server itself for player id (a bot pair), made as
+-- safe as a player's.
+function NetServer.feed(s: NetServer, id: number, f: InputFrame.InputFrame)
+	local slot = s.slots[find(s, id)]
+	if slot == nil then
+		return
+	end
+	table.insert(slot.queue, sanitize(f))
+	slot.received += 1
+end
+
 function NetServer.step(s: NetServer)
 	local frames = table.create(#s.slots)
 	for i, slot in s.slots do
@@ -193,13 +218,14 @@ function NetServer.stop_human(s: NetServer, id: number, seconds: number)
 end
 
 -- The snapshot every client gets: "<B" pairs; per pair "<dI4" (player id,
--- last input taken), that input, "<B" barked; then SimWorld.state.
+-- last input taken), that input, "<BB" barked and seat; then
+-- SimWorld.state.
 function NetServer.snapshot(s: NetServer): string
 	local parts = { string.pack("<B", #s.slots) }
 	for _, slot in s.slots do
 		table.insert(parts, string.pack("<dI4", slot.id, slot.ack))
 		table.insert(parts, InputFrame.to_bytes(slot.last))
-		table.insert(parts, string.pack("<B", if slot.barked then 1 else 0))
+		table.insert(parts, string.pack("<BB", if slot.barked then 1 else 0, slot.seat))
 		slot.barked = false
 	end
 	table.insert(parts, SimWorld.state(s.world))

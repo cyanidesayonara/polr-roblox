@@ -31,6 +31,7 @@ export type NetClient = {
 	options: SimWorld.Options?,
 	world: SimWorld.SimWorld?,
 	ids: { number },
+	seats: { number }, -- each pair's seat, which says its route
 	slot: number, -- this player's pair; 0 until seated
 	seq: number, -- the last input made
 	sent: number, -- the last input sent
@@ -55,6 +56,7 @@ function NetClient.new(id: number, layout: Layout.Layout, options: SimWorld.Opti
 		options = options,
 		world = nil,
 		ids = {},
+		seats = {},
 		slot = 0,
 		seq = 0,
 		sent = 0,
@@ -130,18 +132,24 @@ end
 -- Takes a snapshot from the server (NetServer.snapshot).
 function NetClient.receive(c: NetClient, msg: string)
 	local n, pos = string.unpack("<B", msg)
-	local ids, acks, lasts, barks = {}, {}, {}, {}
+	local ids, acks, lasts, barks, seats = {}, {}, {}, {}, {}
+	local reseated = c.world == nil or #c.seats ~= n
 	for i = 1, n do
 		local id, ack, at = string.unpack("<dI4", msg, pos)
 		ids[i] = id
 		acks[i] = ack
 		lasts[i] = InputFrame.from_bytes(msg, at)
 		barks[i] = string.byte(msg, at + InputFrame.BYTES) == 1
-		pos = at + InputFrame.BYTES + 1
+		seats[i] = string.byte(msg, at + InputFrame.BYTES + 1)
+		reseated = reseated or seats[i] ~= c.seats[i]
+		pos = at + InputFrame.BYTES + 2
 	end
 	local before = if c.world then pose(c, c.world, c.ids) else {}
-	if c.world == nil or #c.world.dogs ~= n then
-		c.world = SimWorld.new(n, c.layout, c.options)
+	if reseated then
+		local options: SimWorld.Options = table.clone(c.options or {})
+		options.seats = seats
+		c.world = SimWorld.new(n, c.layout, options)
+		c.seats = seats
 	end
 	local w = c.world :: SimWorld.SimWorld
 	SimWorld.load(w, msg, pos)

@@ -1,0 +1,269 @@
+--!strict
+-- A bot dog (BACKLOG item 23): plays Tag and Fetch frenzy to win, from what
+-- every player is shown (where the pairs are, who is it, where the
+-- treasure lies). It sends the same inputs a player can (no sprint) and
+-- thinks a few times a second, a little off aim, so a person can outplay
+-- it. Built from the soak's monkeys (tests/lib/soak.luau). Pure Luau,
+-- deterministic for a given seed.
+local DogSim = require("./dog_sim")
+local FetchHost = require("./fetch_host")
+local FetchRound = require("./fetch_round")
+local InputFrame = require("./input_frame")
+local TagHost = require("./tag_host")
+local TagRound = require("./tag_round")
+local Vec = require("./vec")
+
+local BotBrain = {
+	THINK_MIN = 0.2, -- s between decisions
+	THINK_MAX = 0.4,
+	AIM_ERROR = 0.35, -- rad either side a decision may be off
+	FLEE = 5.0, -- m: a dog not it runs from it this near
+	-- s ahead a dog who is it aims, at most: where her quarry is going.
+	LEAD_MAX = 1.0,
+	CHASE_AIM = 0.4, -- share of AIM_ERROR left when chasing
+	-- Where a dog with nothing to do walks, beside her human.
+	HEEL = vector.create(-1.2, 0, 0.8),
+	-- m past which a buried treasure is a worse bet than a nearer one: the
+	-- leash keeps a dog near her human.
+	LEASH_REACH = 4.5,
+	STICK_PULL = 4.0, -- m of extra walk a 3-point stick is worth
+	DIG_AT = 0.6, -- m from a buried treasure to plant and dig
+	BARK_AT = 0.9, -- share of TagRound.BARK_REACH to bark from
+}
+
+export type Brain = {
+	rng: number,
+	left: number, -- s until the next decision
+	frame: InputFrame.InputFrame,
+	aim: number, -- rad this decision is off by
+	target: number, -- the treasure being fetched, or 0
+	-- Where each pair's dog was at the last decision, by player id, and
+	-- when: how fast she is going.
+	seen: { [number]: vector },
+	seen_at: number,
+	clock: number, -- s this brain has run
+}
+
+export type At = { dog: vector, human: vector }
+
+function BotBrain.new(seed: number): Brain
+	return {
+		rng = math.abs(math.floor(seed)) % 4294967296,
+		left = 0,
+		frame = InputFrame.IDLE,
+		aim = 0,
+		target = 0,
+		seen = {},
+		seen_at = 0,
+		clock = 0,
+	}
+end
+
+-- The soak's 32-bit generator.
+local function next_u(b: Brain): number
+	b.rng = (b.rng * 1664525 + 1013904223) % 4294967296
+	return b.rng / 4294967296
+end
+
+-- Toward goal from p, turned by the decision's aim error; slows inside a
+-- meter so the dog does not overshoot.
+local function toward(b: Brain, p: vector, goal: vector, buttons: number?): InputFrame.InputFrame
+	local dx, dz = goal.x - p.x, goal.z - p.z
+	local l = math.sqrt(dx * dx + dz * dz)
+	if l < 0.15 then
+		return InputFrame.make(0, 0, buttons)
+	end
+	local s = math.min(1, l) / l
+	local c, n = math.cos(b.aim), math.sin(b.aim)
+	return InputFrame.make((dx * c - dz * n) * s, (dx * n + dz * c) * s, buttons)
+end
+
+local function heel(b: Brain, me: At): InputFrame.InputFrame
+	return toward(b, me.dog, me.human + BotBrain.HEEL)
+end
+
+-- Whether a new decision is due this tick; counts the clock down.
+local function due(b: Brain, dt: number): boolean
+	b.clock += dt
+	b.left -= dt
+	if b.left > 0 then
+		return false
+	end
+	b.left = BotBrain.THINK_MIN + (BotBrain.THINK_MAX - BotBrain.THINK_MIN) * next_u(b)
+	b.aim = (next_u(b) * 2 - 1) * BotBrain.AIM_ERROR
+	return true
+end
+
+-- A bark lasts one tick: the frame held between decisions never barks.
+local function hold(b: Brain, f: InputFrame.InputFrame): InputFrame.InputFrame
+	b.frame = InputFrame.make(f.x, f.z, bit32.band(f.buttons, bit32.bnot(InputFrame.BARK)))
+	return f
+end
+
+-- Where pair j's dog is headed LEAD seconds on, from how she moved since
+-- the last decision.
+local function lead(b: Brain, id: number, now: vector, d: number): vector
+	local was: vector? = b.seen[id]
+	local span = b.clock - b.seen_at
+	if was == nil or span <= 0 then
+		return now
+	end
+	local v = (now - was) / span
+	local t = math.min(BotBrain.LEAD_MAX, d / DogSim.SPEED)
+	return now + Vec.flat(v) * t
+end
+
+local function remember(b: Brain, ids: { number }, at: { At })
+	table.clear(b.seen)
+	for j, id in ids do
+		b.seen[id] = at[j].dog
+	end
+	b.seen_at = b.clock
+end
+
+local function tag_think(b: Brain, h: TagHost.TagHost, i: number, at: { At }): InputFrame.InputFrame
+	local r = h.round
+	local me = at[i]
+	if h.rest > 0 or #h.ids < 2 or r.it == 0 then
+		return heel(b, me)
+	end
+	if r.it == i then
+		local best, best_d = 0, math.huge
+		for j, o in at do
+			if j ~= i and r.safe[j] <= 0 then
+				local d = Vec.flat_distance(me.dog, o.dog)
+				if d < best_d then
+					best, best_d = j, d
+				end
+			end
+		end
+		if best == 0 then
+			return heel(b, me)
+		end
+		local bark = 0
+		if r.bark_cooldown <= 0 then
+			for j, o in at do
+				local reach = TagRound.BARK_REACH * BotBrain.BARK_AT
+				if j ~= i and Vec.flat_distance(me.dog, o.human) <= reach then
+					bark = InputFrame.BARK
+					break
+				end
+			end
+		end
+		b.aim *= BotBrain.CHASE_AIM
+		return toward(b, me.dog, lead(b, h.ids[best], at[best].dog, best_d), bark)
+	end
+	local it = at[r.it]
+	if it and Vec.flat_distance(me.dog, it.dog) < BotBrain.FLEE then
+		return toward(b, me.dog, me.dog + (me.dog - it.dog))
+	end
+	return heel(b, me)
+end
+
+local function find_item(r: FetchRound.FetchRound, id: number): FetchRound.Item?
+	for _, it in r.items do
+		if it.id == id then
+			return it
+		end
+	end
+	return nil
+end
+
+-- What a dog with her mouth empty goes for: near her, near her human,
+-- sticks first when they are not much farther.
+local function pick(r: FetchRound.FetchRound, me: At): number
+	local best, best_cost = 0, math.huge
+	for _, it in r.items do
+		if it.carrier == 0 then
+			local cost = Vec.flat_distance(me.dog, it.position)
+				+ math.max(0, Vec.flat_distance(me.human, it.position) - BotBrain.LEASH_REACH)
+			if it.kind == "stick" then
+				cost -= BotBrain.STICK_PULL
+			end
+			if cost < best_cost then
+				best, best_cost = it.id, cost
+			end
+		end
+	end
+	return best
+end
+
+local function fetch_think(
+	b: Brain,
+	h: FetchHost.FetchHost,
+	i: number,
+	at: { At }
+): InputFrame.InputFrame
+	local r = h.round
+	local me = at[i]
+	if h.rest > 0 or r.over then
+		b.target = 0
+		return heel(b, me)
+	end
+	if (r.carrying[i] or 0) ~= 0 then
+		b.target = 0
+		return toward(b, me.dog, me.human)
+	end
+	local target = find_item(r, b.target)
+	if target == nil or target.carrier ~= 0 then
+		b.target = pick(r, me)
+		target = find_item(r, b.target)
+	end
+	if target == nil then
+		return heel(b, me)
+	end
+	if target.buried and Vec.flat_distance(me.dog, target.position) <= BotBrain.DIG_AT then
+		return InputFrame.make(0, 0, InputFrame.PLANT)
+	end
+	return toward(b, me.dog, target.position)
+end
+
+-- Where every pair of the host is, by its index there; nil when a pair has
+-- not shown yet (it then stands nowhere, as the hosts do).
+local function sight(ids: { number }, where: (id: number) -> At?): { At }
+	local at = {}
+	for j, id in ids do
+		at[j] = where(id) or { dog = TagHost.NOWHERE, human = TagHost.NOWHERE }
+	end
+	return at
+end
+
+-- Bot id's input for this tick of Tag.
+function BotBrain.tag(
+	b: Brain,
+	h: TagHost.TagHost,
+	id: number,
+	where: (id: number) -> At?,
+	dt: number
+): InputFrame.InputFrame
+	local i = table.find(h.ids, id)
+	if not i or not due(b, dt) then
+		return b.frame
+	end
+	local at = sight(h.ids, where)
+	local f = tag_think(b, h, i, at)
+	remember(b, h.ids, at)
+	return hold(b, f)
+end
+
+-- Bot id's input for this tick of Fetch frenzy. A dig holds Plant every
+-- tick, so it is decided every tick; moving waits for the next decision.
+function BotBrain.fetch(
+	b: Brain,
+	h: FetchHost.FetchHost,
+	id: number,
+	where: (id: number) -> At?,
+	dt: number
+): InputFrame.InputFrame
+	local i = table.find(h.ids, id)
+	if not i then
+		return b.frame
+	end
+	local think = due(b, dt)
+	if not think and not InputFrame.held(b.frame, InputFrame.PLANT) then
+		return b.frame
+	end
+	return hold(b, fetch_think(b, h, i, sight(h.ids, where)))
+end
+
+return BotBrain
