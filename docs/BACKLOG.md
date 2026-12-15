@@ -263,7 +263,11 @@ Lessons from `docs/research/roblox-party-game-lessons.md`, top first. Each
 one is checked by a test or a tool where it can be, so Santtu's play time
 goes to feel.
 
-22. **Agent-run Studio checks.** Studio's built-in MCP server is on
+22. **Agent-run Studio checks.** Done (2026-12-14): the routine and
+    `tools/studio/layout_check.luau` are in `docs/TOOLING.md`; its first
+    run found and fixed the clipped round banner and the doubled controls
+    hint. Not built yet: a check for the world's look, as screenshots in
+    Play often render it white. Studio's built-in MCP server is on
     (Santtu, 2026-12-14); Claude Code connects to it with
     `cmd.exe /c %LOCALAPPDATA%\Roblox\mcp.bat`. Done when an agent can
     start a playtest, run Luau on client and server, read the output and
