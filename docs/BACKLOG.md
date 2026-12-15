@@ -324,6 +324,21 @@ goes to feel.
     a server-side world for them; item 25 may settle the scheme first).
     Studio check (2026-12-15, PR 37 comment): bots seat, score and are
     named on desktop and the A06 phone simulator; layout clean on the phone.
+    Retuned in Fetch frenzy 2026-12-15 over two playtests: 26 points to
+    the top bot's 75 (PR 37, too hard), then 49 to 25 (PR 41's first
+    try, too easy). A bot now trots at heel 0.5 to 1.5 s after scoring
+    and takes either of the two best treasures. Against a sharp player
+    (the bots' play without those handicaps) over four seeds: 40 to 34,
+    33 to 27, 42 to 41 and 53 to 32. `bots_test.luau` asks that she wins
+    on two seeds and the best bot reaches 75% of her points; it fails on
+    both earlier tunings.
+    Bots also got stuck straining at a taut leash for treasures their
+    human walked away from (Santtu's note on PR 41). They now judge reach
+    from where their human will be in 2 s, make far treasures cost three
+    times the walk, plant from 0.9 m (the dig reaches 1.0 m) and give up a
+    treasure after 1.5 s without getting 0.5 m closer. Time spent stuck
+    (barely moving for 6 s while fetching) fell by about two thirds over
+    four seeds.
 24. **Playing within 10 seconds.** First-play bounce under 60 s and at 61
     to 180 s counts against discovery (June 2026). Done when a joiner
     controls a dog on a leash within 10 s, never waits out a round (light
@@ -403,3 +418,16 @@ goes to feel.
     (2026-12-15, three bots and a player): 20 snapshots a second of 2401
     bytes, 46.9 KB/s, no errors. Eight pairs still need 96 KB/s; not
     planned until rounds hold more than four.
+33. **Bots use the poles.** Santtu's note on PR 41: players whirl round
+    the lampposts to fling themselves across the plaça, and bots never do.
+    Done when a bot sometimes whirls round a pole on its way to a far
+    treasure or away from whoever is it, and a scenario shows bots
+    whirling and flinging in a round without breaking the sim's promises.
+    Whirling will make bots quicker, so the Fetch tuning of item 23 (a
+    close race Santtu came second in on PR 41, "good and fair") must be
+    redone with it: `bots_test.luau`'s close-race test will show which way.
+34. **Bot difficulty levels.** Santtu, PR 41: "there could be different
+    levels of difficulty". Item 23's tuning is the middle level. Done when
+    a server can run easier and harder bots (the handicaps of item 23 as
+    the knob), each level is measured against the sharp player the way
+    item 23 was, and how a level is chosen is decided with Santtu.
