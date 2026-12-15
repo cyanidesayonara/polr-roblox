@@ -3,8 +3,10 @@
 -- every player is shown (where the pairs are, who is it, where the
 -- treasure lies). It sends the same inputs a player can (no sprint) and
 -- thinks a few times a second, a little off aim, so a person can outplay
--- it; in Fetch frenzy it also dawdles after scoring and takes any of the
--- few best treasures, so a person who hurries wins. Built from the soak's monkeys (tests/lib/soak.luau). Pure Luau,
+-- it; in Fetch frenzy it also dawdles after scoring and takes either of
+-- the two best treasures, so a person who hurries just wins. It judges
+-- what the leash lets it reach from where its human is headed, and gives
+-- up a treasure it makes no headway toward. Built from the soak's monkeys (tests/lib/soak.luau). Pure Luau,
 -- deterministic for a given seed.
 local DogSim = require("./dog_sim")
 local FetchHost = require("./fetch_host")
@@ -27,16 +29,29 @@ local BotBrain = {
 	-- m past which a buried treasure is a worse bet than a nearer one: the
 	-- leash keeps a dog near her human.
 	LEASH_REACH = 4.5,
+	-- m of walk each meter past LEASH_REACH costs: past it the leash runs
+	-- taut and her human stops or hauls her back.
+	REACH_COST = 3.0,
+	-- s ahead reach is judged from: her human walks on meanwhile.
+	HUMAN_AHEAD = 2.0,
 	STICK_PULL = 4.0, -- m of extra walk a 3-point stick is worth
-	DIG_AT = 0.6, -- m from a buried treasure to plant and dig
+	-- m from a buried treasure to plant and dig: just inside
+	-- FetchRound.DIG_REACH, as a taut leash may not let her closer.
+	DIG_AT = 0.9,
 	BARK_AT = 0.9, -- share of TagRound.BARK_REACH to bark from
-	-- Fetch frenzy handicaps, so a person who hurries outscores a bot
-	-- (Santtu's playtest of PR 37: 26 points to the top bot's 75). After
-	-- scoring a bot trots at heel for a while, and it takes any of the few
-	-- best treasures rather than the best.
-	FETCH_PAUSE_MIN = 1.5, -- s
-	FETCH_PAUSE_MAX = 3.5,
-	FETCH_CHOICES = 3,
+	-- Fetch frenzy handicaps, so a person who hurries just outscores a bot
+	-- (Santtu's playtests: 26 to the top bot's 75 on PR 37, 49 to 25 with
+	-- these at 1.5 to 3.5 s and 3 on PR 41). After scoring a bot trots at
+	-- heel for a moment, and it takes either of the two best treasures.
+	FETCH_PAUSE_MIN = 0.5, -- s
+	FETCH_PAUSE_MAX = 1.5,
+	FETCH_CHOICES = 2,
+	-- A dog straining at the leash for a treasure her human walks away
+	-- from gives it up when she has not come STUCK_GAIN m closer in
+	-- STUCK_TIME, and leaves it be for SHUN_TIME.
+	STUCK_TIME = 1.5, -- s
+	STUCK_GAIN = 0.5, -- m
+	SHUN_TIME = 5.0, -- s
 }
 
 export type Brain = {
@@ -54,6 +69,14 @@ export type Brain = {
 	sharp: boolean,
 	carried: boolean, -- carrying a treasure at the last Fetch decision
 	idle_until: number, -- clock at which a pause after scoring ends
+	-- The target's distance and the clock at the last real progress.
+	best_d: number,
+	best_at: number,
+	shun: { [number]: number }, -- treasure id: clock until it is left be
+	-- Her human at the last Fetch decision, and the clock then.
+	human_was: vector?,
+	human_at: number,
+	human_v: vector, -- m/s her human was walking at
 }
 
 export type At = { dog: vector, human: vector }
@@ -71,6 +94,12 @@ function BotBrain.new(seed: number, sharp: boolean?): Brain
 		sharp = sharp == true,
 		carried = false,
 		idle_until = 0,
+		best_d = math.huge,
+		best_at = 0,
+		shun = {},
+		human_was = nil,
+		human_at = 0,
+		human_v = vector.zero,
 	}
 end
 
@@ -189,10 +218,12 @@ end
 -- One of the `choices` cheapest free treasures to fetch, at random, or 0.
 local function pick(b: Brain, r: FetchRound.FetchRound, me: At, choices: number): number
 	local costs = {}
+	local human = me.human + b.human_v * BotBrain.HUMAN_AHEAD
 	for _, it in r.items do
-		if it.carrier == 0 then
+		if it.carrier == 0 and (b.shun[it.id] or 0) <= b.clock then
 			local cost = Vec.flat_distance(me.dog, it.position)
-				+ math.max(0, Vec.flat_distance(me.human, it.position) - BotBrain.LEASH_REACH)
+				+ math.max(0, Vec.flat_distance(human, it.position) - BotBrain.LEASH_REACH)
+					* BotBrain.REACH_COST
 			if it.kind == "stick" then
 				cost -= BotBrain.STICK_PULL
 			end
@@ -217,6 +248,14 @@ local function fetch_think(
 ): InputFrame.InputFrame
 	local r = h.round
 	local me = at[i]
+	local was = b.human_was
+	if was ~= nil and b.clock - b.human_at >= 0.1 then
+		b.human_v = (me.human - was) / (b.clock - b.human_at)
+		b.human_v = vector.create(b.human_v.x, 0, b.human_v.z)
+	end
+	if was == nil or b.clock - b.human_at >= 0.1 then
+		b.human_was, b.human_at = me.human, b.clock
+	end
 	if h.rest > 0 or r.over then
 		b.target = 0
 		return heel(b, me)
@@ -235,9 +274,19 @@ local function fetch_think(
 		return heel(b, me)
 	end
 	local target = find_item(r, b.target)
+	if target ~= nil and target.carrier == 0 then
+		local d = Vec.flat_distance(me.dog, target.position)
+		if d < b.best_d - BotBrain.STUCK_GAIN then
+			b.best_d, b.best_at = d, b.clock
+		elseif d > BotBrain.DIG_AT and b.clock - b.best_at > BotBrain.STUCK_TIME then
+			b.shun[target.id] = b.clock + BotBrain.SHUN_TIME
+			target = nil
+		end
+	end
 	if target == nil or target.carrier ~= 0 then
 		b.target = pick(b, r, me, if b.sharp then 1 else BotBrain.FETCH_CHOICES)
 		target = find_item(r, b.target)
+		b.best_d, b.best_at = math.huge, b.clock
 	end
 	if target == nil then
 		return heel(b, me)
