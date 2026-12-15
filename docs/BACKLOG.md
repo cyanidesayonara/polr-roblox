@@ -256,3 +256,52 @@ what done looks like.
     `ReplicatedStorage.Net` to `"Tag"` or `"Fetch"` to lock one). Not built
     yet: stick snagging on solids.
 
+
+## From the research (2026-12-14)
+
+Lessons from `docs/research/roblox-party-game-lessons.md`, top first. Each
+one is checked by a test or a tool where it can be, so Santtu's play time
+goes to feel.
+
+22. **Agent-run Studio checks.** Studio's built-in MCP server is on
+    (Santtu, 2026-12-14); Claude Code connects to it with
+    `cmd.exe /c %LOCALAPPDATA%\Roblox\mcp.bat`. Done when an agent can
+    start a playtest, run Luau on client and server, read the output and
+    take a screenshot, and a tool checks every client `GuiObject` against
+    `GuiService.TopbarInset` and the touch buttons (the PR 29 Coat button
+    bug), so layout never reaches a feel card again. Results go in
+    `docs/TOOLING.md`.
+23. **Bot pairs.** Servers will often hold 2 or 3 people, and party games
+    that needed a full server died in 2025. Done when the server tops a
+    round up to at least 4 pairs with bot dogs that play Tag and Fetch
+    frenzy to win (built from the soak's monkeys), give their place up to
+    a joining player, and a Lune scenario plays a whole bots-only round of
+    each with the sim's promises checked. The same bots are the automated
+    multiplayer test.
+24. **Playing within 10 seconds.** First-play bounce under 60 s and at 61
+    to 180 s counts against discovery (June 2026). Done when a joiner
+    controls a dog on a leash within 10 s, never waits out a round (light
+    plaça goals until the next one), and a host test measures join to
+    control.
+25. **Who owns the physics.** Client-owned physics is Roblox's named fling
+    exploit, and scheme B is client-owned. Done when the server clamps
+    fling and body speeds and rejects impossible positions (tests in
+    `tests/`), and a proposed DECISIONS entry weighs scheme B against
+    Roblox's Server Authority (generally available 2026-07-09) for the
+    rope, with numbers from Studio. Needs Santtu's decision.
+26. **A low-end phone budget.** Crashes on cheap phones now cost ranking.
+    Done when a baseline device is chosen (Santtu), part, Beam and draw
+    budgets are written down and checked by a tool, and an agent-run
+    15-minute Studio soak (item 22) reports memory and frame time per
+    pull request.
+27. **Funnels inside Roblox.** Done when `AnalyticsService` logs an
+    onboarding funnel (join, first tug, first score, first round end), a
+    per-round funnel by round and platform and a wait-time event, and
+    tuning knobs read from Configs. Nothing leaves Roblox. Before any
+    public launch.
+28. **Co-play.** Friends playing together is a ranking signal. Done when
+    a calm invite prompt shows after a round and a one-time cosmetic
+    Friend Referral reward exists, with nothing repeatable.
+29. **Launch kit.** Done when there is a gameplay video, three honest
+    thumbnails of dogs tangling (each live 7 days or more) and accurate
+    metadata. Needs Santtu's yes before anything is uploaded.
