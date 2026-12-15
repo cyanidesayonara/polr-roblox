@@ -448,13 +448,19 @@ function RopeCross.crossed_with(rc: RopeCross, n_ropes: number, i: number): numb
 	return count
 end
 
+-- Sparse: per pair of ropes "<I2" how many segment pairs have a side, then
+-- "<I2B" index and side for each, in index order. Nearly all are 0, and
+-- the dense table cost 529 bytes per pair of ropes in every snapshot.
 function RopeCross.state(rc: RopeCross): string
 	local parts = {}
 	for _, s in rc.sides do
-		local row = table.create(#s)
+		local row = {}
 		for idx, v in s do
-			row[idx] = string.char(v)
+			if v ~= 0 then
+				table.insert(row, string.pack("<I2B", idx, v))
+			end
 		end
+		table.insert(parts, string.pack("<I2", #row))
 		table.insert(parts, table.concat(row))
 	end
 	for _, h in rc.held do
@@ -467,16 +473,18 @@ function RopeCross.state(rc: RopeCross): string
 end
 
 function RopeCross.load(rc: RopeCross, data: string, pos: number): number
-	local size = SEGS * SEGS
 	for k, s in rc.sides do
+		for idx in s do
+			s[idx] = 0
+		end
 		local live = {}
-		for idx = 1, size do
-			local v = string.byte(data, pos)
-			pos += 1
+		local n, at = string.unpack("<I2", data, pos)
+		pos = at
+		for _ = 1, n do
+			local idx, v, after = string.unpack("<I2B", data, pos)
+			pos = after
 			s[idx] = v
-			if v ~= 0 then
-				table.insert(live, idx)
-			end
+			table.insert(live, idx)
 		end
 		rc._live[k] = live
 	end
