@@ -228,7 +228,7 @@ function NetServer.snapshot(s: NetServer): string
 		table.insert(parts, string.pack("<BB", if slot.barked then 1 else 0, slot.seat))
 		slot.barked = false
 	end
-	table.insert(parts, SimWorld.state(s.world))
+	table.insert(parts, SimWorld.state(s.world, true))
 	return table.concat(parts)
 end
 

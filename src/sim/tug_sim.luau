@@ -277,9 +277,13 @@ function TugSim.step(
 	end
 end
 
-function TugSim.state(t: Tug): string
+local FORMAT = "<Bdddddddff"
+-- The network's: single precision (SimWorld.state's wire).
+local WIRE = (string.gsub(FORMAT, "d", "f"))
+
+function TugSim.state(t: Tug, wire: boolean?): string
 	return string.pack(
-		"<Bdddddddff",
+		if wire then WIRE else FORMAT,
 		t.state,
 		t.patience,
 		t.state_timer,
@@ -294,9 +298,9 @@ function TugSim.state(t: Tug): string
 end
 
 -- Reads TugSim.state back from s at pos; returns the position after it.
-function TugSim.load(t: Tug, s: string, pos: number): number
+function TugSim.load(t: Tug, s: string, pos: number, wire: boolean?): number
 	local st, patience, timer, tension, base_rest, dog_mass, human_mass, vx, vy, vz, after =
-		string.unpack("<Bdddddddff", s, pos)
+		string.unpack(if wire then WIRE else FORMAT, s, pos)
 	t.state = st
 	t.patience = patience
 	t.state_timer = timer

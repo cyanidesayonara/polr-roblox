@@ -320,9 +320,11 @@ function SimWorld.reset_leash(w: SimWorld, i: number)
 end
 
 -- Every piece of state in a fixed order, as bytes. Equal states mean equal
--- worlds: the basis of replays, snapshots and determinism tests. load reads
--- it back into a world with the same pairs, exactly.
-function SimWorld.state(w: SimWorld): string
+-- worlds: the basis of replays and determinism tests. load reads it back
+-- into a world with the same pairs, exactly. With wire, the network's form
+-- (scheme A's snapshots): about 60% of the size, leash points and doubles
+-- rounded (RopeWire), so a loaded world is a hair off.
+function SimWorld.state(w: SimWorld, wire: boolean?): string
 	local parts = { string.pack("<i8i2", w.tick, #w.dogs) }
 	for _, d in w.dogs do
 		table.insert(parts, DogSim.state(d))
@@ -330,14 +332,14 @@ function SimWorld.state(w: SimWorld): string
 	for _, h in w.humans do
 		table.insert(parts, HumanSim.state(h))
 	end
-	for _, r in w.ropes do
-		table.insert(parts, RopeSim.state(r))
+	for i, r in w.ropes do
+		table.insert(parts, RopeSim.state(r, if wire then w.dogs[i].position else nil))
 	end
 	for _, t in w.tugs do
-		table.insert(parts, TugSim.state(t))
+		table.insert(parts, TugSim.state(t, wire))
 	end
 	for _, wh in w.whirls do
-		table.insert(parts, WhirlSim.state(wh))
+		table.insert(parts, WhirlSim.state(wh, wire))
 	end
 	if w.cross then
 		table.insert(parts, RopeCross.state(w.cross))
@@ -345,9 +347,9 @@ function SimWorld.state(w: SimWorld): string
 	return table.concat(parts)
 end
 
--- Reads SimWorld.state from s at pos (default 1) into w, which must hold the
--- same pairs; returns the position after it.
-function SimWorld.load(w: SimWorld, s: string, pos: number?): number
+-- Reads SimWorld.state (with the same wire) from s at pos (default 1) into
+-- w, which must hold the same pairs; returns the position after it.
+function SimWorld.load(w: SimWorld, s: string, pos: number?, wire: boolean?): number
 	local tick, pairs, at = string.unpack("<i8i2", s, pos or 1)
 	if pairs ~= #w.dogs then
 		error(`state has {pairs} pairs, the world {#w.dogs}`)
@@ -359,14 +361,14 @@ function SimWorld.load(w: SimWorld, s: string, pos: number?): number
 	for _, h in w.humans do
 		at = HumanSim.load(h, s, at)
 	end
-	for _, r in w.ropes do
-		at = RopeSim.load(r, s, at)
+	for i, r in w.ropes do
+		at = RopeSim.load(r, s, at, if wire then w.dogs[i].position else nil)
 	end
 	for _, t in w.tugs do
-		at = TugSim.load(t, s, at)
+		at = TugSim.load(t, s, at, wire)
 	end
 	for _, wh in w.whirls do
-		at = WhirlSim.load(wh, s, at)
+		at = WhirlSim.load(wh, s, at, wire)
 	end
 	if w.cross then
 		at = RopeCross.load(w.cross, s, at)

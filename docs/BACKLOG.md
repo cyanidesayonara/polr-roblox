@@ -390,3 +390,16 @@ goes to feel.
     0.43 m in one tick (50 m/s) when it is pushed out, a visible pop. Done
     when the soak checks a per-tick flat speed limit and the jumps are
     eased or explained. Over 50 ms they stay under scheme B's checks.
+31. **Scheme A's snapshot within 50 KB/s at four pairs.** From decision 14.
+    Built 2026-12-15: snapshots send the world in a network form
+    (`SimWorld.state(w, true)`, `src/sim/rope_wire.luau`): each leash
+    point as a 16-bit offset from its dog and a 16-bit step, touch and
+    grounded only where set, doubles as single floats. Dogs, humans and
+    rounds stay exact. 1194, 2401 and 4894 bytes at 2, 4 and 8 pairs:
+    23.3, 46.9 and 95.6 KB/s, down from 40, 81 and 164. A client's own
+    dog is corrected by at most 0.06 mm when its guesses come true. Tests:
+    the bots' rounds keep every snapshot under 2560 bytes, the network
+    form is at most 600 bytes a pair and rounds only the leash. Studio
+    (2026-12-15, three bots and a player): 20 snapshots a second of 2401
+    bytes, 46.9 KB/s, no errors. Eight pairs still need 96 KB/s; not
+    planned until rounds hold more than four.

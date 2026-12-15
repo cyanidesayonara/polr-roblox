@@ -12,9 +12,12 @@ local T = require("../lib/t")
 local TagRound = require("../../src/sim/tag_round")
 
 local SEED = 4242
+-- Scheme A's snapshot for four pairs, at 20 a second, within 50 KB/s a
+-- player (decision 14, BACKLOG item 31).
+local SNAPSHOT_MAX = 50 * 1024 / 20 -- bytes
 
 -- Plays the host until its round ends (its scoreboard shows), checking the
--- sim's promises on its world every tick.
+-- sim's promises on its world and the size of its snapshots every tick.
 local function play_round(
 	h: PartyHost.PartyHost,
 	round: TagRound.TagRound | FetchRound.FetchRound
@@ -23,7 +26,10 @@ local function play_round(
 	local r = Soak.watch(world, "placa", SEED)
 	local limit = (TagRound.LENGTH + 5) * SimClock.HZ
 	for _ = 1, limit do
-		PartyHost.step(h)
+		local snap = PartyHost.step(h)
+		if snap then
+			T.ok(#snap <= SNAPSHOT_MAX, `a snapshot of {#snap} bytes, over {SNAPSHOT_MAX}`)
+		end
 		Soak.check(r)
 		if round.over then
 			break

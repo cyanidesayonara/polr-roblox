@@ -289,10 +289,12 @@ function WhirlSim.step(
 end
 
 local FORMAT = "<Bddi4ffddddddfff"
+-- The network's: single precision (SimWorld.state's wire).
+local WIRE = (string.gsub(FORMAT, "d", "f"))
 
-function WhirlSim.state(w: Whirl): string
+function WhirlSim.state(w: Whirl, wire: boolean?): string
 	return string.pack(
-		FORMAT,
+		if wire then WIRE else FORMAT,
 		w.state,
 		w.arm_timer,
 		w.timer,
@@ -312,9 +314,9 @@ function WhirlSim.state(w: Whirl): string
 end
 
 -- Reads WhirlSim.state back from s at pos; returns the position after it.
-function WhirlSim.load(w: Whirl, s: string, pos: number): number
+function WhirlSim.load(w: Whirl, s: string, pos: number, wire: boolean?): number
 	local st, arm, timer, pole, cx, cy, orbit, angle, spin, omega, budget, done, fx, fy, fz, after =
-		string.unpack(FORMAT, s, pos)
+		string.unpack(if wire then WIRE else FORMAT, s, pos)
 	w.state = st
 	w.arm_timer = arm
 	w.timer = timer
