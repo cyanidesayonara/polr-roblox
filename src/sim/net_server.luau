@@ -63,10 +63,11 @@ end
 local function reseat(s: NetServer, keep: { number })
 	local old = s.world
 	local options: SimWorld.Options = table.clone(s.options or {})
-	options.seats = {}
+	local seats = {}
 	for i, slot in s.slots do
-		options.seats[i] = slot.seat
+		seats[i] = slot.seat
 	end
+	options.seats = seats
 	local w = SimWorld.new(#s.slots, s.layout, options)
 	for i, from in keep do
 		if from > 0 then
