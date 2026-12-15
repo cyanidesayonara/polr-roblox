@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Sim = ReplicatedStorage:WaitForChild("Sim")
 local BotRoster = require(Sim:WaitForChild("bot_roster"))
@@ -22,6 +23,7 @@ local Net = ReplicatedStorage:WaitForChild("Net")
 local Inputs = Net:WaitForChild("Inputs") :: RemoteEvent
 local Snapshot = Net:WaitForChild("Snapshot") :: RemoteEvent
 local Round = Net:WaitForChild("Round") :: RemoteEvent
+local Device = Net:WaitForChild("Device") :: RemoteEvent
 
 local CameraRig = require("./camera_rig")
 local Coats = require("./coats")
@@ -250,3 +252,11 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	fresh_fetch = nil
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 end)
+
+-- What this player mainly plays with, for the server's analytics (BACKLOG
+-- item 27): Touch, KeyboardAndMouse or Gamepad, again when it changes.
+local function report_device()
+	Device:FireServer(UserInputService.PreferredInput.Name)
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(report_device)
+report_device()

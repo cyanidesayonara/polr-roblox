@@ -14,6 +14,8 @@ local BotBrain = require("./bot_brain")
 local BotWhirl = require("./bot_whirl")
 local BotRoster = require("./bot_roster")
 local FetchHost = require("./fetch_host")
+local FetchRound = require("./fetch_round")
+local Funnel = require("./funnel")
 local InputFrame = require("./input_frame")
 local Layout = require("./layout")
 local NetBServer = require("./net_b_server")
@@ -23,6 +25,7 @@ local SimClock = require("./sim_clock")
 local SimWorld = require("./sim_world")
 local TagHost = require("./tag_host")
 local TagRound = require("./tag_round")
+local TugSim = require("./tug_sim")
 local WhirlSim = require("./whirl_sim")
 local placa_doc = require("./layouts/grey_placa")
 
@@ -44,6 +47,7 @@ export type Scheme = {
 	fetch_where: (id: number) -> FetchHost.Where?, -- a player's pair, for Fetch
 	take_barks: () -> { number }, -- player ids who barked since the last tick
 	stop_human: (id: number, seconds: number) -> (),
+	tug: (id: number) -> number?, -- the pair's TugSim state, nil before it shows
 	-- An input the server makes for a pair it steps; nil when it steps none.
 	feed: ((id: number, f: InputFrame.InputFrame) -> ())?,
 	world: (() -> SimWorld.SimWorld)?, -- the world it steps, if it steps one
@@ -109,6 +113,10 @@ local function scheme_a(): Scheme
 		stop_human = function(id, seconds)
 			NetServer.stop_human(server, id, seconds)
 		end,
+		tug = function(id)
+			local i = index(id)
+			return if i == 0 then nil else server.world.tugs[i].state
+		end,
 		feed = function(id, f)
 			NetServer.feed(server, id, f)
 		end,
@@ -170,6 +178,10 @@ local function scheme_b(): Scheme
 			return NetBServer.take_barks(server)
 		end,
 		stop_human = function(_id, _seconds) end,
+		tug = function(id)
+			local pose = pose_of(id)
+			return if pose then pose.tug_state else nil
+		end,
 	}
 end
 
@@ -181,6 +193,22 @@ export type Options = {
 	-- Bots play with nobody on the server (the bots-only test round).
 	bots_alone: boolean?,
 }
+
+-- Values a server may change while it runs (Roblox Configs, BACKLOG item
+-- 27). They apply when the next round begins, never mid-round.
+export type Knobs = {
+	fetch_seconds: number?,
+	tag_seconds: number?,
+	scoreboard_seconds: number?,
+	bots: boolean?,
+}
+
+-- The range each knob is held to, so a typo in Configs cannot break a round.
+PartyHost.KNOB_RANGE = table.freeze({
+	fetch_seconds = { 30, 600 },
+	tag_seconds = { 30, 600 },
+	scoreboard_seconds = { 3, 30 },
+})
 
 export type PartyHost = {
 	scheme: Scheme,
@@ -197,6 +225,7 @@ export type PartyHost = {
 	poles: { BotWhirl.Pole },
 	seed: number,
 	ticks: number,
+	knobs: Knobs?, -- waiting for the next round
 }
 
 local function poles_of(scheme: Scheme): { BotWhirl.Pole }
@@ -273,6 +302,7 @@ function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): Part
 		poles = poles_of(s),
 		seed = seed,
 		ticks = 0,
+		knobs = nil,
 	}
 	fill(h)
 	return h
@@ -323,6 +353,68 @@ local function bot_inputs(h: PartyHost)
 	end
 end
 
+local function clamp(name: string, v: number?): number?
+	if typeof(v) ~= "number" or v ~= v then
+		return nil
+	end
+	local r = PartyHost.KNOB_RANGE[name]
+	return math.clamp(v, r[1], r[2])
+end
+
+-- Round lengths are the round modules' own constants: every round reads
+-- them, and a round that has begun is never changed (step applies knobs
+-- only as the next round begins).
+local function apply(h: PartyHost, k: Knobs)
+	FetchRound.LENGTH = clamp("fetch_seconds", k.fetch_seconds) or FetchRound.LENGTH
+	TagRound.LENGTH = clamp("tag_seconds", k.tag_seconds) or TagRound.LENGTH
+	local rest = clamp("scoreboard_seconds", k.scoreboard_seconds)
+	if rest then
+		FetchHost.REST = rest
+		TagHost.REST = rest
+	end
+	if typeof(k.bots) == "boolean" and k.bots ~= h.use_bots then
+		h.use_bots = k.bots
+		fill(h)
+	end
+end
+
+-- New values for the knobs. Before any round has run they apply at once,
+-- else when the next round begins. Fields left nil keep their value.
+function PartyHost.tune(h: PartyHost, k: Knobs)
+	if h.ticks == 0 then
+		apply(h, k)
+	else
+		local pending = h.knobs or {}
+		for name, v in k :: any do
+			(pending :: any)[name] = v
+		end
+		h.knobs = pending
+	end
+end
+
+-- What the funnel (src/sim/funnel.luau) sees of a seated player this tick;
+-- nil for anyone not seated.
+function PartyHost.look(h: PartyHost, id: number): Funnel.Look?
+	local tug = h.scheme.tug(id)
+	if tug == nil then
+		return nil
+	end
+	local host: any = if h.mode == "Tag" then h.tag else h.fetch
+	local i = table.find(host.ids, id)
+	local need = if h.mode == "Tag" then 2 else 1
+	local phase: "waiting" | "playing" | "scores" = if host.rest > 0
+		then "scores"
+		elseif #host.ids < need then "waiting"
+		else "playing"
+	return {
+		round = h.mode :: string,
+		key = `{h.mode}{host.seed}`,
+		phase = phase,
+		score = if i then host.round.scores[i] or 0 else 0,
+		tugging = tug ~= TugSim.Conv.CALM,
+	}
+end
+
 -- One tick at SimClock.HZ. Returns the world message and the round message
 -- when either is due (nil when not).
 function PartyHost.step(h: PartyHost): (string?, string?)
@@ -337,15 +429,24 @@ function PartyHost.step(h: PartyHost): (string?, string?)
 			FetchHost.bark(h.fetch, id, h.scheme.fetch_where)
 		end
 	end
+	local rotated = false
 	if h.mode == "Tag" then
-		if TagHost.step(h.tag, h.scheme.where, SimClock.DT) and h.locked ~= "Tag" then
-			h.mode = "Fetch"
-			FetchHost.reset(h.fetch)
+		if TagHost.step(h.tag, h.scheme.where, SimClock.DT) then
+			rotated = true
+			if h.locked ~= "Tag" then
+				h.mode = "Fetch"
+				FetchHost.reset(h.fetch)
+			end
 		end
 	elseif FetchHost.step(h.fetch, h.scheme.fetch_where, SimClock.DT) then
+		rotated = true
 		if h.locked ~= "Fetch" and #h.tag.ids >= 2 then
 			h.mode = "Tag"
 		end
+	end
+	if rotated and h.knobs then
+		apply(h, h.knobs)
+		h.knobs = nil
 	end
 	h.ticks += 1
 	local round: string? = nil

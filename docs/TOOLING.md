@@ -151,6 +151,14 @@ world white while the HUD renders; the simulator sizes the screen and
 turns on touch, but it is not a real phone, so feel and comfort stay on
 the feel card.
 
+### Analytics in Studio
+
+Studio drops every AnalyticsService call, so there the server prints each
+event it would log as `analytics: <funnel> <step> <name> <value> <fields>`
+(BACKLOG item 27): read them with `get_console_output` after a minute of
+Play. Configs cannot load in an unpublished place; the game then plays
+with its own values.
+
 ### The performance soak
 
 Every pull request that changes what the client draws gets a 15-minute

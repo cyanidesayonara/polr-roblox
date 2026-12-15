@@ -22,6 +22,9 @@
         },
         "Round": {
           "$className": "RemoteEvent"
+        },
+        "Device": {
+          "$className": "RemoteEvent"
         }
       }
     },
