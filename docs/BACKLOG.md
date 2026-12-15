@@ -302,7 +302,8 @@ goes to feel.
       it on.
     Not built: bots in scheme B, whose server steps no pair (it would need
     a server-side world for them; item 25 may settle the scheme first).
-    Studio check pending.
+    Studio check (2026-12-15, PR 37 comment): bots seat, score and are
+    named on desktop and the A06 phone simulator; layout clean on the phone.
 24. **Playing within 10 seconds.** First-play bounce under 60 s and at 61
     to 180 s counts against discovery (June 2026). Done when a joiner
     controls a dog on a leash within 10 s, never waits out a round (light
