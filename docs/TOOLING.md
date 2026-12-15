@@ -151,6 +151,39 @@ world white while the HUD renders; the simulator sizes the screen and
 turns on touch, but it is not a real phone, so feel and comfort stay on
 the feel card.
 
+### The performance soak
+
+Every pull request that changes what the client draws gets a 15-minute
+soak (BACKLOG item 26), run the same way:
+
+1. Build and open the place as above, start Play. Bots fill the round,
+   so four pairs run without anyone at the keys.
+2. Run `tools/studio/perf_soak.luau` through `execute_luau` (Client) with
+   `return Perf.start(15)` appended in place of its last line. It samples
+   every 5 s in the background: draw calls and triangles (scene, shadows
+   and UI), the slowest frame since the last sample, total memory and the
+   Lua heap, the parts, beams and particle emitters for each pair drawn,
+   and the map's other parts. In the background Studio draws almost
+   nothing, so the soak takes the highest draw calls and triangles of any
+   sample: keep Studio's game view in front for a minute or two of it.
+   Frame time is reported, not judged, as Studio held 15 frames a second
+   either way.
+3. After 15 minutes run it again with `return Perf.report()` appended,
+   and put the three summary lines and the verdict on the pull request.
+
+The budget is in `Perf.BUDGET`, its rules tested under Lune in
+`tests/tools/perf_soak_test.luau`: under 1,000 draw calls and 1,000,000
+triangles (Roblox's example budget for a baseline device), eight pairs
+at the cost per pair measured must stay under the draw calls too, memory
+may grow at most 50 MB from the first minute to the last, and per pair
+the parts, beams and emitters stay under their caps (20, 23 and 3 at
+first measure, capped at 30, 30 and 4).
+
+Studio is not the phone. Its memory holds client and server together, it
+does not throttle when hot, and its GPU is a laptop's; so the soak judges
+counts and growth, which carry over, and the baseline phone's 15 minutes
+(Santtu) stays the check for heat and real frame rate.
+
 ## The leash lab
 
 Every scripted leash scenario (`tests/lib/leash_scenario.luau`: heel,

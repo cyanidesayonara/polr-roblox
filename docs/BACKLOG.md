@@ -389,6 +389,23 @@ goes to feel.
     budgets are written down and checked by a tool, and an agent-run
     15-minute Studio soak (item 22) reports memory and frame time per
     pull request.
+    Baseline (Santtu, 2026-12-15): budgets are set for a 3 GB Android
+    phone, the Samsung Galaxy A06 class the layout check simulates, as
+    about 60% of Roblox's Android players have 2 to 4 GB. The real phone
+    is Santtu's OnePlus 7T Pro (HD1913, Snapdragon 855+, 8 GB): old
+    enough to show heat and frame rate over 15 minutes, though its memory
+    is twice the baseline's. Budgets in `tools/studio/perf_soak.luau`,
+    the soak's routine in `docs/TOOLING.md`.
+    Built 2026-12-15, the first soak (15 min, four bot pairs on the
+    plaza): each pair draws 20 parts, 23 leash beams and 3 particle
+    emitters, the rest of the map 122 parts; 110 to 139 draw calls and up
+    to 9,200 triangles, far under 1,000 and 1,000,000 (eight pairs, the
+    whole scene scaled, about 280). Memory 2,927 MB in the first minute,
+    2,953 MB in the last (+26 MB, the budget 50; Studio's client and
+    server together), the Lua heap flat at 940 MB. Studio held 15 frames
+    a second in front and in the background on this laptop, so frame
+    time is reported, not judged. Not done: the 15 minutes on the real
+    phone, which needs the game published (Santtu's yes, with item 29).
 27. **Funnels inside Roblox.** Done when `AnalyticsService` logs an
     onboarding funnel (join, first tug, first score, first round end), a
     per-round funnel by round and platform and a wait-time event, and
