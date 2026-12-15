@@ -238,6 +238,22 @@ what done looks like.
     (auto-hidden on touch devices, toggled with `H` on desktop) that
     updates per round, plus winner callouts and next-round countdowns on
     the scoreboard.
+20. **Embolic (Tangle), the sim side.** Started 2026-12-13 (unblocked by
+    6b, `docs/rounds/tangle.md`): `src/sim/tangle_round.luau` scores 1 pt/s
+    per other crossed leash (`RopeCross.crossed_with`), 10 pts for flinging
+    a human into the fountain splash zone, Bark to show your crossing count
+    and a round-end bonus for the biggest active knot. Covered by
+    `tests/scenario/tangle_test.luau`.
+21. **Dog coat picker and cosmetic pass hook.** Done (2026-12-13):
+    `src/client/coats.luau` lets players cycle five free Barcelona coats
+    (`C` key or top-right Coat button) with live recoloring via
+    `PairView.set_coat`, plus a kid-safe fixed-price cosmetic pass hook
+    (`PASS_ID = 0` until a Roblox Game Pass is created).
+32. **Camera zoom and dynamic framing.** Done (2026-12-13; numbered 32
+    when it merged after items 22 to 31 were written):
+    `src/client/camera_rig.luau` adds smooth scroll-wheel zoom (0.72x to
+    1.55x) and gentle automatic pullback when the pair stretches past 4.5 m
+    (e.g. during a fling), keeping up = north.
 
 ## Prototype (after the spike go)
 
