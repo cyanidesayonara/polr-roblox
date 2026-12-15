@@ -347,9 +347,8 @@ goes to feel.
     - Found while measuring: the leash-on-leash table went into every
       scheme A snapshot dense, 529 bytes for every two pairs (23 KB at 8
       pairs). Now sparse; test in `world_state_test.luau`.
-    - Proposed 14 in `docs/DECISIONS.md`: scheme A as the game's scheme,
-      not Roblox's Server Authority, with Studio numbers. Waiting for
-      Santtu's decision.
+    - Decision 14 (Santtu, 2026-12-15): scheme A is the game's scheme,
+      not Roblox's Server Authority. Done.
 26. **A low-end phone budget.** Crashes on cheap phones now cost ranking.
     Done when a baseline device is chosen (Santtu), part, Beam and draw
     budgets are written down and checked by a tool, and an agent-run

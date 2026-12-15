@@ -51,50 +51,45 @@ Each says who decided and when.
     portfolio, with a public `README.md` and starter website in `site/`.
     The repo still keeps its working name `polr-roblox` pending the
     trademark search for "Leash Party".
-
-## Proposed
-
-Not settled until Santtu says so. Each names what it would amend.
-
-- **Proposed 14. The server owns the physics: scheme A, our own code, not
-  Roblox's Server Authority.** Proposed 2026-12-15 for BACKLOG item 25.
-  It would settle the spike report's choice of scheme B, which was never
-  signed off, and the build already runs scheme A (`Scheme` on Net).
-  - *The fork.* Client-owned physics is how Roblox players fling each
-    other, and scheme B is client-owned: each client steps its own pair
-    and the server can only drop poses no pair could have. Scheme A is
-    already server authority: the server steps every body from inputs it
-    makes safe, and each client predicts and replays, which is what
-    Roblox's Server Authority does for engine physics.
-  - *Roblox's Server Authority* (guide checked 2026-12-15, updated
-    2026-12-14) runs custom gameplay through `RunService:BindToSimulation`
-    and rolls back only engine state and attributes: at most 64
-    replicated attributes an instance, strings of at most 50 characters.
-    Our sim keeps its state in Luau tables (24 leash points a pair, their
-    previous positions, tug, whirl, leash on leash), about 1 KB a pair, so
-    it would have to be copied into attributes every frame to roll back.
-    It also turns on streaming, the Input Action System, deferred signals
-    and fixed simulation for the whole place. It buys nothing scheme A
-    lacks, at the cost of a rewrite onto a moving platform.
-  - *What scheme B cannot do.* A cheater still picks any believable pose:
-    since item 25 the server drops a speed hack within 2 s, bodies in
-    solids or off the plaça and leashes that are no leash (honest soak
-    play is never dropped), but a client can still dodge or steer within
-    those limits, and can ignore a Tag bark, which in scheme B only the
-    stopped player's own client enforces. Leash on leash (`rope_cross`, PR 27)
-    needs both leashes in one world, and bot pairs (item 23) need a server
-    that steps pairs: both exist only in scheme A.
-  - *What scheme A costs*, measured in Studio's server 2026-12-15 (one
-    120 Hz tick of `PartyHost`): 0.30 ms at 2 pairs, 0.41 ms at 4, 0.95 ms
-    at 8 (1.9 ms a 60 Hz frame, 11%). Down per player at 20 snapshots a
-    second, after this PR's leash-on-leash fix: 40 KB/s at 2 pairs, 81 at
-    4, 164 at 8; scheme B sends 6.8 KB/s up and about 56 KB/s down at 8.
-    The spike's 50 KB/s budget is not a documented Roblox limit (no
-    figure found in the docs, 2026-12-15), but phones on poor networks
-    need A's snapshot made smaller: rope points as 16-bit offsets from
-    their dog, no internal state for pairs the client does not predict,
-    and fewer snapshots for far pairs. That would be its own backlog item.
-  - *If accepted:* scheme A is the game's scheme; scheme B stays in the
-    repo as long as its tests pass, with its pose checks, until a round
-    needs it or it is removed; the next networking item shrinks scheme
-    A's snapshot to 50 KB/s at 4 pairs.
+14. **The server owns the physics: scheme A, our own code, not
+    Roblox's Server Authority.** Santtu, 2026-12-15, for BACKLOG item 25.
+    It settles the spike report's choice of scheme B, which was never
+    signed off; the build already ran scheme A (`Scheme` on Net).
+    - *The fork.* Client-owned physics is how Roblox players fling each
+      other, and scheme B is client-owned: each client steps its own pair
+      and the server can only drop poses no pair could have. Scheme A is
+      already server authority: the server steps every body from inputs it
+      makes safe, and each client predicts and replays, which is what
+      Roblox's Server Authority does for engine physics.
+    - *Roblox's Server Authority* (guide checked 2026-12-15, updated
+      2026-12-14) runs custom gameplay through `RunService:BindToSimulation`
+      and rolls back only engine state and attributes: at most 64
+      replicated attributes an instance, strings of at most 50 characters.
+      Our sim keeps its state in Luau tables (24 leash points a pair, their
+      previous positions, tug, whirl, leash on leash), about 1 KB a pair, so
+      it would have to be copied into attributes every frame to roll back.
+      It also turns on streaming, the Input Action System, deferred signals
+      and fixed simulation for the whole place. It buys nothing scheme A
+      lacks, at the cost of a rewrite onto a moving platform.
+    - *What scheme B cannot do.* A cheater still picks any believable pose:
+      since item 25 the server drops a speed hack within 2 s, bodies in
+      solids or off the plaça and leashes that are no leash (honest soak
+      play is never dropped), but a client can still dodge or steer within
+      those limits, and can ignore a Tag bark, which in scheme B only the
+      stopped player's own client enforces. Leash on leash (`rope_cross`, PR 27)
+      needs both leashes in one world, and bot pairs (item 23) need a server
+      that steps pairs: both exist only in scheme A.
+    - *What scheme A costs*, measured in Studio's server 2026-12-15 (one
+      120 Hz tick of `PartyHost`): 0.30 ms at 2 pairs, 0.41 ms at 4, 0.95 ms
+      at 8 (1.9 ms a 60 Hz frame, 11%). Down per player at 20 snapshots a
+      second, after this PR's leash-on-leash fix: 40 KB/s at 2 pairs, 81 at
+      4, 164 at 8; scheme B sends 6.8 KB/s up and about 56 KB/s down at 8.
+      The spike's 50 KB/s budget is not a documented Roblox limit (no
+      figure found in the docs, 2026-12-15), but phones on poor networks
+      need A's snapshot made smaller: rope points as 16-bit offsets from
+      their dog, no internal state for pairs the client does not predict,
+      and fewer snapshots for far pairs. That would be its own backlog item.
+    - *So:* scheme A is the game's scheme; scheme B stays in the
+      repo as long as its tests pass, with its pose checks, until a round
+      needs it or it is removed; the next networking item shrinks scheme
+      A's snapshot to 50 KB/s at 4 pairs.
