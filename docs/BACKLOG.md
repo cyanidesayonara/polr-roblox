@@ -423,3 +423,11 @@ goes to feel.
     Done when a bot sometimes whirls round a pole on its way to a far
     treasure or away from whoever is it, and a scenario shows bots
     whirling and flinging in a round without breaking the sim's promises.
+    Whirling will make bots quicker, so the Fetch tuning of item 23 (a
+    close race Santtu came second in on PR 41, "good and fair") must be
+    redone with it: `bots_test.luau`'s close-race test will show which way.
+34. **Bot difficulty levels.** Santtu, PR 41: "there could be different
+    levels of difficulty". Item 23's tuning is the middle level. Done when
+    a server can run easier and harder bots (the handicaps of item 23 as
+    the knob), each level is measured against the sharp player the way
+    item 23 was, and how a level is chosen is decided with Santtu.
