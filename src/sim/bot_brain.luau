@@ -55,6 +55,18 @@ local BotBrain = {
 	SHUN_TIME = 5.0, -- s
 }
 
+-- How hard a bot plays (BACKLOG item 34): its handicaps. "normal" is the
+-- module's own values above, as Santtu approved them on PR 41.
+export type Level = {
+	think_min: number, -- s between decisions
+	think_max: number,
+	aim_error: number, -- rad
+	chase_aim: number, -- share of aim_error left when chasing
+	pause_min: number, -- s at heel after scoring in Fetch frenzy
+	pause_max: number,
+	choices: number, -- of the best treasures, the one it takes
+}
+
 export type Brain = {
 	rng: number,
 	left: number, -- s until the next decision
@@ -68,6 +80,7 @@ export type Brain = {
 	clock: number, -- s this brain has run
 	-- No Fetch handicaps: the tests' stand-in for a person who hurries.
 	sharp: boolean,
+	level: Level?, -- nil plays at the module's own values, "normal"
 	carried: boolean, -- carrying a treasure at the last Fetch decision
 	idle_until: number, -- clock at which a pause after scoring ends
 	-- The target's distance and the clock at the last real progress.
@@ -94,6 +107,7 @@ function BotBrain.new(seed: number, sharp: boolean?): Brain
 		seen_at = 0,
 		clock = 0,
 		sharp = sharp == true,
+		level = nil,
 		carried = false,
 		idle_until = 0,
 		best_d = math.huge,
@@ -129,6 +143,51 @@ local function heel(b: Brain, me: At): InputFrame.InputFrame
 	return toward(b, me.dog, me.human + BotBrain.HEEL)
 end
 
+-- The levels a server steps its bots through, easiest first.
+BotBrain.LEVEL_NAMES = { "easy", "normal", "hard" }
+BotBrain.LEVELS = {
+	-- PR 41's first tuning, which Santtu found too easy, and slower and
+	-- wider of the mark.
+	easy = {
+		think_min = 0.3,
+		think_max = 0.6,
+		aim_error = 0.5,
+		chase_aim = 0.6,
+		pause_min = 1.5,
+		pause_max = 3.5,
+		choices = 3,
+	} :: Level,
+	hard = {
+		think_min = 0.15,
+		think_max = 0.3,
+		aim_error = 0.25,
+		chase_aim = 0.3,
+		pause_min = 0.2,
+		pause_max = 0.8,
+		choices = 1,
+	} :: Level,
+}
+
+-- The handicaps brain b plays with now.
+function BotBrain.level_of(b: Brain): Level
+	return b.level
+		or {
+			think_min = BotBrain.THINK_MIN,
+			think_max = BotBrain.THINK_MAX,
+			aim_error = BotBrain.AIM_ERROR,
+			chase_aim = BotBrain.CHASE_AIM,
+			pause_min = BotBrain.FETCH_PAUSE_MIN,
+			pause_max = BotBrain.FETCH_PAUSE_MAX,
+			choices = BotBrain.FETCH_CHOICES,
+		}
+end
+
+-- Sets brain b's level by name; "normal" or an unknown name plays at the
+-- module's own values.
+function BotBrain.set_level(b: Brain, name: string)
+	b.level = BotBrain.LEVELS[name]
+end
+
 -- Whether a new decision is due this tick; counts the clock down.
 local function due(b: Brain, dt: number): boolean
 	b.clock += dt
@@ -136,8 +195,9 @@ local function due(b: Brain, dt: number): boolean
 	if b.left > 0 then
 		return false
 	end
-	b.left = BotBrain.THINK_MIN + (BotBrain.THINK_MAX - BotBrain.THINK_MIN) * next_u(b)
-	b.aim = (next_u(b) * 2 - 1) * BotBrain.AIM_ERROR
+	local l = BotBrain.level_of(b)
+	b.left = l.think_min + (l.think_max - l.think_min) * next_u(b)
+	b.aim = (next_u(b) * 2 - 1) * l.aim_error
 	return true
 end
 
@@ -197,7 +257,7 @@ local function tag_think(b: Brain, h: TagHost.TagHost, i: number, at: { At }): I
 				end
 			end
 		end
-		b.aim *= BotBrain.CHASE_AIM
+		b.aim *= BotBrain.level_of(b).chase_aim
 		return toward(b, me.dog, lead(b, h.ids[best], at[best].dog, best_d), bark)
 	end
 	local it = at[r.it]
@@ -270,8 +330,8 @@ local function fetch_think(
 		return toward(b, me.dog, me.human)
 	end
 	if b.carried and not b.sharp then
-		local pause = BotBrain.FETCH_PAUSE_MAX - BotBrain.FETCH_PAUSE_MIN
-		b.idle_until = b.clock + BotBrain.FETCH_PAUSE_MIN + pause * next_u(b)
+		local l = BotBrain.level_of(b)
+		b.idle_until = b.clock + l.pause_min + (l.pause_max - l.pause_min) * next_u(b)
 	end
 	b.carried = false
 	if b.clock < b.idle_until then
@@ -288,7 +348,7 @@ local function fetch_think(
 		end
 	end
 	if target == nil or target.carrier ~= 0 then
-		b.target = pick(b, r, me, if b.sharp then 1 else BotBrain.FETCH_CHOICES)
+		b.target = pick(b, r, me, if b.sharp then 1 else BotBrain.level_of(b).choices)
 		target = find_item(r, b.target)
 		b.best_d, b.best_at = math.huge, b.clock
 	end

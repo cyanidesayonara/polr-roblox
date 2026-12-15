@@ -511,3 +511,18 @@ goes to feel.
     a server can run easier and harder bots (the handicaps of item 23 as
     the knob), each level is measured against the sharp player the way
     item 23 was, and how a level is chosen is decided with Santtu.
+    Built 2026-12-15. `BotBrain.LEVELS`: Easy (PR 41's too-easy Fetch
+    tuning, 1.5 to 3.5 s at heel and the best of 3 treasures, and slower
+    and wider of the mark: decisions every 0.3 to 0.6 s, aim off up to
+    0.5 rad), Normal (the module's own values, as approved on PR 41) and
+    Hard (0.2 to 0.8 s at heel, always the best treasure, decisions every
+    0.15 to 0.3 s, aim off up to 0.25 rad). Against the sharp player over
+    8 Fetch rounds: Easy, she wins 7 and the best bots reach 67% of her
+    points; Normal 6 and 84%; Hard 4 and 109%. Chosen (Santtu,
+    2026-12-15): the level adapts. After each round people and bots
+    played, the bots step up a level if a person scored most, down if a
+    bot did, and stay on a tie; a server starts at Normal. Configs'
+    `BotLevel` ("easy", "normal", "hard") pins it, "auto" frees it. The
+    server prints "bots: <level> from the next round" on each change.
+    Tag is not measured per level: the levels change its bots' thinking
+    and aim only.

@@ -201,6 +201,9 @@ export type Knobs = {
 	tag_seconds: number?,
 	scoreboard_seconds: number?,
 	bots: boolean?,
+	-- "easy", "normal" or "hard" pins the bots' level; "auto" lets it
+	-- adapt after each round (BACKLOG item 34).
+	bot_level: string?,
 }
 
 -- The range each knob is held to, so a typo in Configs cannot break a round.
@@ -226,6 +229,10 @@ export type PartyHost = {
 	seed: number,
 	ticks: number,
 	knobs: Knobs?, -- waiting for the next round
+	-- The bots' level, an index into BotBrain.LEVEL_NAMES, and whether it
+	-- is pinned or adapts after each round.
+	level: number,
+	level_pinned: boolean,
 }
 
 local function poles_of(scheme: Scheme): { BotWhirl.Pole }
@@ -281,6 +288,7 @@ local function fill(h: PartyHost)
 		if seat(h, id) then
 			table.insert(h.bots, id)
 			h.brains[id] = BotBrain.new(h.seed * 31 - id * 7919)
+			BotBrain.set_level(h.brains[id], BotBrain.LEVEL_NAMES[h.level])
 		end
 	end
 end
@@ -303,6 +311,8 @@ function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): Part
 		seed = seed,
 		ticks = 0,
 		knobs = nil,
+		level = 2,
+		level_pinned = false,
 	}
 	fill(h)
 	return h
@@ -353,6 +363,35 @@ local function bot_inputs(h: PartyHost)
 	end
 end
 
+local function set_level(h: PartyHost, level: number)
+	h.level = math.clamp(level, 1, #BotBrain.LEVEL_NAMES)
+	for _, b in h.brains do
+		BotBrain.set_level(b, BotBrain.LEVEL_NAMES[h.level])
+	end
+end
+
+-- A round just ended: when people and bots played it, the bots step up a
+-- level if a person scored most, down if a bot did, and stay on a tie, so
+-- a server drifts to a close race for whoever plays (BACKLOG item 34).
+local function adapt(h: PartyHost, ids: { number }, scores: { number })
+	if h.level_pinned then
+		return
+	end
+	local person, bot = -1, -1
+	for i, id in ids do
+		local s = scores[i] or 0
+		if h.brains[id] then
+			bot = math.max(bot, s)
+		elseif table.find(h.people, id) then
+			person = math.max(person, s)
+		end
+	end
+	if person < 0 or bot < 0 or person == bot then
+		return
+	end
+	set_level(h, h.level + if person > bot then 1 else -1)
+end
+
 local function clamp(name: string, v: number?): number?
 	if typeof(v) ~= "number" or v ~= v then
 		return nil
@@ -371,6 +410,15 @@ local function apply(h: PartyHost, k: Knobs)
 	if rest then
 		FetchHost.REST = rest
 		TagHost.REST = rest
+	end
+	local named = if typeof(k.bot_level) == "string"
+		then table.find(BotBrain.LEVEL_NAMES, k.bot_level :: string)
+		else nil
+	if named then
+		h.level_pinned = true
+		set_level(h, named)
+	elseif k.bot_level == "auto" then
+		h.level_pinned = false
 	end
 	if typeof(k.bots) == "boolean" and k.bots ~= h.use_bots then
 		h.use_bots = k.bots
@@ -429,6 +477,8 @@ function PartyHost.step(h: PartyHost): (string?, string?)
 			FetchHost.bark(h.fetch, id, h.scheme.fetch_where)
 		end
 	end
+	local playing: any = if h.mode == "Tag" then h.tag else h.fetch
+	local was_resting = playing.rest > 0
 	local rotated = false
 	if h.mode == "Tag" then
 		if TagHost.step(h.tag, h.scheme.where, SimClock.DT) then
@@ -443,6 +493,9 @@ function PartyHost.step(h: PartyHost): (string?, string?)
 		if h.locked ~= "Fetch" and #h.tag.ids >= 2 then
 			h.mode = "Tag"
 		end
+	end
+	if not was_resting and playing.rest > 0 then
+		adapt(h, playing.ids, playing.round.scores)
 	end
 	if rotated and h.knobs then
 		apply(h, h.knobs)

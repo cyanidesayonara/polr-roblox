@@ -20,6 +20,7 @@ local Device = Net:WaitForChild("Device") :: RemoteEvent
 
 local Analytics = require(script.Parent:WaitForChild("analytics"))
 local Funnel = require(Sim:WaitForChild("funnel"))
+local BotLevels = require(Sim:WaitForChild("bot_brain")).LEVEL_NAMES
 
 local MAX_MESSAGE = 1024 -- bytes; a frame's inputs are a few dozen, a pose 347
 
@@ -32,6 +33,7 @@ local host = PartyHost.new(scheme, os.time(), {
 })
 local clock = SimClock.new()
 local funnel = Funnel.new()
+local level = host.level
 -- Configs wait on Roblox (and longer where there are none): never hold
 -- the game up for them.
 task.spawn(Analytics.watch_configs, host)
@@ -79,6 +81,10 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 			end
 			Analytics.flush(funnel)
+			if host.level ~= level then
+				level = host.level
+				print(`bots: {BotLevels[level]} from the next round`)
+			end
 		end
 	end
 end)
