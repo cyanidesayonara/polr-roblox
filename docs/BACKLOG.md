@@ -249,7 +249,8 @@ what done looks like.
     (`C` key or top-right Coat button) with live recoloring via
     `PairView.set_coat`, plus a kid-safe fixed-price cosmetic pass hook
     (`PASS_ID = 0` until a Roblox Game Pass is created).
-22. **Camera zoom and dynamic framing.** Done (2026-12-13):
+32. **Camera zoom and dynamic framing.** Done (2026-12-13; numbered 32
+    when it merged after items 22 to 31 were written):
     `src/client/camera_rig.luau` adds smooth scroll-wheel zoom (0.72x to
     1.55x) and gentle automatic pullback when the pair stretches past 4.5 m
     (e.g. during a fling), keeping up = north.
