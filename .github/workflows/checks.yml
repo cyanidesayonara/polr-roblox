@@ -20,10 +20,21 @@ jobs:
           /tmp/rokit/rokit self-install
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
 
+      # Unauthenticated release downloads get 403s from GitHub's rate limit,
+      # and rokit reads its token from `rokit authenticate`, not the
+      # environment. The cache skips the downloads while rokit.toml stands.
+      - name: Cache tools
+        uses: actions/cache@v4
+        with:
+          path: ~/.rokit/tool-storage
+          key: rokit-${{ runner.os }}-${{ hashFiles('rokit.toml') }}
+
       - name: Install tools
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: rokit install --no-trust-check
+        run: |
+          rokit authenticate github --token "$GITHUB_TOKEN" --skip-verify
+          rokit install --no-trust-check
 
       - name: Format
         run: stylua --check src tests tools
