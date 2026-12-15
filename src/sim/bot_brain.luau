@@ -103,7 +103,7 @@ end
 -- Where pair j's dog is headed LEAD seconds on, from how she moved since
 -- the last decision.
 local function lead(b: Brain, id: number, now: vector, d: number): vector
-	local was = b.seen[id]
+	local was: vector? = b.seen[id]
 	local span = b.clock - b.seen_at
 	if was == nil or span <= 0 then
 		return now
