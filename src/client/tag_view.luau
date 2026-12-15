@@ -33,7 +33,19 @@ local function label(parent: Instance, size: UDim2, pos: UDim2, text_size: numbe
 	l.BackgroundTransparency = 0.15
 	l.TextColor3 = INK
 	l.Font = Enum.Font.GothamBold
-	l.TextSize = text_size
+	-- Round names differ in length: shrink to fit, never clip
+	-- ("Fetch frenzy: dig and bring!" clipped at a fixed 28).
+	l.TextScaled = true
+	local fit = Instance.new("UITextSizeConstraint")
+	fit.MaxTextSize = text_size
+	fit.MinTextSize = 12
+	fit.Parent = l
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.PaddingTop = UDim.new(0, 4)
+	pad.PaddingBottom = UDim.new(0, 4)
+	pad.Parent = l
 	l.Text = ""
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 12)
