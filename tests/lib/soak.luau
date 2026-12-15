@@ -32,6 +32,17 @@ local Soak = {
 	STRETCH_TOL = 0.05, -- share of the reel past STRETCH_CAP
 	-- Ticks in a row over it: the cap runs after stretch is measured.
 	OVERSTRETCH_TICKS = 12,
+	-- m a body may move on the ground in one tick (30 m/s): a fling
+	-- reaches 0.06, and on a leash on a solid the stretch cap adds at most
+	-- SimWorld.CAP_STEP. Past it a body pops (BACKLOG item 30); measured up
+	-- to 0.23 over 40 soak runs, 0.81 before the cap's step limit.
+	TICK_MOVE = 0.25,
+	-- m a whirling or flung human may: the orbit or the fling carries her
+	-- while the cap pulls her toward the dog, and limiting the cap there
+	-- leaves the dog pulled back past the leash (the leash matrix).
+	-- Measured up to 0.51 whirling and 0.35 flung, while she spins at 12
+	-- rad/s or flies.
+	WHIRL_TICK_MOVE = 0.55,
 	SWITCH_MIN = 0.3, -- s the monkey keeps one behavior
 	SWITCH_MAX = 3.0,
 	POLE_SEEK = 8.0, -- m: circle only a pole this near
@@ -59,6 +70,8 @@ export type Run = {
 	under: { number },
 	over: { number },
 	whirling: { number },
+	-- Each body's place at the last check: dogs, then humans.
+	was: { vector },
 	monkeys: { Monkey },
 	slabs: { number },
 	determinism: number, -- first differing tick when replayed, or -1
@@ -182,6 +195,7 @@ function Soak.watch(w: SimWorld.SimWorld, layout: string, seed: number): Run
 		under = {},
 		over = {},
 		whirling = {},
+		was = {},
 		monkeys = {},
 		slabs = {},
 		determinism = -1,
@@ -367,6 +381,19 @@ function Soak.check(r: Run)
 		end
 		if not finite(w.tugs[i].tension) then
 			breach(r, "finite", `pair {i} tension {w.tugs[i].tension}`)
+		end
+		for k, body in { dog.position, human.position } do
+			local j = if k == 1 then i else r.players + i
+			local q = r.was[j]
+			if q ~= nil then
+				local d = vector.magnitude(vector.create(body.x - q.x, 0, body.z - q.z))
+				local spun = k == 2 and WhirlSim.is_active(w.whirls[i])
+				if d > (if spun then Soak.WHIRL_TICK_MOVE else Soak.TICK_MOVE) then
+					local what = if k == 1 then "dog" else "human"
+					breach(r, "no pops", string.format("%s %d moved %.3f m in a tick", what, i, d))
+				end
+			end
+			r.was[j] = body
 		end
 		check_body(r, `dog {i}`, dog.position, DogSim.RADIUS, DogSim.HEIGHT)
 		check_body(r, `human {i}`, human.position, HumanSim.RADIUS, HumanSim.HEIGHT)

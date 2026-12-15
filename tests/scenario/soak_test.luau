@@ -84,7 +84,7 @@ T.test("the checks catch what they look for", function()
 	w.ropes[1].points[5] = vector.create(o.center[pole].x, 0.5, o.center[pole].y)
 	-- A rope point a meter under the pavement, for two ticks.
 	w.ropes[1].points[8] = vector.create(w.dogs[1].position.x, -1, w.dogs[1].position.z)
-	-- The dog inside the same pole.
+	-- The dog inside the same pole, a teleport: a pop.
 	w.dogs[1].position = vector.create(o.center[pole].x, 0, o.center[pole].y)
 	-- The leash at twice its reel, past the ticks it may spend over.
 	w.ropes[1].length = w.ropes[1].rest * 2
@@ -93,10 +93,10 @@ T.test("the checks catch what they look for", function()
 	end
 	T.eq(
 		invariants(r),
-		"bodies outside solids, rope above its floor, rope outside solids, the leash holds",
+		"bodies outside solids, no pops, rope above its floor, rope outside solids, the leash holds",
 		"each caught"
 	)
-	T.eq(#Soak.describe(r), 4, "once each, however many ticks")
+	T.eq(#Soak.describe(r), 5, "once each, however many ticks")
 
 	w.humans[1].position = vector.create(0 / 0, 0, 0)
 	Soak.check(r)

@@ -405,6 +405,30 @@ goes to feel.
     0.43 m in one tick (50 m/s) when it is pushed out, a visible pop. Done
     when the soak checks a per-tick flat speed limit and the jumps are
     eased or explained. Over 50 ms they stay under scheme B's checks.
+    Built 2026-12-15. Over 40 soak runs (36 of 30 s on the 3 layouts,
+    and the 4 long ones of `soak_test.luau`) bodies moved more than
+    0.25 m in a tick 61 times, up to 0.81 m, and not only in whirls: on a
+    leash wound on a solid the stretch cap asked for up to 0.8 m a tick,
+    the solid pushed the body back, and it shook (a dog 0.4 to 0.5 m a
+    tick for 7 ticks in a yank, 0.58 m while her human waited). The cap
+    now moves a body at most `SimWorld.CAP_STEP` (0.2 m) a tick while
+    the leash touches a solid, and a whirling dog the same, one budget
+    for both of the dog's moves; the rest waits for the next tick. At
+    0.12 m, or limited everywhere, the leash ran past its cap longer than
+    the soak allows and dogs were pulled back after whirls (the leash
+    matrix). Now no body moves past 0.23 m a tick outside a whirl or a
+    fling. A whirling human still reaches 0.51 m and a flung one 0.35 m:
+    the orbit or the fling carries her while the cap pulls her toward
+    the dog, and limiting her breaks the leash's promises. The soak
+    promises "no pops": `Soak.TICK_MOVE` (0.25 m) for every body, and
+    `Soak.WHIRL_TICK_MOVE` (0.55 m) for a whirling or flung human. The
+    terrace_snag golden moved (its dog yanked 1.501 m, now 1.499 m) and is
+    blessed.
+    The Fetch race stays as Santtu approved it (8 seeds: the player wins
+    6, the bots at 84% of her points); the race test now sums six seeds
+    (at least 4 wins, the best bots at 76% of her points: 80% now, 67% at
+    PR 41's too-easy tuning), as one round goes either way when the
+    physics changes.
 31. **Scheme A's snapshot within 50 KB/s at four pairs.** From decision 14.
     Built 2026-12-15: snapshots send the world in a network form
     (`SimWorld.state(w, true)`, `src/sim/rope_wire.luau`): each leash
