@@ -135,4 +135,39 @@ T.test("pairs join and leave cleanly, and the round ends at LENGTH", function()
 	T.ok(r.over, "round ends at 3 minutes")
 end)
 
+T.test("a late joiner is shown the nearest treasure at once, free of the sniff cooldown", function()
+	local r = FetchRound.new(1, 7)
+	local v = empty_view(1)
+	FetchRound.step(r, v, 1)
+	FetchRound.join(r)
+	T.eq(r.welcome[2], true, "joined late")
+	-- Before her pair shows it stands nowhere: no glint yet.
+	v.dogs[2] = vector.create(1e6, 0, 1e6)
+	v.humans[2] = vector.create(1e6, 0, 1e6)
+	v.planted[2] = false
+	v.flung[2] = false
+	FetchRound.step(r, v, SimClock.DT)
+	T.eq(r.sniff_target[2], 0, "no glint for a pair nowhere")
+	v.dogs[2] = vector.create(20, 0, 30)
+	v.humans[2] = vector.create(21, 0, 31)
+	FetchRound.step(r, v, SimClock.DT)
+	local best, best_d = 0, math.huge
+	for _, it in r.items do
+		local d = math.sqrt((it.position.x - 20) ^ 2 + (it.position.z - 30) ^ 2)
+		if it.buried and d < best_d then
+			best, best_d = it.id, d
+		end
+	end
+	T.eq(r.sniff_target[2], best, "the nearest buried treasure glints")
+	T.near(
+		r.sniff_timer[2],
+		FetchRound.WELCOME_GLINT - SimClock.DT,
+		1e-6,
+		"for the welcome's length"
+	)
+	T.eq(r.sniff_cooldown[2], 0, "and she can still sniff")
+	T.eq(r.welcome[2], false, "once")
+	T.eq(r.welcome[1], false, "a pair there from the start gets no welcome")
+end)
+
 return T

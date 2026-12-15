@@ -309,6 +309,22 @@ goes to feel.
     controls a dog on a leash within 10 s, never waits out a round (light
     plaça goals until the next one), and a host test measures join to
     control.
+    Built 2026-12-15 (stacked on item 23):
+    - `tests/scenario/joining_test.luau` joins people through the
+      server's own loop at seven moments (early, mid and in the last
+      second of Fetch frenzy and of Tag, and during each scoreboard). Each
+      has a dog on a leash at the next snapshot (0.05 s), is in a running
+      round within 6 s (only a scoreboard waits) and scores within 10 s.
+      Bounds: 10 s to a running round, 60 s to a first point.
+    - A late joiner in Fetch frenzy sees the nearest buried treasure
+      glint for 6 s, free of the sniff cooldown
+      (`FetchRound.WELCOME_GLINT`), as `docs/rounds/fetch-frenzy.md` asks.
+    - The client sets the player's `JoinToControl` attribute (seconds from
+      the client starting to its own pair on screen). Studio, 2026-12-15:
+      0.4 s. Not measured on a real phone.
+    - No light plaça goals: joiners drop straight into the running round,
+      and the longest wait is the 8 s scoreboard, where the dog already
+      roams on her leash.
 25. **Who owns the physics.** Client-owned physics is Roblox's named fling
     exploit, and scheme B is client-owned. Done when the server clamps
     fling and body speeds and rejects impossible positions (tests in

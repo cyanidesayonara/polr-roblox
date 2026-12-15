@@ -22,6 +22,9 @@ local FetchRound = {
 	STEAL_REACH = 1.2, -- m from a flung human to knock an item loose
 	SNIFF_TIME = 2.0, -- s the nearest hidden treasure glints after Bark
 	SNIFF_COOLDOWN = 6.0, -- s between sniffs per dog
+	-- A late joiner's first moment (docs/rounds/fetch-frenzy.md): the
+	-- nearest buried treasure glints this long, free of the sniff cooldown.
+	WELCOME_GLINT = 6.0, -- s
 	-- Plaça paving bounds for scattering spots (clear of the perimeter wall
 	-- and the central fountain).
 	SQUARE_MIN = 4.5, -- m
@@ -67,6 +70,7 @@ export type FetchRound = {
 	sniff_target: { number }, -- item id glinting for pair i, or 0
 	sniff_timer: { number }, -- seconds of glint left
 	sniff_cooldown: { number }, -- seconds until pair i can sniff again
+	welcome: { boolean }, -- pair i joined late and has not been shown a treasure yet
 	events: { ScoreEvent },
 }
 
@@ -140,6 +144,7 @@ function FetchRound.new(pairs: number, seed: number): FetchRound
 		sniff_target = table.create(pairs, 0),
 		sniff_timer = table.create(pairs, 0),
 		sniff_cooldown = table.create(pairs, 0),
+		welcome = table.create(pairs, false),
 		events = {},
 	}
 	for k = 1, FetchRound.DIG_SPOTS do
@@ -159,6 +164,7 @@ function FetchRound.join(r: FetchRound)
 	table.insert(r.sniff_target, 0)
 	table.insert(r.sniff_timer, 0)
 	table.insert(r.sniff_cooldown, 0)
+	table.insert(r.welcome, r.elapsed > 0)
 end
 
 function FetchRound.leave(r: FetchRound, i: number)
@@ -179,6 +185,7 @@ function FetchRound.leave(r: FetchRound, i: number)
 	table.remove(r.sniff_target, i)
 	table.remove(r.sniff_timer, i)
 	table.remove(r.sniff_cooldown, i)
+	table.remove(r.welcome, i)
 end
 
 local function deliver(r: FetchRound, i: number, item: Item, idx: number)
@@ -189,6 +196,21 @@ local function deliver(r: FetchRound, i: number, item: Item, idx: number)
 	local kind: ItemKind = item.kind
 	table.remove(r.items, idx)
 	spawn_item(r, kind)
+end
+
+-- The buried treasure nearest p, by id; 0 when none is left.
+local function nearest_buried(r: FetchRound, p: vector): number
+	local best_id, best_d = 0, math.huge
+	for _, it in r.items do
+		if it.buried and it.carrier == 0 then
+			local d = Vec.flat_distance(p, it.position)
+			if d < best_d then
+				best_d = d
+				best_id = it.id
+			end
+		end
+	end
+	return best_id
 end
 
 -- Pair i barks: if carrying an item at her human's feet, drops and scores it;
@@ -206,18 +228,7 @@ function FetchRound.bark(r: FetchRound, view: View, i: number): number
 	if r.sniff_cooldown[i] > 0 then
 		return 0
 	end
-	local best_id = 0
-	local best_d = math.huge
-	local dog = view.dogs[i]
-	for _, it in r.items do
-		if it.buried and it.carrier == 0 then
-			local d = Vec.flat_distance(dog, it.position)
-			if d < best_d then
-				best_d = d
-				best_id = it.id
-			end
-		end
-	end
+	local best_id = nearest_buried(r, view.dogs[i])
 	if best_id > 0 then
 		r.sniff_target[i] = best_id
 		r.sniff_timer[i] = FetchRound.SNIFF_TIME
@@ -233,6 +244,15 @@ function FetchRound.step(r: FetchRound, view: View, dt: number)
 	r.elapsed += dt
 
 	for i in r.scores do
+		-- A pair shows where it stands a tick or more after it joins.
+		if r.welcome[i] and vector.magnitude(view.dogs[i]) < 1e5 then
+			r.welcome[i] = false
+			local best = nearest_buried(r, view.dogs[i])
+			if best > 0 then
+				r.sniff_target[i] = best
+				r.sniff_timer[i] = FetchRound.WELCOME_GLINT
+			end
+		end
 		r.sniff_cooldown[i] = math.max(0, r.sniff_cooldown[i] - dt)
 		if r.sniff_timer[i] > 0 then
 			r.sniff_timer[i] = math.max(0, r.sniff_timer[i] - dt)

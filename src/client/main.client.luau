@@ -225,6 +225,11 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		LeashView.update(v.leash, d.rope)
 		if d.own then
 			focus_dog, focus_human = d.pose.dog_at, d.pose.human_at
+			-- Seconds from this client starting to its own pair on screen
+			-- (BACKLOG item 24: under 10). Read by the agent-run Studio check.
+			if player:GetAttribute("JoinToControl") == nil then
+				player:SetAttribute("JoinToControl", time())
+			end
 		end
 	end
 	for pid, v in views do
