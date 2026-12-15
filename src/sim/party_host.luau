@@ -11,12 +11,14 @@
 --     poses it is sent and passes them to everyone 20 times a second. No
 --     bots yet: a bot pair would need the server to step it.
 local BotBrain = require("./bot_brain")
+local BotWhirl = require("./bot_whirl")
 local BotRoster = require("./bot_roster")
 local FetchHost = require("./fetch_host")
 local InputFrame = require("./input_frame")
 local Layout = require("./layout")
 local NetBServer = require("./net_b_server")
 local NetServer = require("./net_server")
+local RopeObstacles = require("./rope_obstacles")
 local SimClock = require("./sim_clock")
 local SimWorld = require("./sim_world")
 local TagHost = require("./tag_host")
@@ -97,6 +99,7 @@ local function scheme_a(): Scheme
 				dog = w.dogs[i].position,
 				human = w.humans[i].position,
 				planted = w.dogs[i].planted,
+				whirling = w.whirls[i].state == WhirlSim.State.WHIRLING,
 				flung = w.whirls[i].state == WhirlSim.State.FLUNG,
 			}
 		end,
@@ -159,6 +162,7 @@ local function scheme_b(): Scheme
 				dog = pose.dog,
 				human = pose.human,
 				planted = pose.planted,
+				whirling = pose.whirl_state == WhirlSim.State.WHIRLING,
 				flung = pose.whirl_state == WhirlSim.State.FLUNG,
 			}
 		end,
@@ -189,9 +193,27 @@ export type PartyHost = {
 	people: { number }, -- ids of seated persons
 	bots: { number }, -- ids of seated bots
 	brains: { [number]: BotBrain.Brain },
+	-- The lampposts a bot can whirl round, from the world it steps.
+	poles: { BotWhirl.Pole },
 	seed: number,
 	ticks: number,
 }
+
+local function poles_of(scheme: Scheme): { BotWhirl.Pole }
+	local poles = {}
+	local world = scheme.world
+	if world == nil then
+		return poles
+	end
+	local o = world().rope_obstacles
+	for k = 1, RopeObstacles.size(o) do
+		if RopeObstacles.is_pole(o, k) then
+			local c = o.center[k]
+			table.insert(poles, { center = vector.create(c.x, 0, c.y), radius = o.radius[k] })
+		end
+	end
+	return poles
+end
 
 local function seat(h: PartyHost, id: number): boolean
 	if not h.scheme.join(id) then
@@ -236,8 +258,9 @@ end
 
 function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): PartyHost
 	local o: Options = options or {}
+	local s = if scheme == "B" then scheme_b() else scheme_a()
 	local h: PartyHost = {
-		scheme = if scheme == "B" then scheme_b() else scheme_a(),
+		scheme = s,
 		tag = TagHost.new(seed),
 		fetch = FetchHost.new(seed + 17),
 		mode = if o.locked == "Tag" then "Tag" else "Fetch",
@@ -247,6 +270,7 @@ function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): Part
 		people = {},
 		bots = {},
 		brains = {},
+		poles = poles_of(s),
 		seed = seed,
 		ticks = 0,
 	}
@@ -294,7 +318,7 @@ local function bot_inputs(h: PartyHost)
 		local b = h.brains[id]
 		local f = if h.mode == "Tag"
 			then BotBrain.tag(b, h.tag, id, h.scheme.where, SimClock.DT)
-			else BotBrain.fetch(b, h.fetch, id, h.scheme.fetch_where, SimClock.DT)
+			else BotBrain.fetch(b, h.fetch, id, h.scheme.fetch_where, SimClock.DT, h.poles)
 		feed(id, f)
 	end
 end
