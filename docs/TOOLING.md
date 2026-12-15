@@ -104,6 +104,11 @@ lune run tools/play
   back to the branch you were on.
 - `--dry` after a number walks the card and posts nothing.
 
+- An item of the form "Do: run `<command>`" (with `lune`, `stylua`,
+  `selene` or `rojo`) is not asked about: the walker runs the command and
+  its exit code passes or fails the item. A card made only of such items
+  needs no Studio at all.
+
 The card is the pull request's `## Feel card` section: setup lines first,
 then one item a line, `1. Do: <what to try>. Expect: <what should
 happen>.` The reader is `tools/lib/feel_card.luau`, tested in
