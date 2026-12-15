@@ -8,6 +8,7 @@
 -- what the leash lets it reach from where its human is headed, and gives
 -- up a treasure it makes no headway toward. Built from the soak's monkeys (tests/lib/soak.luau). Pure Luau,
 -- deterministic for a given seed.
+local BotWhirl = require("./bot_whirl")
 local DogSim = require("./dog_sim")
 local FetchHost = require("./fetch_host")
 local FetchRound = require("./fetch_round")
@@ -77,6 +78,7 @@ export type Brain = {
 	human_was: vector?,
 	human_at: number,
 	human_v: vector, -- m/s her human was walking at
+	whirl: BotWhirl.Plan, -- a whirl round a pole under way (BotWhirl)
 }
 
 export type At = { dog: vector, human: vector }
@@ -100,6 +102,7 @@ function BotBrain.new(seed: number, sharp: boolean?): Brain
 		human_was = nil,
 		human_at = 0,
 		human_v = vector.zero,
+		whirl = BotWhirl.new(),
 	}
 end
 
@@ -244,7 +247,8 @@ local function fetch_think(
 	b: Brain,
 	h: FetchHost.FetchHost,
 	i: number,
-	at: { At }
+	at: { At },
+	poles: { BotWhirl.Pole }
 ): InputFrame.InputFrame
 	local r = h.round
 	local me = at[i]
@@ -294,6 +298,29 @@ local function fetch_think(
 	if target.buried and Vec.flat_distance(me.dog, target.position) <= BotBrain.DIG_AT then
 		return InputFrame.make(0, 0, InputFrame.PLANT)
 	end
+	local headed = me.human + b.human_v * BotBrain.HUMAN_AHEAD
+	if
+		BotWhirl.consider(
+			b.whirl,
+			poles,
+			me.dog,
+			headed,
+			target.position,
+			b.clock,
+			next_u(b),
+			next_u(b)
+		)
+	then
+		b.best_d, b.best_at = math.huge, b.clock + BotWhirl.GIVE_UP
+		local f = BotWhirl.step(
+			b.whirl,
+			{ dog = me.dog, human = me.human, whirling = false, flung = false },
+			b.clock
+		)
+		if f then
+			return f
+		end
+	end
 	return toward(b, me.dog, target.position)
 end
 
@@ -326,23 +353,34 @@ function BotBrain.tag(
 end
 
 -- Bot id's input for this tick of Fetch frenzy. A dig holds Plant every
--- tick, so it is decided every tick; moving waits for the next decision.
+-- tick, and a whirl steers round its pole every tick, so both are decided
+-- every tick; moving waits for the next decision. poles, the plaça's
+-- lampposts, lets her whirl.
 function BotBrain.fetch(
 	b: Brain,
 	h: FetchHost.FetchHost,
 	id: number,
-	where: (id: number) -> At?,
-	dt: number
+	where: (id: number) -> FetchHost.Where?,
+	dt: number,
+	poles: { BotWhirl.Pole }?
 ): InputFrame.InputFrame
 	local i = table.find(h.ids, id)
 	if not i then
 		return b.frame
 	end
 	local think = due(b, dt)
+	if b.whirl.pole ~= nil then
+		local me = where(id)
+		local f = if me then BotWhirl.step(b.whirl, me, b.clock) else nil
+		if f then
+			return hold(b, f)
+		end
+		think = true
+	end
 	if not think and not InputFrame.held(b.frame, InputFrame.PLANT) then
 		return b.frame
 	end
-	return hold(b, fetch_think(b, h, i, sight(h.ids, where)))
+	return hold(b, fetch_think(b, h, i, sight(h.ids, where), poles or {}))
 end
 
 return BotBrain

@@ -426,6 +426,21 @@ goes to feel.
     Whirling will make bots quicker, so the Fetch tuning of item 23 (a
     close race Santtu came second in on PR 41, "good and fair") must be
     redone with it: `bots_test.luau`'s close-race test will show which way.
+    Built 2026-12-15 for Fetch frenzy (`src/sim/bot_whirl.luau`). A
+    scripted whirl moves a human 5.5 to 7.9 m in about 2 s, against 0.62
+    m/s walking, after 4 to 5.5 s of lapping and arming, and only with a
+    pole near. So a bot weighs a whirl when its treasure lies 8 m or more
+    from where its human is headed and a pole is within 5 m: half the time
+    it laps the pole 1.5 turns, strains away from it until the whirl arms,
+    and gives up after 7 s; then it waits 6 s before weighing another. The
+    bots know the plaça's poles (`PartyHost.poles`) and see whether a human
+    whirls (`FetchHost.Where.whirling`). In a bots-only round they fling
+    24 times (6 by accident without whirling); `bots_test.luau` asks for
+    15 with the sim's promises kept. The sharp player whirls too: over six
+    seeds she averaged 44.5 points with whirls against 38.3 without. The
+    item 23 tuning still makes a close race (she wins all six, the best
+    bot within 80 to 89% on five), so it stands; the test now sums four
+    seeds. Not built: whirling in Tag to get away from whoever is it.
 34. **Bot difficulty levels.** Santtu, PR 41: "there could be different
     levels of difficulty". Item 23's tuning is the middle level. Done when
     a server can run easier and harder bots (the handicaps of item 23 as

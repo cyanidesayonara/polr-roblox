@@ -13,6 +13,7 @@ export type Where = {
 	dog: vector,
 	human: vector,
 	planted: boolean,
+	whirling: boolean,
 	flung: boolean,
 }
 

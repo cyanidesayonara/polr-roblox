@@ -11,6 +11,7 @@ local function nowhere(_id: number): FetchHost.Where
 		dog = vector.create(0, 0, 0),
 		human = vector.create(0, 0, 5),
 		planted = false,
+		whirling = false,
 		flung = false,
 	}
 end
@@ -48,6 +49,7 @@ T.test("digging, sniffing and scoring round-trip through FetchHost.message", fun
 			dog = st.position,
 			human = st.position + vector.create(5, 0, 0),
 			planted = false,
+			whirling = false,
 			flung = false,
 		}
 	end, SimClock.DT)
@@ -56,6 +58,7 @@ T.test("digging, sniffing and scoring round-trip through FetchHost.message", fun
 			dog = st.position + vector.create(5, 0, 0),
 			human = st.position + vector.create(5, 0, 0),
 			planted = false,
+			whirling = false,
 			flung = false,
 		}
 	end, SimClock.DT)
