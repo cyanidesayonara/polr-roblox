@@ -44,7 +44,7 @@ export type Session = {
 
 function FakeNetB.new(layout: Layout.Layout, options: SimWorld.Options?): Session
 	return {
-		server = NetBServer.new(),
+		server = NetBServer.new(layout),
 		layout = layout,
 		options = options,
 		players = {},

@@ -3,6 +3,7 @@
 -- clear of it (networking scheme B): where the dog, her human, his hand
 -- and the leash are, which way they face, and what the pair is doing. Not
 -- enough to step the pair: in scheme B only its owner does that.
+local DogSim = require("./dog_sim")
 local HumanSim = require("./human_sim")
 local RopeTuning = require("./rope_tuning")
 local SimWorld = require("./sim_world")
@@ -131,9 +132,19 @@ function PairPose.lerp(a: PairPose, b: PairPose, t: number): PairPose
 end
 
 -- Whether a pose could be a real pair at all: finite, the dog within a
--- leash of her human and the leash between them. Speed is the server's to
--- judge against the pose before.
+-- leash of her human, and the leash a leash: clipped to her collar and his
+-- hand, his hand at his side, no link longer and the whole no longer than
+-- the sim ever makes them. Speed is the server's to judge against the
+-- poses before. Limits sit above the soak's honest extremes (BACKLOG item
+-- 25, measured 2026-12-15 over street, plaza and plaça runs: collar gap
+-- 0.24 m, hand gap 0.33 m, hand 1.01 m from the human's feet, link
+-- 0.63 m, leash 6.11 m; 6.75 m with sprint, which players do not have).
 PairPose.REACH = 9 -- m: a leash stretched hard (a pull-out reads 6.2) and then some
+PairPose.COLLAR_GAP = 0.5 -- m from the collar to the leash's first point
+PairPose.HAND_GAP = 0.6 -- m from the hand to its last point
+PairPose.HAND_REACH = 1.3 -- m from the human's feet to his hand
+PairPose.LINK_MAX = 0.9 -- m between neighboring points
+PairPose.LEASH_MAX = 7.5 -- m along the whole leash
 
 function PairPose.plausible(p: PairPose): boolean
 	local function ok(v: vector): boolean
@@ -145,12 +156,33 @@ function PairPose.plausible(p: PairPose): boolean
 	if vector.magnitude(p.dog - p.human) > PairPose.REACH then
 		return false
 	end
-	for _, q in p.rope do
-		if not ok(q) or vector.magnitude(q - p.dog) > PairPose.REACH + 1 then
+	if vector.magnitude(p.hand - p.human) > PairPose.HAND_REACH then
+		return false
+	end
+	local rope = p.rope
+	if #rope ~= N then
+		return false
+	end
+	for _, q in rope do
+		if not ok(q) then
 			return false
 		end
 	end
-	return true
+	if vector.magnitude(rope[1] - DogSim.collar_at(p.dog)) > PairPose.COLLAR_GAP then
+		return false
+	end
+	if vector.magnitude(rope[N] - p.hand) > PairPose.HAND_GAP then
+		return false
+	end
+	local length = 0
+	for k = 2, N do
+		local link = vector.magnitude(rope[k] - rope[k - 1])
+		if link > PairPose.LINK_MAX then
+			return false
+		end
+		length += link
+	end
+	return length <= PairPose.LEASH_MAX
 end
 
 return PairPose

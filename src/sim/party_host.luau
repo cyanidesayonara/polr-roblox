@@ -116,7 +116,7 @@ local function scheme_a(): Scheme
 end
 
 local function scheme_b(): Scheme
-	local server = NetBServer.new()
+	local server = NetBServer.new(Layout.from_doc(placa_doc))
 	local function pose_of(id: number)
 		for _, seat in server.seats do
 			if seat.id == id then

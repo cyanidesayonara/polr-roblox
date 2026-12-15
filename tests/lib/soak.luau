@@ -66,6 +66,7 @@ export type Run = {
 
 type Monkey = {
 	rng: number,
+	walk_only: boolean, -- never sprints: players have no sprint button
 	mode: string,
 	left: number, -- s until the next switch
 	dir: vector,
@@ -115,7 +116,7 @@ local function switch(m: Monkey, w: SimWorld.SimWorld, i: number)
 	m.left = between(m, Soak.SWITCH_MIN, Soak.SWITCH_MAX)
 	local a = next_u(m) * 2 * math.pi
 	m.dir = v2(math.cos(a), 0, math.sin(a))
-	m.sprint = next_u(m) < 0.3
+	m.sprint = next_u(m) < 0.3 and not m.walk_only
 	m.plant_at = if next_u(m) < 0.5 then m.left * between(m, 0.2, 0.8) else -1
 	m.spin = if next_u(m) < 0.5 then 1 else -1
 	m.pole = 0
@@ -199,12 +200,21 @@ function Soak.watch(w: SimWorld.SimWorld, layout: string, seed: number): Run
 	return r
 end
 
-function Soak.new(layout: string, players: number, seed: number, seconds: number): Run
+-- walk_only: monkeys that never sprint, as players cannot (the same draws,
+-- so a seed's run differs only where it sprinted).
+function Soak.new(
+	layout: string,
+	players: number,
+	seed: number,
+	seconds: number,
+	walk_only: boolean?
+): Run
 	local r = Soak.watch(world_for(layout, players), layout, seed)
 	r.seconds = seconds
 	for i = 1, players do
 		local m: Monkey = {
 			rng = (seed * 7919 + i * 104729) % 4294967296,
+			walk_only = walk_only == true,
 			mode = "sit",
 			left = 0,
 			dir = vector.zero,

@@ -331,6 +331,25 @@ goes to feel.
     `tests/`), and a proposed DECISIONS entry weighs scheme B against
     Roblox's Server Authority (generally available 2026-07-09) for the
     rope, with numbers from Studio. Needs Santtu's decision.
+    Built 2026-12-15:
+    - Scheme B's server (`net_b_server.luau`) now also drops a pose that
+      outruns its last 1 s or 2 s (`WINDOWS`), stands a body inside a
+      solid or off the layout, or carries a leash that is no leash
+      (`PairPose.plausible`: clipped to collar and hand, links and length
+      within what the sim makes). Limits sit above the soak's honest
+      extremes, measured without sprint: over 1 s a dog 5.3 m/s and a
+      human 5.9, over 2 s 5.0 and 3.9. `tests/scenario/
+      physics_authority_test.luau`: honest soak play on every layout is
+      never dropped, a dog at 1.5 times her walk is caught within 2 s,
+      and each kind of impossible pose is dropped; scheme A's server keeps
+      a hostile client's dog (every button bit, a stick past full) no
+      faster than anyone's.
+    - Found while measuring: the leash-on-leash table went into every
+      scheme A snapshot dense, 529 bytes for every two pairs (23 KB at 8
+      pairs). Now sparse; test in `world_state_test.luau`.
+    - Proposed 14 in `docs/DECISIONS.md`: scheme A as the game's scheme,
+      not Roblox's Server Authority, with Studio numbers. Waiting for
+      Santtu's decision.
 26. **A low-end phone budget.** Crashes on cheap phones now cost ranking.
     Done when a baseline device is chosen (Santtu), part, Beam and draw
     budgets are written down and checked by a tool, and an agent-run
@@ -347,3 +366,8 @@ goes to feel.
 29. **Launch kit.** Done when there is a gameplay video, three honest
     thumbnails of dogs tangling (each live 7 days or more) and accurate
     metadata. Needs Santtu's yes before anything is uploaded.
+30. **Whirl push-out jumps.** Found 2026-12-15 while measuring item 25:
+    during a whirl with the leash on a solid, a body can jump up to
+    0.43 m in one tick (50 m/s) when it is pushed out, a visible pop. Done
+    when the soak checks a per-tick flat speed limit and the jumps are
+    eased or explained. Over 50 ms they stay under scheme B's checks.

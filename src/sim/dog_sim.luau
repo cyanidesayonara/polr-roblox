@@ -55,6 +55,11 @@ function DogSim.collar(dog: Dog): vector
 	return dog.position + vector.create(0, DogSim.COLLAR_HEIGHT, 0)
 end
 
+-- Where the collar of a dog standing at p is.
+function DogSim.collar_at(p: vector): vector
+	return p + vector.create(0, DogSim.COLLAR_HEIGHT, 0)
+end
+
 -- Pushes the body out of blocking solids, stands it on the floor, and drops
 -- the part of its velocity that ran into a wall.
 function DogSim.collide(dog: Dog, grid: SolidGrid.SolidGrid)
