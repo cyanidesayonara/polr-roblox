@@ -104,10 +104,52 @@ lune run tools/play
   back to the branch you were on.
 - `--dry` after a number walks the card and posts nothing.
 
+- An item of the form "Do: run `<command>`" (with `lune`, `stylua`,
+  `selene` or `rojo`) is not asked about: the walker runs the command and
+  its exit code passes or fails the item. A card made only of such items
+  needs no Studio at all.
+
 The card is the pull request's `## Feel card` section: setup lines first,
 then one item a line, `1. Do: <what to try>. Expect: <what should
 happen>.` The reader is `tools/lib/feel_card.luau`, tested in
 `tests/tools/feel_card_test.luau`.
+
+## Agent-run Studio checks
+
+Checked 2026-12-14. Studio's built-in MCP server lets an agent (Claude
+Code) open a place, play it, run Luau on the client and server, read the
+output, take screenshots and switch the device simulator. Santtu's play
+time goes to feel; layout and the like are checked here first.
+
+Setup, once (Santtu): in Studio, Assistant, "...", Manage MCP Servers,
+turn on "Enable Studio as MCP server"; then, in this repo,
+`claude mcp add Roblox_Studio -s local -- cmd.exe /c "%LOCALAPPDATA%\Roblox\mcp.bat"`
+and restart Claude Code.
+
+The agent's routine for a pull request that touches the HUD:
+
+1. `rojo build -o <scratch>/<name>.rbxl` from the pull request's branch
+   (a `git worktree` keeps Santtu's checkout where it is). The MCP tools
+   cannot click Rojo's Connect button, so a built file stands in for
+   `rojo serve`. Build each run to a new file name: saving the open place
+   on close writes the old copy back over the file.
+2. Open it with `open_place`, start Play, and run
+   `tools/studio/layout_check.luau` whole through `execute_luau` with
+   `datamodel_type` "Client". It prints "layout clean" or one line a
+   problem: text that does not fit, overlap between guis, offscreen,
+   buttons under Roblox's top bar buttons or name badge panel, touch
+   targets under 44 px. Its rules are tested under Lune in
+   `tests/tools/layout_check_test.luau`.
+3. Repeat on phones: stop Play, `StudioDeviceSimulatorService:SetDeviceAsync`
+   in Edit (at least `samsung_galaxy_a06`, 800x360, and an iPhone), Play,
+   check again. `StopSimulationAsync` at the end.
+4. A screenshot (`screen_capture`) of each, then the result goes on the
+   pull request as a comment, and the feel card drops what it covered.
+
+Limits found so far: screenshots taken during Play often show the 3D
+world white while the HUD renders; the simulator sizes the screen and
+turns on touch, but it is not a real phone, so feel and comfort stay on
+the feel card.
 
 ## The leash lab
 

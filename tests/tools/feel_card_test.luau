@@ -85,4 +85,24 @@ T.test("the comment says what was played and found", function()
 	)
 end)
 
+-- PR 28 and 32 playtests: items like "run `lune run tests/run --only=x`"
+-- cost Santtu play time on what a command checks. tools/play runs them.
+T.test("a run-a-command item is recognized and split, anything else needs a person", function()
+	local function item(act: string): FeelCard.Item
+		return { n = 1, text = act, act = act, expect = "" }
+	end
+	local cmd = FeelCard.command(item("run `lune run tests/run --only=tangle_test`."))
+	T.ok(cmd ~= nil, "a lune command")
+	local c = cmd :: { string }
+	T.eq(#c, 4, "four words")
+	T.eq(c[1], "lune", "the program")
+	T.eq(c[4], "--only=tangle_test", "its last argument")
+	T.ok(FeelCard.command(item("Run `stylua --check src`")) ~= nil, "capital Run")
+	T.eq(FeelCard.command(item("whirl your human round a lamppost")), nil, "a play item")
+	T.eq(FeelCard.command(item("run `rm -rf src`")), nil, "a program not on the list")
+	T.eq(FeelCard.command(item("run `lune run x | tee y`")), nil, "a pipe")
+	T.eq(FeelCard.command(item('run `lune run "x"`')), nil, "quotes")
+	T.eq(FeelCard.command(item("review `src/sim/x.luau`")), nil, "not a run item")
+end)
+
 return T
