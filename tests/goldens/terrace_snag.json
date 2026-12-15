@@ -7,6 +7,14 @@
     {
       "final": "9d02068a",
       "reason": "add rope.crossing to RopeSim.state (backlog 6b)"
+    },
+    {
+      "final": "18de99bf",
+      "reason": "the stretch cap moves a body at most 0.12 m a tick on a leash wound on a solid (backlog 30)"
+    },
+    {
+      "final": "c9a53393",
+      "reason": "the stretch cap moves a body at most 0.2 m a tick on a leash on a solid (backlog 30)"
     }
   ],
   "expect": [
@@ -17,23 +25,23 @@
   "pin": {
     "hashes": {
       "600": "92daacff",
-      "960": "9d02068a"
+      "960": "c9a53393"
     },
     "summaries": [
       {
         "coil_max": 0.7749250617857724,
-        "dog_dragged": 27.571382052845834,
-        "dog_held": 26.754169966004635,
+        "dog_dragged": 27.564509353795703,
+        "dog_held": 26.75117450518726,
         "dog_pulled_back": 0.027698234491783387,
-        "dog_yanked": 1.5010657416868884,
+        "dog_yanked": 1.4987351895516305,
         "flings": 0,
-        "hard_share": 0.7958333333333333,
+        "hard_share": 0.796875,
         "other_wrap_max": 0,
         "own_wrap_max": 0.3022325775898307,
         "own_wrap_time": 0.008333333333333333,
         "reach_lost_max": 1.1011097431182861,
         "tension_max": 23.5,
-        "tension_mean": 19.124171994005074,
+        "tension_mean": 19.126485111774706,
         "untangle_worst": 0,
         "whirls": 0,
         "yanks": 1

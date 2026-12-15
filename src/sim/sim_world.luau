@@ -52,6 +52,14 @@ local SimWorld = {
 	-- single-precision position keeps about 4 micrometers, so a move of one
 	-- rounds away and reads as taken back whole.
 	CAP_HOLD_MIN = 0.001, -- m
+	-- The most the stretch cap moves one body in a tick (24 m/s) while the
+	-- leash touches a solid, and the dog while she whirls: what is left
+	-- waits for the next tick. On a leash wound on a solid the cap asked
+	-- for up to 0.8 m a tick, the solid pushed the body back, and it shook;
+	-- a whirling dog took up to 0.32 m (BACKLOG item 30). At 0.12 m the
+	-- leash ran past its cap longer than the soak allows; a free leash and
+	-- a whirling human keep the whole move, as the goldens rest on it.
+	CAP_STEP = 0.2, -- m
 }
 
 export type Options = {
@@ -171,18 +179,27 @@ function SimWorld.guest_bodies(dog_at: vector, human_at: vector, into: { RopePoi
 	})
 end
 
--- Moves one body (the dog or the human) by move, collides it, and returns
--- how much of by the move still takes off the rope after the collision.
+-- Moves one body (the dog or the human) by move, at most step long (no
+-- limit by default), collides it, and returns how much of by the move
+-- still takes off the rope after the collision, and how long the move was.
 function SimWorld.cap_body(
 	w: SimWorld,
 	dog: DogSim.Dog?,
 	human: HumanSim.Human?,
 	move: vector,
-	by: number
-): number
+	by: number,
+	step: number?
+): (number, number)
+	local most = step or math.huge
 	local m2 = vector.dot(move, move)
-	if m2 < 1e-12 then
-		return 0
+	if m2 < 1e-12 or most <= 0 then
+		return 0, 0
+	end
+	if m2 > most * most then
+		local scale = most / math.sqrt(m2)
+		move *= scale
+		by *= scale
+		m2 = most * most
 	end
 	local before: vector, after: vector
 	if dog then
@@ -207,7 +224,7 @@ function SimWorld.cap_body(
 		-- Pinned by the leash against what it winds on, she goes no further.
 		dog.velocity = vector.zero
 	end
-	return by * kept
+	return by * kept, math.sqrt(m2)
 end
 
 -- The stretch cap holds both ends within reach using effective masses, on
@@ -231,12 +248,18 @@ local function hold_cap(
 		return
 	end
 	local first_human = WhirlSim.is_active(whirl) or rope.lift > 0
+	local spinning = WhirlSim.is_active(whirl)
+	local limit = if rope.contacts > 0 and not spinning then SimWorld.CAP_STEP else math.huge
+	-- Whirling, the dog moves at most CAP_STEP too; the human, whom the
+	-- orbit pulls round, keeps the whole move.
+	local limit_d = if spinning then SimWorld.CAP_STEP else limit
 	local share = if first_human then 0 else RopeEnds.cap_share(tug.dog_mass, tug.human_mass)
 	local reach_d = RopeEnds.reach(rope, 1)
 	local want_d = math.min(over * share, reach_d)
-	local got_d = SimWorld.cap_body(w, dog, nil, RopeEnds.cap_end(rope, 1, want_d), want_d)
+	local got_d, used_d =
+		SimWorld.cap_body(w, dog, nil, RopeEnds.cap_end(rope, 1, want_d), want_d, limit_d)
 	local want_h = math.min(over - got_d, RopeEnds.reach(rope, 2))
-	local got_h = SimWorld.cap_body(w, nil, human, RopeEnds.cap_end(rope, 2, want_h), want_h)
+	local got_h = SimWorld.cap_body(w, nil, human, RopeEnds.cap_end(rope, 2, want_h), want_h, limit)
 	-- An anchor stays put: what a lifted rope cannot take, the rope slides
 	-- off (let_go), never the dog. But a human a solid stops (kept under
 	-- CAP_HOLD_KEPT of his move) is no end to slide to: then the dog meets
@@ -249,7 +272,14 @@ local function hold_cap(
 	local anchor = rope.lift > 0 and not pinned
 	local more = if anchor then 0 else math.min(over - got_d - got_h, reach_d - want_d)
 	if more > 0 then
-		got_d += SimWorld.cap_body(w, dog, nil, RopeEnds.cap_end(rope, 1, more), more)
+		got_d += SimWorld.cap_body(
+			w,
+			dog,
+			nil,
+			RopeEnds.cap_end(rope, 1, more),
+			more,
+			limit_d - used_d
+		)
 	end
 	-- What neither end could take is stretch the grips hold between them:
 	-- the tension is past what friction holds, so next step the rope slides.
