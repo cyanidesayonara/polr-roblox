@@ -16,6 +16,10 @@ local Net = ReplicatedStorage:WaitForChild("Net")
 local Inputs = Net:WaitForChild("Inputs") :: RemoteEvent
 local Snapshot = Net:WaitForChild("Snapshot") :: RemoteEvent
 local Round = Net:WaitForChild("Round") :: RemoteEvent
+local Device = Net:WaitForChild("Device") :: RemoteEvent
+
+local Analytics = require(script.Parent:WaitForChild("analytics"))
+local Funnel = require(Sim:WaitForChild("funnel"))
 
 local MAX_MESSAGE = 1024 -- bytes; a frame's inputs are a few dozen, a pose 347
 
@@ -27,11 +31,17 @@ local host = PartyHost.new(scheme, os.time(), {
 	bots = Net:GetAttribute("Bots") ~= false,
 })
 local clock = SimClock.new()
+local funnel = Funnel.new()
+-- Configs wait on Roblox (and longer where there are none): never hold
+-- the game up for them.
+task.spawn(Analytics.watch_configs, host)
 
 local function join(player: Player)
 	if not PartyHost.join(host, player.UserId) then
 		warn(`net: the plaça is full, {player.Name} watches`)
+		return
 	end
+	Funnel.join(funnel, player.UserId, os.clock())
 end
 Players.PlayerAdded:Connect(join)
 for _, player in Players:GetPlayers() do
@@ -39,6 +49,12 @@ for _, player in Players:GetPlayers() do
 end
 Players.PlayerRemoving:Connect(function(player)
 	PartyHost.leave(host, player.UserId)
+	Analytics.flush(funnel)
+	Funnel.leave(funnel, player.UserId)
+end)
+
+Device.OnServerEvent:Connect(function(player, said)
+	Funnel.set_device(funnel, player.UserId, Funnel.device(said))
 end)
 
 Inputs.OnServerEvent:Connect(function(player, msg)
@@ -55,6 +71,14 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		if round then
 			Round:FireAllClients(buffer.fromstring(round))
+			-- The funnel looks as often as the round is sent, 10 times a second.
+			for _, id in host.people do
+				local look = PartyHost.look(host, id)
+				if look then
+					Funnel.observe(funnel, id, look, os.clock())
+				end
+			end
+			Analytics.flush(funnel)
 		end
 	end
 end)

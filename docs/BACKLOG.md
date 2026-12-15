@@ -411,6 +411,30 @@ goes to feel.
     per-round funnel by round and platform and a wait-time event, and
     tuning knobs read from Configs. Nothing leaves Roblox. Before any
     public launch.
+    Built 2026-12-15. `src/sim/funnel.luau` works out the events from
+    what PartyHost shows each tick (tested under Lune, a whole party in
+    `funnel_party_test.luau`); `src/server/analytics.luau` hands them to
+    AnalyticsService, guarded, and prints them in Studio, which drops the
+    calls. Onboarding: 1 Joined, 2 FirstTug (the dog pulls until the
+    human stops), 3 FirstScore, 4 FirstRoundEnd, 5 SecondRoundEnd.
+    RoundFlow, a session a player a round: 1 RoundStarted, 2 RoundEnded,
+    3 NextRound, fields on step 1 "Round - Tag/Fetch" and "Device -
+    Touch/Keyboard/Gamepad/Unknown" (the client's PreferredInput, over
+    Net.Device). Scoring is no RoundFlow step, as a round without points
+    would never end: RoundPoints carries each ended round's points with
+    the same fields. FirstRoundWait: seconds from joining to playing.
+    Steps go out in order, a milestone reached early waiting for the one
+    before it, as Roblox marks skipped steps done. Budget: 2 funnels of
+    10, 2 custom events of 100, 2 fields of 3 with 8 value pairs. A
+    player's rounds wait up to 10 s for their client's device (the
+    server seats them before it loads). Configs keys, read in the
+    background and applied as the next round begins, held to range:
+    FetchRoundSeconds and TagRoundSeconds (30 to 600), ScoreboardSeconds
+    (3 to 30), Bots (true or false); unset keys keep the game's values.
+    Studio, 2026-12-15: the events print and fire; Configs cannot load in
+    an unpublished place, so the game plays as written there. Not done
+    until published (Santtu's yes): seeing the events in the Creator
+    Dashboard and creating the Configs keys.
 28. **Co-play.** Friends playing together is a ranking signal. Done when
     a calm invite prompt shows after a round and a one-time cosmetic
     Friend Referral reward exists, with nothing repeatable.
