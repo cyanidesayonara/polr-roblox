@@ -54,6 +54,28 @@ function FeelCard.parse(body: string): Card?
 	return if found then card else nil
 end
 
+-- Programs an item may name for tools/play to run by itself. Anything a
+-- command can check is never worth Santtu's play time (AGENTS.md).
+local COMMANDS: { [string]: boolean } = { lune = true, stylua = true, selene = true, rojo = true }
+
+-- The command a "Do: run `<command>`" item names, split into program and
+-- arguments; nil when the item needs a person. Only plain words: no
+-- quotes, pipes or redirects, so nothing reaches a shell.
+function FeelCard.command(item: Item): { string }?
+	local line = string.match(item.act, "^[Rr]un%s+`([^`]+)`")
+	if line == nil or string.find(line, "[\"'|&;<>$]") then
+		return nil
+	end
+	local words = {}
+	for word in string.gmatch(line, "%S+") do
+		table.insert(words, word)
+	end
+	if #words == 0 or not COMMANDS[words[1]] then
+		return nil
+	end
+	return words
+end
+
 -- playtested when every item passed or was skipped and one passed;
 -- needs-work when any failed; nil when nothing was played.
 function FeelCard.verdict(t: Playtest): string?
