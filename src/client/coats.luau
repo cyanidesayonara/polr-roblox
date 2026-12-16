@@ -1,9 +1,13 @@
 --!strict
--- Five free Barcelona dog coats (cycle with C or the corner Coat button),
--- plus a kid-safe fixed-price cosmetic pass hook (PASS_ID = 0 until Santtu
--- creates a pass on Roblox; never prompts during play, no gameplay edge),
--- and the Friend coat, the one-time Friend Referral reward (BACKLOG item
--- 28), once the server sets the player's FriendCoat attribute.
+-- The pair's color, for Millie's collar and the leash that shares it
+-- (docs/SERIES.md: every player's dog is Millie, told apart by collar and
+-- leash). Five free colors, her own red first (cycle with C or the top bar
+-- Collar button), plus a kid-safe fixed-price cosmetic pass hook (PASS_ID =
+-- 0 until Santtu creates a pass on Roblox; never prompts during play, no
+-- gameplay edge), and the Friend collar, the one-time Friend Referral
+-- reward (BACKLOG item 28), once the server sets the player's FriendCoat
+-- attribute. The module, its types and that attribute keep the name
+-- "coat" from before decision 15, so saved rewards stay valid.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -15,21 +19,22 @@ local Coats = {
 
 export type Coat = { name: string, color: Color3, pass: boolean }
 
-local FREE_COATS: { Coat } = {
+Coats.FREE = table.freeze({
+	{ name = "Red", color = Color3.fromHex("#b82924"), pass = false },
 	{ name = "Saffron", color = Color3.fromHex("#ffb020"), pass = false },
-	{ name = "Cream", color = Color3.fromHex("#fff1d6"), pass = false },
-	{ name = "Terracotta", color = Color3.fromHex("#c96a4b"), pass = false },
-	{ name = "Leaf", color = Color3.fromHex("#8bcb3c"), pass = false },
 	{ name = "Turquoise", color = Color3.fromHex("#1fc9b7"), pass = false },
-}
+	{ name = "Leaf", color = Color3.fromHex("#8bcb3c"), pass = false },
+	{ name = "Cream", color = Color3.fromHex("#fff1d6"), pass = false },
+} :: { Coat })
+local FREE_COATS = Coats.FREE
 
 local PASS_COATS: { Coat } = {
 	{ name = "Magenta", color = Color3.fromHex("#e5487a"), pass = true },
 	{ name = "Midnight", color = Color3.fromHex("#1d2c52"), pass = true },
 }
 
--- Sky blue with a cream look in the trencadís palette: a coat no one else
--- can pick, so a friend pair stands out together.
+-- Sky blue, beside the trencadís palette: a collar no one else can pick,
+-- so a friend pair stands out together.
 local FRIEND_COAT: Coat = { name = "Friend", color = Color3.fromHex("#5aa9e6"), pass = false }
 
 local NAVY = Color3.fromHex("#14203d")
@@ -118,7 +123,7 @@ function Coats.new(
 
 	local function refresh()
 		local c = picker.list[picker.index]
-		picker.button.Text = `Coat: {c.name}`
+		picker.button.Text = `Collar: {c.name}`
 		picker.swatch.BackgroundColor3 = c.color
 		picker.on_change(c.color)
 	end

@@ -72,7 +72,7 @@ function InviteCard.new(player_gui: Instance): InviteCard
 	text.Font = Enum.Font.GothamMedium
 	text.TextSize = 17
 	text.TextWrapped = true
-	text.Text = "Tangle with a friend? You both get the Friend coat."
+	text.Text = "Tangle with a friend? You both get the Friend collar."
 	text.Parent = frame
 
 	local invite = button(frame, "Invite", SKY)

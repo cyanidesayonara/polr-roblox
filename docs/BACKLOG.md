@@ -571,3 +571,21 @@ goes to feel.
     played.
     Tag is not measured per level: the levels change its bots' thinking
     and aim only.
+36. **Millie and your human (decision 15).** The follow-up PR 53 named.
+    Done when every dog reads as Millie and every human as the series'
+    default him (`docs/SERIES.md`), and pairs are told apart by collar
+    and leash. Built 2026-12-16 in `src/client/pair_view.luau`: Millie is
+    black with a darker belly, ears set high with the tips folded forward,
+    a grey-brown face, light grey muzzle and beard, a silver grizzled
+    crown, round eyes with catchlights, a white blaze, long legs with
+    white toes and her collar, wider than her body so it shows from above,
+    with a yellow tag. The human has short brown hair, a blue shirt, slate
+    trousers, off-white sneakers and a navy reel in the leash hand. The
+    coat picker now picks the collar ("Collar: Red", C to cycle): Red
+    (hers, the default), Saffron, Turquoise, Leaf and Cream free, Magenta
+    and Midnight on the pass, and the Friend collar for referrals; the
+    leash takes the collar's color. Everyone else's pair gets a seat color
+    from the free ones this player has not picked. A pick is still seen by
+    its player only, as coats were. Bots are Millie too; PoLR 1's other
+    dogs for bots wait on Santtu. The code keeps the "coat" names
+    (`Coats`, the `FriendCoat` attribute) so saved rewards stay valid.
