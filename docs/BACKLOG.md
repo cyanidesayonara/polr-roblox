@@ -511,6 +511,17 @@ goes to feel.
     0.5, and no new breach appeared (Tag 0 of 20 runs, was 1; Tangle 0
     of 20). The soak's one other breach, street seed 8 (a leash past its
     cap while a whirl cools down), is on main too.
+    Fixed 2026-12-16: after that whirl the leash was wound about four
+    times round a 10 cm bollard. The dog ran off at about 0.2 m a tick
+    and the cap, limited to 0.2 m a tick while the leash is held, pulled
+    her back no faster, so the leash stayed a metre past its cap. Now when
+    the step limit cuts the cap's pull on a dog short, she also loses the
+    part of her speed that runs against the leash, as a pinned dog already
+    stopped. All 84 soak runs of 60 s and 20 bots-only rounds each of Tag,
+    Tangle and Fetch are clean, and the goldens did not move. The Fetch
+    race shuffled (4 wins of its six seeds to 3, 7 of twelve both before
+    and after, the bots at 93% of her points), so its test now sums
+    twelve seeds and asks for at least 6 wins.
 31. **Scheme A's snapshot within 50 KB/s at four pairs.** From decision 14.
     Built 2026-12-15: snapshots send the world in a network form
     (`SimWorld.state(w, true)`, `src/sim/rope_wire.luau`): each leash
