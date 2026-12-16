@@ -48,7 +48,8 @@
 
 ## What it needs built
 
-- **The ball:** a new body in the sim, pushed by dogs, swept by ropes,
+- **The ball** (built 2026-12-16, `src/sim/ball_sim.luau`, BACKLOG item
+  38): a new body in the sim, pushed by dogs, swept by ropes,
   hit by flung humans, bouncing off walls and props. The biggest piece of
   any round here. Large.
 - Goals, teams, kick-off, score: medium.
