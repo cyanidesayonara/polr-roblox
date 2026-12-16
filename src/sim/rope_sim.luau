@@ -635,6 +635,15 @@ function RopeSim.step(
 	measure(rope)
 end
 
+-- Each interior point back out of the obstacles near it, after another
+-- leash pushed it (RopeCross runs after every rope's step): a leash may
+-- slip through a leash, never into the fountain.
+function RopeSim.settle(rope: Rope)
+	if rope.obs then
+		push_points(rope, rope.obs)
+	end
+end
+
 -- Unit directions along the rope at each end: from the dog, from the hand.
 function RopeSim.ends(rope: Rope): (vector, vector)
 	return RopeEnds.of(rope)

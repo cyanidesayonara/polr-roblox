@@ -47,6 +47,10 @@
 
 ## What it needs built
 
+All built by BACKLOG item 35 (2026-12-16), except the tighter human
+loop round the fountain and bots that aim for the splash ring. The list
+as it was:
+
 - **Leash on leash** (BACKLOG 6b): ropes that touch, cross and rub. It
   waits for PoLR 2 to commit `rope_cross`, then a port. Large, and not in
   our hands yet.

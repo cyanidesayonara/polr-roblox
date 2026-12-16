@@ -17,6 +17,7 @@ local Layout = require(Sim:WaitForChild("layout"))
 local SimClock = require(Sim:WaitForChild("sim_clock"))
 local TagHost = require(Sim:WaitForChild("tag_host"))
 local TagRound = require(Sim:WaitForChild("tag_round"))
+local TangleHost = require(Sim:WaitForChild("tangle_host"))
 local placa_doc = require(Sim:WaitForChild("layouts"):WaitForChild("grey_placa"))
 
 local Net = ReplicatedStorage:WaitForChild("Net")
@@ -37,6 +38,7 @@ local Scene = require("./scene")
 local SchemeA = require("./scheme_a")
 local SchemeB = require("./scheme_b")
 local TagView = require("./tag_view")
+local TangleView = require("./tangle_view")
 
 local OWN_LEASH = Color3.fromHex("#e5487a")
 local OTHER_LEASH = Color3.fromHex("#f4f1ea")
@@ -87,6 +89,7 @@ Controls.init(player_gui)
 local hud = TagView.new(player_gui, player.UserId)
 local fetch_view = FetchView.new(workspace, player_gui)
 local invite_card = InviteCard.new(player_gui)
+local tangle_view = TangleView.new(workspace)
 
 Snapshot.OnClientEvent:Connect(function(msg)
 	if typeof(msg) == "buffer" then
@@ -94,10 +97,12 @@ Snapshot.OnClientEvent:Connect(function(msg)
 	end
 end)
 
--- Round state from the server ("T" for Tag, "F" for Fetch frenzy).
+-- Round state from the server ("T" for Tag, "F" for Fetch frenzy, "K"
+-- for Tangle).
 local shown: TagHost.Shown? = nil
 local fresh_tag: any = nil
 local fresh_fetch: any = nil
+local fresh_knot: any = nil -- { bark: Bark?, splash: number } from Tangle
 local was_stopped = false
 Round.OnClientEvent:Connect(function(msg)
 	if typeof(msg) ~= "buffer" then
@@ -106,7 +111,19 @@ Round.OnClientEvent:Connect(function(msg)
 	local raw = buffer.tostring(msg)
 	local kind = string.sub(raw, 1, 1)
 	local body = string.sub(raw, 2)
-	if kind == "F" then
+	TangleView.show(tangle_view, kind == "K")
+	if kind == "K" then
+		local ok, s = pcall(TangleHost.read, body)
+		if ok then
+			shown = nil
+			was_stopped = false
+			FetchView.clear(fetch_view)
+			fresh_knot = { bark = s.bark, splash = s.splash }
+			TagView.update_tangle(hud, s)
+			InviteCard.update(invite_card, s.phase)
+			Controls.set_scoreboard(s.phase == "scores")
+		end
+	elseif kind == "F" then
 		local ok, s = pcall(FetchHost.read, body)
 		if ok then
 			shown = nil
@@ -226,6 +243,14 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		else
 			d.pose.stopped = false
 			PairView.mark(v.pair, false, false)
+			local knot = fresh_knot
+			if knot and knot.bark and knot.bark.by == d.id then
+				PairView.say(v.pair, `Knot! {knot.bark.count}`, 2)
+			end
+			if knot and knot.splash == d.id then
+				PairView.say(v.pair, "Splash! +10", 1.5)
+				PairView.burst(v.pair, COATS[3], 26)
+			end
 			local ev = fresh_fetch
 			if ev and ev.by == d.id then
 				local word = if ev.kind == "stick"
@@ -256,6 +281,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	end
 	fresh_tag = nil
 	fresh_fetch = nil
+	fresh_knot = nil
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 end)
 

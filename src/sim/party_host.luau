@@ -1,6 +1,7 @@
 --!strict
 -- The server's game, without the transport: seats players over either
--- networking scheme, rotates Tag (2+ pairs) and Fetch frenzy (1+), and
+-- networking scheme, rotates Fetch frenzy (1+ pairs), Tag (2+) and Tangle
+-- (2+, scheme A only), and
 -- tops rounds up with bot pairs (BACKLOG item 23) that give their place up
 -- to a joining player. src/server/main.server.luau carries its messages;
 -- the Lune scenarios play it whole, bots and all. Pure Luau.
@@ -20,11 +21,14 @@ local InputFrame = require("./input_frame")
 local Layout = require("./layout")
 local NetBServer = require("./net_b_server")
 local NetServer = require("./net_server")
+local RopeCross = require("./rope_cross")
 local RopeObstacles = require("./rope_obstacles")
 local SimClock = require("./sim_clock")
 local SimWorld = require("./sim_world")
 local TagHost = require("./tag_host")
 local TagRound = require("./tag_round")
+local TangleHost = require("./tangle_host")
+local TangleRound = require("./tangle_round")
 local TugSim = require("./tug_sim")
 local WhirlSim = require("./whirl_sim")
 local placa_doc = require("./layouts/grey_placa")
@@ -48,6 +52,9 @@ export type Scheme = {
 	take_barks: () -> { number }, -- player ids who barked since the last tick
 	stop_human: (id: number, seconds: number) -> (),
 	tug: (id: number) -> number?, -- the pair's TugSim state, nil before it shows
+	-- A player's pair for Tangle: only a scheme that steps the one true
+	-- plaça knows whose leashes cross, so nil in scheme B.
+	tangle_where: ((id: number) -> TangleHost.Where?)?,
 	-- An input the server makes for a pair it steps; nil when it steps none.
 	feed: ((id: number, f: InputFrame.InputFrame) -> ())?,
 	world: (() -> SimWorld.SimWorld)?, -- the world it steps, if it steps one
@@ -116,6 +123,20 @@ local function scheme_a(): Scheme
 		tug = function(id)
 			local i = index(id)
 			return if i == 0 then nil else server.world.tugs[i].state
+		end,
+		tangle_where = function(id)
+			local i = index(id)
+			if i == 0 then
+				return nil
+			end
+			local w = server.world
+			return {
+				dog = w.dogs[i].position,
+				human = w.humans[i].position,
+				rope = w.ropes[i].points,
+				flung = w.whirls[i].state == WhirlSim.State.FLUNG,
+				crossings = if w.cross then RopeCross.crossed_with(w.cross, #w.ropes, i) else 0,
+			}
 		end,
 		feed = function(id, f)
 			NetServer.feed(server, id, f)
@@ -186,7 +207,8 @@ local function scheme_b(): Scheme
 end
 
 export type Options = {
-	-- Lock one round for testing: Net's Round attribute, "Tag" or "Fetch".
+	-- Lock one round for testing: Net's Round attribute, "Tag", "Fetch" or
+	-- "Tangle".
 	locked: string?,
 	-- Bot pairs at all (default true): Net's Bots attribute.
 	bots: boolean?,
@@ -199,6 +221,7 @@ export type Options = {
 export type Knobs = {
 	fetch_seconds: number?,
 	tag_seconds: number?,
+	tangle_seconds: number?,
 	scoreboard_seconds: number?,
 	bots: boolean?,
 	-- "easy", "normal" or "hard" pins the bots' level; "auto" lets it
@@ -210,14 +233,18 @@ export type Knobs = {
 PartyHost.KNOB_RANGE = table.freeze({
 	fetch_seconds = { 30, 600 },
 	tag_seconds = { 30, 600 },
+	tangle_seconds = { 30, 600 },
 	scoreboard_seconds = { 3, 30 },
 })
+
+export type Mode = "Tag" | "Fetch" | "Tangle"
 
 export type PartyHost = {
 	scheme: Scheme,
 	tag: TagHost.TagHost,
 	fetch: FetchHost.FetchHost,
-	mode: "Tag" | "Fetch",
+	tangle: TangleHost.TangleHost,
+	mode: Mode,
 	locked: string?,
 	use_bots: boolean,
 	bots_alone: boolean,
@@ -260,9 +287,7 @@ local function seat(h: PartyHost, id: number): boolean
 	end
 	TagHost.join(h.tag, id)
 	FetchHost.join(h.fetch, id)
-	if h.locked == "Tag" then
-		h.mode = "Tag"
-	end
+	TangleHost.join(h.tangle, id)
 	return true
 end
 
@@ -270,7 +295,8 @@ local function unseat(h: PartyHost, id: number)
 	h.scheme.leave(id)
 	TagHost.leave(h.tag, id)
 	FetchHost.leave(h.fetch, id)
-	if #h.tag.ids < 2 and h.locked ~= "Tag" then
+	TangleHost.leave(h.tangle, id)
+	if #h.tag.ids < 2 and h.locked ~= h.mode then
 		h.mode = "Fetch"
 	end
 end
@@ -303,7 +329,10 @@ function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): Part
 		scheme = s,
 		tag = TagHost.new(seed),
 		fetch = FetchHost.new(seed + 17),
-		mode = if o.locked == "Tag" then "Tag" else "Fetch",
+		tangle = TangleHost.new(seed + 29),
+		mode = if o.locked == "Tag" or (o.locked == "Tangle" and s.tangle_where)
+			then o.locked :: Mode
+			else "Fetch",
 		locked = o.locked,
 		use_bots = o.bots ~= false,
 		bots_alone = o.bots_alone == true,
@@ -361,8 +390,9 @@ local function bot_inputs(h: PartyHost)
 	end
 	for _, id in h.bots do
 		local b = h.brains[id]
-		local f = if h.mode == "Tag"
-			then BotBrain.tag(
+		local f = if h.mode == "Tangle"
+			then BotBrain.tangle(b, h.tangle, id, h.scheme.tangle_where :: any, SimClock.DT)
+			elseif h.mode == "Tag" then BotBrain.tag(
 				b,
 				h.tag,
 				id,
@@ -423,10 +453,12 @@ end
 local function apply(h: PartyHost, k: Knobs)
 	FetchRound.LENGTH = clamp("fetch_seconds", k.fetch_seconds) or FetchRound.LENGTH
 	TagRound.LENGTH = clamp("tag_seconds", k.tag_seconds) or TagRound.LENGTH
+	TangleRound.LENGTH = clamp("tangle_seconds", k.tangle_seconds) or TangleRound.LENGTH
 	local rest = clamp("scoreboard_seconds", k.scoreboard_seconds)
 	if rest then
 		FetchHost.REST = rest
 		TagHost.REST = rest
+		TangleHost.REST = rest
 	end
 	local named = if typeof(k.bot_level) == "string"
 		then table.find(BotBrain.LEVEL_NAMES, k.bot_level :: string)
@@ -464,9 +496,9 @@ function PartyHost.look(h: PartyHost, id: number): Funnel.Look?
 	if tug == nil then
 		return nil
 	end
-	local host: any = if h.mode == "Tag" then h.tag else h.fetch
+	local host: any = PartyHost.playing(h)
 	local i = table.find(host.ids, id)
-	local need = if h.mode == "Tag" then 2 else 1
+	local need = if h.mode == "Fetch" then 1 else 2
 	local phase: "waiting" | "playing" | "scores" = if host.rest > 0
 		then "scores"
 		elseif #host.ids < need then "waiting"
@@ -475,9 +507,65 @@ function PartyHost.look(h: PartyHost, id: number): Funnel.Look?
 		round = h.mode :: string,
 		key = `{h.mode}{host.seed}`,
 		phase = phase,
-		score = if i then host.round.scores[i] or 0 else 0,
+		score = if i then math.floor(host.round.scores[i] or 0) else 0,
 		tugging = tug ~= TugSim.Conv.CALM,
 	}
+end
+
+-- The host of the round being played.
+function PartyHost.playing(
+	h: PartyHost
+): TagHost.TagHost | FetchHost.FetchHost | TangleHost.TangleHost
+	return if h.mode == "Tag" then h.tag elseif h.mode == "Tangle" then h.tangle else h.fetch
+end
+
+-- The round after this one: Fetch frenzy, then Tag and Tangle once two
+-- pairs play, Tangle only where the server steps the plaça; a locked
+-- round plays on.
+function PartyHost.next_mode(h: PartyHost): Mode
+	if h.locked == h.mode then
+		return h.mode
+	end
+	local two = #h.tag.ids >= 2
+	if h.mode == "Fetch" and two then
+		return "Tag"
+	elseif h.mode == "Tag" and two and h.scheme.tangle_where then
+		return "Tangle"
+	end
+	return "Fetch"
+end
+
+local function barks(h: PartyHost)
+	for _, id in h.scheme.take_barks() do
+		if h.mode == "Tag" then
+			for _, victim in TagHost.bark(h.tag, id, h.scheme.where) do
+				h.scheme.stop_human(victim, TagRound.BARK_STOP)
+			end
+		elseif h.mode == "Tangle" then
+			TangleHost.bark(h.tangle, id)
+		else
+			FetchHost.bark(h.fetch, id, h.scheme.fetch_where)
+		end
+	end
+end
+
+-- Steps the round being played; true when its scoreboard finishes.
+local function step_round(h: PartyHost): boolean
+	if h.mode == "Tag" then
+		return TagHost.step(h.tag, h.scheme.where, SimClock.DT)
+	elseif h.mode == "Tangle" then
+		return TangleHost.step(h.tangle, h.scheme.tangle_where :: any, SimClock.DT)
+	end
+	return FetchHost.step(h.fetch, h.scheme.fetch_where, SimClock.DT)
+end
+
+local function message(h: PartyHost): string
+	if h.mode == "Tag" then
+		return "T" .. TagHost.message(h.tag)
+	elseif h.mode == "Tangle" then
+		return "K" .. TangleHost.message(h.tangle)
+	end
+	return "F" .. FetchHost.message(h.fetch)
 end
 
 -- One tick at SimClock.HZ. Returns the world message and the round message
@@ -485,34 +573,21 @@ end
 function PartyHost.step(h: PartyHost): (string?, string?)
 	bot_inputs(h)
 	local out = h.scheme.step()
-	for _, id in h.scheme.take_barks() do
-		if h.mode == "Tag" then
-			for _, victim in TagHost.bark(h.tag, id, h.scheme.where) do
-				h.scheme.stop_human(victim, TagRound.BARK_STOP)
-			end
-		else
-			FetchHost.bark(h.fetch, id, h.scheme.fetch_where)
-		end
-	end
-	local playing: any = if h.mode == "Tag" then h.tag else h.fetch
+	barks(h)
+	local playing: any = PartyHost.playing(h)
 	local was_resting = playing.rest > 0
-	local rotated = false
-	if h.mode == "Tag" then
-		if TagHost.step(h.tag, h.scheme.where, SimClock.DT) then
-			rotated = true
-			if h.locked ~= "Tag" then
-				h.mode = "Fetch"
-				FetchHost.reset(h.fetch)
-			end
-		end
-	elseif FetchHost.step(h.fetch, h.scheme.fetch_where, SimClock.DT) then
-		rotated = true
-		if h.locked ~= "Fetch" and #h.tag.ids >= 2 then
-			h.mode = "Tag"
-		end
-	end
+	local next_mode: Mode = PartyHost.next_mode(h)
+	local rotated = step_round(h)
 	if not was_resting and playing.rest > 0 then
 		adapt(h, playing.ids, playing.round.scores)
+	end
+	if rotated and next_mode ~= h.mode then
+		h.mode = next_mode
+		if next_mode == "Fetch" then
+			FetchHost.reset(h.fetch)
+		elseif next_mode == "Tangle" then
+			TangleHost.reset(h.tangle)
+		end
 	end
 	if rotated and h.knobs then
 		apply(h, h.knobs)
@@ -521,9 +596,7 @@ function PartyHost.step(h: PartyHost): (string?, string?)
 	h.ticks += 1
 	local round: string? = nil
 	if h.ticks % PartyHost.ROUND_EVERY == 0 then
-		round = if h.mode == "Tag"
-			then "T" .. TagHost.message(h.tag)
-			else "F" .. FetchHost.message(h.fetch)
+		round = message(h)
 	end
 	return out, round
 end

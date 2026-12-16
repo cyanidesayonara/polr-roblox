@@ -152,6 +152,16 @@ local function bots_line(players: { any }): string?
 		else `Bots next round: {named}`
 end
 
+-- The round after this scoreboard, as the server keeps it in Net's
+-- NextRound attribute; fallback when it has not said.
+local function next_name(fallback: string): string
+	local next_round = ReplicatedStorage:WaitForChild("Net"):GetAttribute("NextRound")
+	return if next_round == "Fetch"
+		then "Fetch frenzy"
+		elseif next_round == "Tag" or next_round == "Tangle" then next_round
+		else fallback
+end
+
 local function mmss(s: number): string
 	local whole = math.max(0, math.ceil(s))
 	return string.format("%d:%02d", whole // 60, whole % 60)
@@ -194,7 +204,7 @@ function TagView.update(view: TagView, shown: any)
 			table.insert(lines, `{k}. {TagView.name(p.id)}   {p.points}`)
 		end
 		table.insert(lines, "")
-		table.insert(lines, `Next: Fetch frenzy in {math.ceil(shown.left)}`)
+		table.insert(lines, `Next: {next_name("Fetch frenzy")} in {math.ceil(shown.left)}`)
 		local bots = bots_line(order)
 		if bots then
 			table.insert(lines, bots)
@@ -239,8 +249,59 @@ function TagView.update_fetch(view: TagView, shown: any)
 			table.insert(lines, `{k}. {TagView.name(p.id)}   {p.points}`)
 		end
 		table.insert(lines, "")
-		local next_name = if #order >= 2 then "Tag" else "Fetch frenzy"
-		table.insert(lines, `Next: {next_name} in {math.ceil(shown.left)}`)
+		local fallback = if #order >= 2 then "Tag" else "Fetch frenzy"
+		table.insert(lines, `Next: {next_name(fallback)} in {math.ceil(shown.left)}`)
+		local bots = bots_line(order)
+		if bots then
+			table.insert(lines, bots)
+		end
+		view.board_text.Text = table.concat(lines, "\n")
+	end
+end
+
+-- shown: TangleHost.read's table.
+function TagView.update_tangle(view: TagView, shown: any)
+	local mine, crossed = 0, 0
+	for _, p in shown.players do
+		if p.id == view.own then
+			mine, crossed = p.points, p.crossings
+		end
+	end
+	view.points.Text = `{mine} points`
+	view.board.Visible = shown.phase == "scores"
+	view.legend.Text = "WASD: Move   Space/Shift: Plant (hold the knot)   E: Bark (Knot!)   H: Hide"
+	view.legend.Visible = not view.legend_hidden
+	if shown.phase == "waiting" then
+		view.banner.Text = "Tangle: waiting for another dog"
+		view.banner.BackgroundColor3 = NAVY
+		view.clock.Text = "-:--"
+	elseif shown.phase == "playing" then
+		view.banner.Text = if crossed == 0
+			then "Tangle: cross their leashes!"
+			elseif crossed == 1 then "Crossed 1 leash: +1 a second"
+			else `Crossed {crossed} leashes: +{crossed} a second`
+		view.banner.BackgroundColor3 = if crossed > 0 then MAGENTA else NAVY
+		view.clock.Text = mmss(shown.left)
+	else
+		view.banner.Text = "Knot!"
+		view.banner.BackgroundColor3 = SAFFRON
+		view.clock.Text = "0:00"
+		local order = table.clone(shown.players)
+		table.sort(order, function(a, b)
+			return a.points > b.points
+		end)
+		local heading = if #order >= 2 and order[1].points > order[2].points
+			then `{TagView.name(order[1].id)} wins!`
+			else "What a knot."
+		local knots = if shown.knots == 1
+			then "1 crossing left on the plaça"
+			else `{shown.knots} crossings left on the plaça`
+		local lines = { heading, knots, "" }
+		for k, p in order do
+			table.insert(lines, `{k}. {TagView.name(p.id)}   {p.points}`)
+		end
+		table.insert(lines, "")
+		table.insert(lines, `Next: {next_name("Fetch frenzy")} in {math.ceil(shown.left)}`)
 		local bots = bots_line(order)
 		if bots then
 			table.insert(lines, bots)

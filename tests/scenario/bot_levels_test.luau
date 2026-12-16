@@ -70,9 +70,18 @@ end)
 
 -- Plays rounds with a sharp player, or one who stands idle; the level
 -- after each and how it moved, which the scoreboard shows, like "3 up".
-local function levels_after(knobs: PartyHost.Knobs, rounds: number, idle: boolean?): { string }
+-- free: the level adapts after starting from a pinned one.
+local function levels_after(
+	knobs: PartyHost.Knobs,
+	rounds: number,
+	idle: boolean?,
+	free: boolean?
+): { string }
 	local h = PartyHost.new("A", 4242, { locked = "Fetch" })
 	PartyHost.tune(h, knobs)
+	if free then
+		PartyHost.tune(h, { bot_level = "auto" })
+	end
 	PartyHost.join(h, ME)
 	local me = BotBrain.new(9, true)
 	local feed = h.scheme.feed :: any
@@ -92,10 +101,12 @@ local function levels_after(knobs: PartyHost.Knobs, rounds: number, idle: boolea
 end
 
 T.test("a server steps its bots up after a person wins, down after a bot does", function()
-	local won = levels_after({}, 1)
+	-- From Easy, where she wins 7 rounds in 8: a race at Normal is close
+	-- enough that any change to the rope's path can flip one seed's.
+	local won = levels_after({ bot_level = "easy" }, 1, false, true)
 	local idle = levels_after({ fetch_seconds = 60, scoreboard_seconds = 3 }, 2, true)
 	restore()
-	T.eq(won[1], "3 up", "the sharp player won a round at Normal (57 to 32): Hard next")
+	T.eq(won[1], "2 up", "the sharp player won a round at Easy: Normal next")
 	T.eq(
 		table.concat(idle, ","),
 		"1 down,1 same",

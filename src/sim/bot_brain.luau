@@ -15,6 +15,7 @@ local FetchRound = require("./fetch_round")
 local InputFrame = require("./input_frame")
 local TagHost = require("./tag_host")
 local TagRound = require("./tag_round")
+local TangleHost = require("./tangle_host")
 local Vec = require("./vec")
 
 local BotBrain = {
@@ -58,6 +59,13 @@ local BotBrain = {
 	STUCK_TIME = 1.5, -- s
 	STUCK_GAIN = 0.5, -- m
 	SHUN_TIME = 5.0, -- s
+	-- Tangle: a dog crosses another pair's leash by running CUT m past its
+	-- middle, away from her own human, and gives up a leash she has not
+	-- crossed in CUT_TIME for another.
+	CUT = 1.5, -- m
+	CUT_TIME = 6.0, -- s
+	-- Leashes a bot weaves through before she holds her knot, by level.
+	WEAVE = { easy = 1, normal = 2, hard = 3 },
 }
 
 -- How hard a bot plays (BACKLOG item 34): its handicaps. "normal" is the
@@ -97,6 +105,11 @@ export type Brain = {
 	human_at: number,
 	human_v: vector, -- m/s her human was walking at
 	whirl: BotWhirl.Plan, -- a whirl round a pole under way (BotWhirl)
+	-- Tangle: the player whose leash she is crossing, since when, and how
+	-- many leashes she had crossed then.
+	mark: number,
+	mark_at: number,
+	crossed: number,
 }
 
 export type At = { dog: vector, human: vector }
@@ -122,6 +135,9 @@ function BotBrain.new(seed: number, sharp: boolean?): Brain
 		human_at = 0,
 		human_v = vector.zero,
 		whirl = BotWhirl.new(),
+		mark = 0,
+		mark_at = 0,
+		crossed = 0,
 	}
 end
 
@@ -490,6 +506,77 @@ function BotBrain.fetch(
 		return b.frame
 	end
 	return hold(b, fetch_think(b, h, i, sight(h.ids, where), poles or {}))
+end
+
+-- The middle of a leash.
+local function middle(rope: { vector }): vector
+	return rope[(#rope + 1) // 2] or rope[1]
+end
+
+-- Tangle: weave through the nearest leash not yet crossed, then the next,
+-- up to her level's WEAVE; there she holds her knot, planted.
+local function tangle_think(
+	b: Brain,
+	h: TangleHost.TangleHost,
+	id: number,
+	where: (id: number) -> TangleHost.Where?
+): InputFrame.InputFrame
+	local me = where(id)
+	if me == nil then
+		return b.frame
+	end
+	if h.rest > 0 or #h.ids < 2 or h.round.over then
+		b.mark = 0
+		return heel(b, me)
+	end
+	local level = if b.level == BotBrain.LEVELS.easy
+		then "easy"
+		elseif b.level == BotBrain.LEVELS.hard then "hard"
+		else "normal"
+	if me.crossings >= BotBrain.WEAVE[level] then
+		b.mark, b.crossed = 0, me.crossings
+		return InputFrame.make(0, 0, InputFrame.PLANT)
+	end
+	if me.crossings > b.crossed or b.clock - b.mark_at > BotBrain.CUT_TIME then
+		-- Crossed the mark (or gave it up): on to another leash.
+		local was = b.mark
+		b.mark = 0
+		local best = math.huge
+		for _, other in h.ids do
+			local o = if other ~= id and other ~= was then where(other) else nil
+			if o then
+				local d = Vec.flat_distance(me.human, middle(o.rope))
+				if d < best then
+					b.mark, best = other, d
+				end
+			end
+		end
+		b.mark_at = b.clock
+	end
+	b.crossed = me.crossings
+	local o = if b.mark ~= 0 then where(b.mark) else nil
+	if o == nil then
+		return heel(b, me)
+	end
+	local m = middle(o.rope)
+	local away = Vec.flat(m - me.human)
+	local l = vector.magnitude(away)
+	local goal = if l > 0.01 then m + away / l * BotBrain.CUT else m
+	return toward(b, me.dog, goal)
+end
+
+-- Bot id's input for this tick of Tangle; where, the server's tangle_where.
+function BotBrain.tangle(
+	b: Brain,
+	h: TangleHost.TangleHost,
+	id: number,
+	where: (id: number) -> TangleHost.Where?,
+	dt: number
+): InputFrame.InputFrame
+	if not table.find(h.ids, id) or not due(b, dt) then
+		return b.frame
+	end
+	return hold(b, tangle_think(b, h, id, where))
 end
 
 return BotBrain
