@@ -22,6 +22,7 @@ local Analytics = {
 		TagRoundSeconds = "tag_seconds",
 		ScoreboardSeconds = "scoreboard_seconds",
 		Bots = "bots",
+		BotLevel = "bot_level", -- "easy", "normal", "hard" or "auto"
 	}),
 }
 

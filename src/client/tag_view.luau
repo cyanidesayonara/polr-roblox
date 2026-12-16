@@ -130,6 +130,25 @@ function TagView.name(id: number): string
 	return if p then p.DisplayName else "A dog"
 end
 
+-- The scoreboard's line on the bots' level for the next round, which the
+-- server keeps in Net's BotLevel and BotLevelMove attributes (BACKLOG item
+-- 34); nil when no bot played this round.
+local function bots_line(players: { any }): string?
+	local level = ReplicatedStorage:WaitForChild("Net"):GetAttribute("BotLevel")
+	local any_bot = false
+	for _, p in players do
+		any_bot = any_bot or BotRoster.is_bot(p.id)
+	end
+	if typeof(level) ~= "string" or not any_bot then
+		return nil
+	end
+	local move = ReplicatedStorage.Net:GetAttribute("BotLevelMove")
+	local named = string.upper(string.sub(level, 1, 1)) .. string.sub(level, 2)
+	return if move == "up" or move == "down"
+		then `Bots next round: {named}, a step {move}`
+		else `Bots next round: {named}`
+end
+
 local function mmss(s: number): string
 	local whole = math.max(0, math.ceil(s))
 	return string.format("%d:%02d", whole // 60, whole % 60)
@@ -173,6 +192,10 @@ function TagView.update(view: TagView, shown: any)
 		end
 		table.insert(lines, "")
 		table.insert(lines, `Next: Fetch frenzy in {math.ceil(shown.left)}`)
+		local bots = bots_line(order)
+		if bots then
+			table.insert(lines, bots)
+		end
 		view.board_text.Text = table.concat(lines, "\n")
 	end
 end
@@ -215,6 +238,10 @@ function TagView.update_fetch(view: TagView, shown: any)
 		table.insert(lines, "")
 		local next_name = if #order >= 2 then "Tag" else "Fetch frenzy"
 		table.insert(lines, `Next: {next_name} in {math.ceil(shown.left)}`)
+		local bots = bots_line(order)
+		if bots then
+			table.insert(lines, bots)
+		end
 		view.board_text.Text = table.concat(lines, "\n")
 	end
 end
