@@ -40,7 +40,7 @@ Sounds.LIBRARY = {
 		id = 9113955372,
 		what = "Coyotes Gruff Barking 8 (Pro Sound Effects)",
 		speed = 1.25,
-		volume = 0.7,
+		volume = 1.5, -- 0.7 was too quiet (PR 56 playtest)
 		length = 0.65,
 		gap = 0.3,
 	},
