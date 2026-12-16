@@ -645,3 +645,18 @@ goes to feel.
     one row of `Sounds.LIBRARY`, so the swap is one line (and an upload,
     which needs Santtu's yes). Checked in Studio: all nine clips load, each
     fires in play and none is cut short.
+38. **Square football's ball.** The round's biggest piece
+    (`docs/rounds/square-football.md`): one big soft ball in the sim.
+    Done when dogs push it, a leash sweeps it, a standing human stops it,
+    a flung human knocks it across the square, it rolls, stops and bounces
+    off walls and props, a bark near it kicks it, and it keeps the soak's
+    sanity through bots' play. Built 2026-12-16 in `src/sim/ball_sim.luau`:
+    1.2 m across, 0.6 of a dog's weight, rolling about 4 m from 5 m/s and
+    capped at 9 m/s. It moves only itself: bodies and leashes are far
+    heavier or held, so nothing feels it push back, and it steps after
+    the world with solids last, so it never ends a tick inside one. A
+    running dog sends it off at about 4.5 m/s, a hard fling at 9; a bark
+    within 0.8 m of its edge adds 3 m/s along her facing, once a second.
+    Its state is 21 bytes for the snapshot. Nothing in the game uses it
+    yet: the round (teams, goals, kick-off, score, rotation, bots, the
+    view) is the next PR.
