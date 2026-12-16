@@ -438,6 +438,27 @@ goes to feel.
 28. **Co-play.** Friends playing together is a ranking signal. Done when
     a calm invite prompt shows after a round and a one-time cosmetic
     Friend Referral reward exists, with nothing repeatable.
+    Built 2026-12-16: `src/sim/co_play.luau` holds the rules,
+    `src/client/invite_card.luau` the card and `src/server/co_play.luau`
+    the reward. The card shows on the scoreboard once a session, after a
+    player's second round, and leaves when the next round starts. Invite
+    opens Roblox's own invite prompt, Not now closes the card for the
+    session, and the card shows only where `CanSendGameInviteAsync`
+    allows. It sits under the scoreboard on tall screens and left of it
+    on short phones in landscape. The layout check is clean on desktop,
+    a Galaxy A06 and an iPhone 14, apart from the scoreboard covering the
+    Plant button, which was already on main. The reward is the Friend
+    coat (sky blue): a player who joins from an invite gets it (from
+    `GetJoinData().ReferredByPlayerId`), and so does whoever invited
+    them, once each, however many friends join. It is kept in the
+    `CoPlay1` data store under `user_<id>`; in Studio without API access
+    it lasts the session. Checked in Studio with a fake invite: one grant
+    each, and a second invite grants nothing. Waits on publishing
+    (Santtu's yes):
+    - a real invite, since Studio joins carry no referrer;
+    - the Referral Rewards banner in the Creator Hub, which needs the
+      game live for a day;
+    - a notification string for `InviteMessageId`.
 29. **Launch kit.** Done when there is a gameplay video, three honest
     thumbnails of dogs tangling (each live 7 days or more) and accurate
     metadata. Needs Santtu's yes before anything is uploaded.

@@ -19,6 +19,7 @@ local Round = Net:WaitForChild("Round") :: RemoteEvent
 local Device = Net:WaitForChild("Device") :: RemoteEvent
 
 local Analytics = require(script.Parent:WaitForChild("analytics"))
+local CoPlay = require(script.Parent:WaitForChild("co_play"))
 local Funnel = require(Sim:WaitForChild("funnel"))
 local BotLevels = require(Sim:WaitForChild("bot_brain")).LEVEL_NAMES
 
@@ -42,6 +43,8 @@ Net:SetAttribute("BotLevel", BotLevels[level])
 task.spawn(Analytics.watch_configs, host)
 
 local function join(player: Player)
+	-- The Friend coat waits on the data store: never hold the join up.
+	task.spawn(CoPlay.join, player)
 	if not PartyHost.join(host, player.UserId) then
 		warn(`net: the plaça is full, {player.Name} watches`)
 		return
