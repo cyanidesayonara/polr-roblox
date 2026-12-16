@@ -22,6 +22,11 @@ local BotBrain = {
 	THINK_MAX = 0.4,
 	AIM_ERROR = 0.35, -- rad either side a decision may be off
 	FLEE = 5.0, -- m: a dog not it runs from it this near
+	-- m: a dog not it, with it this near but beyond FLEE, may whirl round a
+	-- pole to fling away (BACKLOG item 33); it closing inside FLEE ends
+	-- the whirl and she runs. Over four bots-only rounds, 8 m gave 38
+	-- flings and 33 tags (36 without whirls); 12 m gave 47 and 29.
+	WARY = 8.0,
 	-- s ahead a dog who is it aims, at most: where her quarry is going.
 	LEAD_MAX = 1.0,
 	CHASE_AIM = 0.4, -- share of AIM_ERROR left when chasing
@@ -228,7 +233,13 @@ local function remember(b: Brain, ids: { number }, at: { At })
 	b.seen_at = b.clock
 end
 
-local function tag_think(b: Brain, h: TagHost.TagHost, i: number, at: { At }): InputFrame.InputFrame
+local function tag_think(
+	b: Brain,
+	h: TagHost.TagHost,
+	i: number,
+	at: { At },
+	poles: { BotWhirl.Pole }
+): InputFrame.InputFrame
 	local r = h.round
 	local me = at[i]
 	if h.rest > 0 or #h.ids < 2 or r.it == 0 then
@@ -261,8 +272,21 @@ local function tag_think(b: Brain, h: TagHost.TagHost, i: number, at: { At }): I
 		return toward(b, me.dog, lead(b, h.ids[best], at[best].dog, best_d), bark)
 	end
 	local it = at[r.it]
-	if it and Vec.flat_distance(me.dog, it.dog) < BotBrain.FLEE then
-		return toward(b, me.dog, me.dog + (me.dog - it.dog))
+	local d = if it then Vec.flat_distance(me.dog, it.dog) else math.huge
+	if d < BotBrain.FLEE then
+		return toward(b, me.dog, me.dog + (me.dog - (it :: At).dog))
+	end
+	if
+		d < BotBrain.WARY and BotWhirl.start(b.whirl, poles, me.dog, b.clock, next_u(b), next_u(b))
+	then
+		local f = BotWhirl.step(
+			b.whirl,
+			{ dog = me.dog, human = me.human, whirling = false, flung = false },
+			b.clock
+		)
+		if f then
+			return f
+		end
 	end
 	return heel(b, me)
 end
@@ -394,20 +418,45 @@ local function sight(ids: { number }, where: (id: number) -> At?): { At }
 	return at
 end
 
--- Bot id's input for this tick of Tag.
+-- Bot id's input for this tick of Tag. A whirl steers round its pole every
+-- tick, and ends when the round does, she becomes it, or it closes inside
+-- FLEE; own, her pair's whirl state, and poles let her whirl.
 function BotBrain.tag(
 	b: Brain,
 	h: TagHost.TagHost,
 	id: number,
 	where: (id: number) -> At?,
-	dt: number
+	dt: number,
+	poles: { BotWhirl.Pole }?,
+	own: ((id: number) -> BotWhirl.Sight?)?
 ): InputFrame.InputFrame
 	local i = table.find(h.ids, id)
-	if not i or not due(b, dt) then
+	if not i then
+		return b.frame
+	end
+	local think = due(b, dt)
+	if b.whirl.pole ~= nil then
+		local r = h.round
+		local mine, its = where(id), if r.it ~= 0 then where(h.ids[r.it]) else nil
+		local close = mine == nil
+			or its == nil
+			or Vec.flat_distance(mine.dog, its.dog) < BotBrain.FLEE
+		local me = if own then own(id) else nil
+		if h.rest > 0 or r.it == i or close or me == nil then
+			BotWhirl.stop(b.whirl, b.clock)
+		else
+			local f = BotWhirl.step(b.whirl, me, b.clock)
+			if f then
+				return hold(b, f)
+			end
+		end
+		think = true
+	end
+	if not think then
 		return b.frame
 	end
 	local at = sight(h.ids, where)
-	local f = tag_think(b, h, i, at)
+	local f = tag_think(b, h, i, at, if own then poles or {} else {})
 	remember(b, h.ids, at)
 	return hold(b, f)
 end
