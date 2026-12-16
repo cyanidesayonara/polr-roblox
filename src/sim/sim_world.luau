@@ -199,7 +199,8 @@ function SimWorld.cap_body(
 	if m2 < 1e-12 or most <= 0 then
 		return 0, 0
 	end
-	if m2 > most * most then
+	local clipped = m2 > most * most
+	if clipped then
 		local scale = most / math.sqrt(m2)
 		move *= scale
 		by *= scale
@@ -227,6 +228,16 @@ function SimWorld.cap_body(
 	then
 		-- Pinned by the leash against what it winds on, she goes no further.
 		dog.velocity = vector.zero
+	elseif dog and clipped then
+		-- The cap pulls her back no faster than its step, so she stops
+		-- running against the leash too: wound round a bollard after a
+		-- whirl, she ran on at the step's own speed and the leash stayed
+		-- past its cap (BACKLOG item 30, street seed 8).
+		local dir = move / math.sqrt(m2)
+		local against = vector.dot(dog.velocity, dir)
+		if against < 0 then
+			dog.velocity -= dir * against
+		end
 	end
 	return by * kept, math.sqrt(m2)
 end
