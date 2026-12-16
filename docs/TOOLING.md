@@ -33,8 +33,11 @@ the tests on every pull request.
 
 ## What works
 
-- Rokit 1.2.0 from winget; Rojo 7.7.1, StyLua 2.6.0, selene 0.33.0, Lune
-  0.11.2 and luau-lsp 1.70.1 through it.
+- Rokit 1.2.0 from winget; Rojo 7.8.0, StyLua 2.6.0, selene 0.33.0, Lune
+  0.11.2 and luau-lsp 1.70.1 through it. Rojo 7.8.0 (2026-12-16) fixed the
+  "ContentId: rbxassetid://203785492 failed" warning in Studio's output and
+  a crash while serving; after a bump, `rojo plugin install` keeps Studio's
+  plugin on the same version.
 - Lune runs `src/sim/` headless, with relative string requires
   (`require("./sim_clock")`), resolved against the requiring file.
 - selene with `std = "roblox"` lints the repo with no setup.
