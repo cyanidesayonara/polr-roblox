@@ -27,6 +27,7 @@ local Device = Net:WaitForChild("Device") :: RemoteEvent
 
 local CameraRig = require("./camera_rig")
 local Coats = require("./coats")
+local InviteCard = require("./invite_card")
 local Controls = require("./controls")
 local FetchView = require("./fetch_view")
 local LeashView = require("./leash_view")
@@ -85,6 +86,7 @@ local player_gui = player:WaitForChild("PlayerGui")
 Controls.init(player_gui)
 local hud = TagView.new(player_gui, player.UserId)
 local fetch_view = FetchView.new(workspace, player_gui)
+local invite_card = InviteCard.new(player_gui)
 
 Snapshot.OnClientEvent:Connect(function(msg)
 	if typeof(msg) == "buffer" then
@@ -111,6 +113,7 @@ Round.OnClientEvent:Connect(function(msg)
 			was_stopped = false
 			fresh_fetch = s.event
 			TagView.update_fetch(hud, s)
+			InviteCard.update(invite_card, s.phase)
 			FetchView.update(fetch_view, s, player.UserId)
 		end
 	elseif kind == "T" then
@@ -130,6 +133,7 @@ Round.OnClientEvent:Connect(function(msg)
 			end
 			was_stopped = now_stopped
 			TagView.update(hud, s)
+			InviteCard.update(invite_card, s.phase)
 		end
 	end
 end)

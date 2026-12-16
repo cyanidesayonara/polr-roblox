@@ -1,8 +1,11 @@
 --!strict
 -- Five free Barcelona dog coats (cycle with C or the corner Coat button),
 -- plus a kid-safe fixed-price cosmetic pass hook (PASS_ID = 0 until Santtu
--- creates a pass on Roblox; never prompts during play, no gameplay edge).
+-- creates a pass on Roblox; never prompts during play, no gameplay edge),
+-- and the Friend coat, the one-time Friend Referral reward (BACKLOG item
+-- 28), once the server sets the player's FriendCoat attribute.
 local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Coats = {
@@ -24,6 +27,10 @@ local PASS_COATS: { Coat } = {
 	{ name = "Magenta", color = Color3.fromHex("#e5487a"), pass = true },
 	{ name = "Midnight", color = Color3.fromHex("#1d2c52"), pass = true },
 }
+
+-- Sky blue with a cream look in the trencadís palette: a coat no one else
+-- can pick, so a friend pair stands out together.
+local FRIEND_COAT: Coat = { name = "Friend", color = Color3.fromHex("#5aa9e6"), pass = false }
 
 local NAVY = Color3.fromHex("#14203d")
 local INK = Color3.fromHex("#f4f1ea")
@@ -120,6 +127,22 @@ function Coats.new(
 		picker.index = picker.index % #picker.list + 1
 		refresh()
 	end
+
+	-- The Friend coat joins the list when it is granted, mid-game too.
+	local function friend_coat()
+		local me = Players.LocalPlayer
+		if
+			me
+			and me:GetAttribute("FriendCoat") == true
+			and not table.find(picker.list, FRIEND_COAT)
+		then
+			table.insert(picker.list, FRIEND_COAT)
+		end
+	end
+	if Players.LocalPlayer then
+		Players.LocalPlayer:GetAttributeChangedSignal("FriendCoat"):Connect(friend_coat)
+	end
+	friend_coat()
 
 	btn.Activated:Connect(cycle)
 	UserInputService.InputBegan:Connect(function(input, processed)
