@@ -24,6 +24,8 @@ export type Name =
 	| "splash"
 	| "whistle"
 	| "scores"
+	| "kick"
+	| "goal"
 
 type Row = {
 	id: number, -- a Roblox library asset
@@ -106,6 +108,23 @@ Sounds.LIBRARY = {
 		speed = 1,
 		volume = 0.6,
 		length = 3.55,
+		gap = 1,
+	},
+	-- Square football: a bark that kicks the ball, and a goal.
+	kick = {
+		id = 9119668978,
+		what = "Suction Pop 3 (Pro Sound Effects)",
+		speed = 0.85,
+		volume = 1.1,
+		length = 0.46,
+		gap = 0.2,
+	},
+	goal = {
+		id = 9045120409,
+		what = "Mascot Party - Hit (APM Music)",
+		speed = 1,
+		volume = 0.8,
+		length = 2,
 		gap = 1,
 	},
 } :: { [Name]: Row }

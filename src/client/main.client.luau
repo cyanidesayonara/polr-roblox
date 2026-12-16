@@ -12,6 +12,7 @@ local Sim = ReplicatedStorage:WaitForChild("Sim")
 local BotRoster = require(Sim:WaitForChild("bot_roster"))
 local PartyHost = require(Sim:WaitForChild("party_host"))
 local FetchHost = require(Sim:WaitForChild("fetch_host"))
+local FootballHost = require(Sim:WaitForChild("football_host"))
 local InputFrame = require(Sim:WaitForChild("input_frame"))
 local Layout = require(Sim:WaitForChild("layout"))
 local SimClock = require(Sim:WaitForChild("sim_clock"))
@@ -31,6 +32,7 @@ local Coats = require("./coats")
 local InviteCard = require("./invite_card")
 local Controls = require("./controls")
 local FetchView = require("./fetch_view")
+local FootballView = require("./football_view")
 local LeashView = require("./leash_view")
 local PairView = require("./pair_view")
 local PlacaView = require("./placa_view")
@@ -90,6 +92,7 @@ Sounds.start()
 local fetch_view = FetchView.new(workspace, player_gui)
 local invite_card = InviteCard.new(player_gui)
 local tangle_view = TangleView.new(workspace)
+local football_view = FootballView.new(workspace)
 
 Snapshot.OnClientEvent:Connect(function(msg)
 	if typeof(msg) == "buffer" then
@@ -98,11 +101,16 @@ Snapshot.OnClientEvent:Connect(function(msg)
 end)
 
 -- Round state from the server ("T" for Tag, "F" for Fetch frenzy, "K"
--- for Tangle).
+-- for Tangle, "S" for Square football).
 local shown: TagHost.Shown? = nil
 local fresh_tag: any = nil
 local fresh_fetch: any = nil
 local fresh_knot: any = nil -- { bark: Bark?, splash: number } from Tangle
+local fresh_goal: any = nil -- { team: number, by: number } from football
+local fresh_kick = 0 -- the id of a pair that kicked the ball
+-- Football teams by player id; while they hold, pairs wear team colors.
+local teams: { [number]: number } = {}
+local teams_dirty = false
 local was_stopped = false
 local last_phase: string? = nil
 
@@ -126,7 +134,32 @@ Round.OnClientEvent:Connect(function(msg)
 	local kind = string.sub(raw, 1, 1)
 	local body = string.sub(raw, 2)
 	TangleView.show(tangle_view, kind == "K")
-	if kind == "K" then
+	FootballView.show(football_view, kind == "S")
+	if kind ~= "S" and next(teams) ~= nil then
+		table.clear(teams)
+		teams_dirty = true
+	end
+	if kind == "S" then
+		local ok, s = pcall(FootballHost.read, body)
+		if ok then
+			shown = nil
+			was_stopped = false
+			FetchView.clear(fetch_view)
+			for _, p in s.players do
+				if teams[p.id] ~= p.team then
+					teams[p.id] = p.team
+					teams_dirty = true
+				end
+			end
+			fresh_goal = s.goal
+			fresh_kick = s.kick
+			phase_sound(s.phase)
+			FootballView.update(football_view, s)
+			TagView.update_football(hud, s, FootballView.TEAM_NAMES, FootballView.TEAM_COLORS)
+			InviteCard.update(invite_card, s.phase)
+			Controls.set_scoreboard(s.phase == "scores")
+		end
+	elseif kind == "K" then
 		local ok, s = pcall(TangleHost.read, body)
 		if ok then
 			shown = nil
@@ -192,13 +225,27 @@ local function seat_color(seat: number): Color3
 	return left[(seat - 1) % #left + 1]
 end
 
-local coat_picker = Coats.new(player_gui, player.UserId, 1, function(color: Color3)
-	own_coat = color
+-- The collar and leash color of player id's pair in seat: its football
+-- team's while a football round holds, else its own pick or seat color.
+local function pair_color(id: number, seat: number): Color3
+	local team = teams[id]
+	if team then
+		return FootballView.TEAM_COLORS[team]
+	end
+	return if id == player.UserId then own_coat else seat_color(seat)
+end
+
+local function tint_all()
 	for id, v in views do
-		local c = if id == player.UserId then color else seat_color(v.seat)
+		local c = pair_color(id, v.seat)
 		PairView.set_collar(v.pair, c)
 		LeashView.set_color(v.leash, c)
 	end
+end
+
+local coat_picker = Coats.new(player_gui, player.UserId, 1, function(color: Color3)
+	own_coat = color
+	tint_all()
 end)
 own_coat = Coats.current(coat_picker)
 
@@ -228,13 +275,21 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	if out then
 		Inputs:FireServer(buffer.fromstring(out))
 	end
+	if teams_dirty then
+		teams_dirty = false
+		tint_all()
+	end
+	FootballView.render(football_view, dt)
+	if fresh_goal then
+		Sounds.play("goal")
+	end
 	local seen: { [number]: boolean } = {}
 	local focus_dog, focus_human = PLACA_MIDDLE, PLACA_MIDDLE
 	for _, d in scheme.drawn(dt) do
 		seen[d.id] = true
 		local v = views[d.id]
 		if v == nil then
-			local color = if d.own then own_coat else seat_color(d.seat)
+			local color = pair_color(d.id, d.seat)
 			v = {
 				pair = PairView.new(workspace, color, display_name(d.id)),
 				leash = LeashView.new(#d.rope, color),
@@ -288,6 +343,14 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 				Sounds.play("splash", d.pose.human_at)
 				PairView.burst(v.pair, TURQUOISE, 26)
 			end
+			local goal = fresh_goal
+			if goal and goal.by == d.id then
+				PairView.say(v.pair, "Goal! +5", 2)
+				PairView.burst(v.pair, FootballView.TEAM_COLORS[goal.team], 30)
+			end
+			if fresh_kick == d.id then
+				Sounds.play("kick", d.pose.dog_at, d.id)
+			end
 			local ev = fresh_fetch
 			if ev and ev.by == d.id then
 				local word = if ev.kind == "stick"
@@ -320,6 +383,8 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	fresh_tag = nil
 	fresh_fetch = nil
 	fresh_knot = nil
+	fresh_goal = nil
+	fresh_kick = 0
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 end)
 

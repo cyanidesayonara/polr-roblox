@@ -159,6 +159,7 @@ local function next_name(fallback: string): string
 	return if next_round == "Fetch"
 		then "Fetch frenzy"
 		elseif next_round == "Tag" or next_round == "Tangle" then next_round
+		elseif next_round == "Football" then "Square football"
 		else fallback
 end
 
@@ -251,6 +252,56 @@ function TagView.update_fetch(view: TagView, shown: any)
 		table.insert(lines, "")
 		local fallback = if #order >= 2 then "Tag" else "Fetch frenzy"
 		table.insert(lines, `Next: {next_name(fallback)} in {math.ceil(shown.left)}`)
+		local bots = bots_line(order)
+		if bots then
+			table.insert(lines, bots)
+		end
+		view.board_text.Text = table.concat(lines, "\n")
+	end
+end
+
+-- shown: FootballHost.read's table; names and colors: the teams'.
+function TagView.update_football(view: TagView, shown: any, names: { string }, colors: { Color3 })
+	local mine, team = 0, 0
+	for _, p in shown.players do
+		if p.id == view.own then
+			mine, team = p.points, p.team
+		end
+	end
+	view.points.Text = `{mine} points`
+	view.board.Visible = shown.phase == "scores"
+	-- The banner keeps to the score, on your team's color; which goal to
+	-- score in goes on the controls line, so neither wraps.
+	local aim = if team > 0 then `Score in the {string.lower(names[3 - team])} goal   ` else ""
+	view.legend.Text = `{aim}WASD: Move   Space/Shift: Plant   E: Kick   H: Hide`
+	view.legend.Visible = not view.legend_hidden
+	local score = `{names[1]} {shown.goals[1]} - {shown.goals[2]} {names[2]}`
+	if shown.phase == "waiting" then
+		view.banner.Text = "Square football: waiting for another dog"
+		view.banner.BackgroundColor3 = NAVY
+		view.clock.Text = "-:--"
+	elseif shown.phase == "playing" then
+		view.banner.Text = if shown.cheer then `Goal!   {score}` else score
+		view.banner.BackgroundColor3 = if team > 0 then colors[team] else NAVY
+		view.clock.Text = mmss(shown.left)
+	else
+		view.banner.Text = score
+		view.banner.BackgroundColor3 = SAFFRON
+		view.clock.Text = "0:00"
+		local g1, g2 = shown.goals[1], shown.goals[2]
+		local heading = if g1 == g2
+			then "A draw. Good dogs, all of you."
+			else `{names[if g1 > g2 then 1 else 2]} wins!`
+		local order = table.clone(shown.players)
+		table.sort(order, function(a, b)
+			return a.points > b.points
+		end)
+		local lines = { heading, "" }
+		for k, p in order do
+			table.insert(lines, `{k}. {TagView.name(p.id)} ({names[p.team] or "?"})   {p.points}`)
+		end
+		table.insert(lines, "")
+		table.insert(lines, `Next: {next_name("Fetch frenzy")} in {math.ceil(shown.left)}`)
 		local bots = bots_line(order)
 		if bots then
 			table.insert(lines, bots)
