@@ -114,6 +114,7 @@ Round.OnClientEvent:Connect(function(msg)
 			fresh_fetch = s.event
 			TagView.update_fetch(hud, s)
 			InviteCard.update(invite_card, s.phase)
+			Controls.set_scoreboard(s.phase == "scores")
 			FetchView.update(fetch_view, s, player.UserId)
 		end
 	elseif kind == "T" then
@@ -134,6 +135,7 @@ Round.OnClientEvent:Connect(function(msg)
 			was_stopped = now_stopped
 			TagView.update(hud, s)
 			InviteCard.update(invite_card, s.phase)
+			Controls.set_scoreboard(s.phase == "scores")
 		end
 	end
 end)

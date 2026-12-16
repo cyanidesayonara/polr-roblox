@@ -22,6 +22,7 @@ local stick_input: InputObject? = nil
 local stick_origin = Vector2.zero
 local plant_touches: { [InputObject]: boolean } = {}
 local barked = false
+local bark_button: TextButton? = nil
 
 local function round(frame: GuiObject)
 	local corner = Instance.new("UICorner")
@@ -124,6 +125,7 @@ local function build_touch(parent: Instance)
 		plant_touches[input] = nil
 	end)
 	local bark = button(gui, "BARK", MAGENTA, 86, UDim2.new(1, -176, 1, -40))
+	bark_button = bark
 	bark.InputBegan:Connect(function(input)
 		if pressing(input) then
 			barked = true
@@ -147,6 +149,15 @@ function Controls.init(player_gui: Instance)
 			barked = true
 		end
 	end)
+end
+
+-- The touch Bark button hides while the scoreboard is up: a bark does
+-- nothing between rounds (FetchHost.bark and TagHost.bark), and on phones
+-- in landscape the board covers it.
+function Controls.set_scoreboard(up: boolean)
+	if bark_button then
+		bark_button.Visible = not up
+	end
 end
 
 local function key(...: Enum.KeyCode): boolean

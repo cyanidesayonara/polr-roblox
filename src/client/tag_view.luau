@@ -83,6 +83,9 @@ function TagView.new(player_gui: Instance, own: number): TagView
 	board_text.Font = Enum.Font.GothamBold
 	board_text.TextSize = 22
 	board_text.TextYAlignment = Enum.TextYAlignment.Top
+	-- Wraps rather than runs past the board: "Bots next round: Easy, a step
+	-- down" is wider than its 328 px (BACKLOG item 34).
+	board_text.TextWrapped = true
 	board_text.Parent = board
 	board.Parent = gui
 
