@@ -17,6 +17,9 @@ this order:
    money rules, the content brief); `docs/PLAN.md` wins where they differ
 4. `docs/TOOLING.md`: the tools, how to run them, what does not work
 5. `docs/BACKLOG.md`: take the top item you can
+6. `docs/SERIES.md`: what the series shares (the logo, Millie, your human,
+   the palette, the fonts, the voice) before anything a player sees; its
+   master copy is in PoLR 1's repo
 
 ## Sister projects (read only)
 
