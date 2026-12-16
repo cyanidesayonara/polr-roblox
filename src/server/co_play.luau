@@ -57,7 +57,7 @@ local function grant(id: number, came: "invited" | "inviter"): boolean
 		p:SetAttribute("FriendCoat", true)
 	end
 	if SHOW and granted then
-		print(`co-play: Friend coat for {id} ({came})`)
+		print(`co-play: Friend collar for {id} ({came})`)
 	end
 	return granted
 end

@@ -93,3 +93,14 @@ Each says who decided and when.
       repo as long as its tests pass, with its pose checks, until a round
       needs it or it is removed; the next networking item shrinks scheme
       A's snapshot to 50 KB/s at 4 pairs.
+15. **One identity across the series; the dog is Millie (amends 6).**
+    Santtu, 2026-12-16. Leash Party shares what `docs/SERIES.md` says with
+    PoLR 1 and PoLR 2: PoLR 1's box-art wordmark (LEASH PARTY set the same
+    way, LEASH in its red, with "A Path of Leash Resistance game"), the
+    Trencadis palette, the fonts and the voice. The dog is Millie, built
+    from Studio parts: black, ears set high and folded over, grey muzzle and
+    grizzled crown, white blaze and toes, her red collar with its yellow
+    tag. Decision 6 still holds for art: no commissioned art and no meshes
+    or designs taken from PoLR 2; the character is shared, not the assets.
+    The file is a copy; PoLR 1's repo holds the master.
+

@@ -465,6 +465,13 @@ goes to feel.
 29. **Launch kit.** Done when there is a gameplay video, three honest
     thumbnails of dogs tangling (each live 7 days or more) and accurate
     metadata. Needs Santtu's yes before anything is uploaded.
+    Drafted 2026-12-16 in `docs/launch/`: the metadata (description,
+    genre, devices, maturity answers), three 1920x1080 thumbnails from
+    bots-only play in Studio and a 30 s draft video in
+    `out/launch/` (not in git). One thumbnail is strong (two leashes
+    crossed by the fountain); bots rarely tangle for long, so the other
+    two and the video are stand-ins until a session with people is
+    recorded. Nothing is uploaded; the title is still open (docs/PLAN.md).
 30. **Whirl push-out jumps.** Found 2026-12-15 while measuring item 25:
     during a whirl with the leash on a solid, a body can jump up to
     0.43 m in one tick (50 m/s) when it is pushed out, a visible pop. Done
@@ -588,3 +595,21 @@ goes to feel.
     tick: the stretch cap now moves a crossed leash's ends at most
     `CAP_STEP` a tick, as it did only for a leash on a solid. Humans
     still walk the usual loop, not a tighter one round the fountain.
+36. **Millie and your human (decision 15).** The follow-up PR 53 named.
+    Done when every dog reads as Millie and every human as the series'
+    default him (`docs/SERIES.md`), and pairs are told apart by collar
+    and leash. Built 2026-12-16 in `src/client/pair_view.luau`: Millie is
+    black with a darker belly, ears set high with the tips folded forward,
+    a grey-brown face, light grey muzzle and beard, a silver grizzled
+    crown, round eyes with catchlights, a white blaze, long legs with
+    white toes and her collar, wider than her body so it shows from above,
+    with a yellow tag. The human has short brown hair, a blue shirt, slate
+    trousers, off-white sneakers and a navy reel in the leash hand. The
+    coat picker now picks the collar ("Collar: Red", C to cycle): Red
+    (hers, the default), Saffron, Turquoise, Leaf and Cream free, Magenta
+    and Midnight on the pass, and the Friend collar for referrals; the
+    leash takes the collar's color. Everyone else's pair gets a seat color
+    from the free ones this player has not picked. A pick is still seen by
+    its player only, as coats were. Bots are Millie too; PoLR 1's other
+    dogs for bots wait on Santtu. The code keeps the "coat" names
+    (`Coats`, the `FriendCoat` attribute) so saved rewards stay valid.

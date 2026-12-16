@@ -40,14 +40,11 @@ local SchemeB = require("./scheme_b")
 local TagView = require("./tag_view")
 local TangleView = require("./tangle_view")
 
-local OWN_LEASH = Color3.fromHex("#e5487a")
-local OTHER_LEASH = Color3.fromHex("#f4f1ea")
-local COATS = {
-	Color3.fromHex("#ffb020"),
-	Color3.fromHex("#8bcb3c"),
-	Color3.fromHex("#1fc9b7"),
-	Color3.fromHex("#fff1d6"),
-}
+-- Every dog is Millie (docs/SERIES.md); a pair's collar and leash share
+-- its color. This player picks theirs (Coats); everyone else's comes from
+-- their seat, from the free colors this player has not picked.
+local MAGENTA = Color3.fromHex("#e5487a")
+local SAFFRON = Color3.fromHex("#ffb020")
 local PLACA_MIDDLE = Vector3.new(20, 0, 20)
 
 local player = Players.LocalPlayer
@@ -159,15 +156,28 @@ end)
 
 -- One view per player's pair, made when it first shows and dropped when it
 -- goes.
-type Views = { pair: PairView.PairView, leash: LeashView.LeashView }
+type Views = { pair: PairView.PairView, leash: LeashView.LeashView, seat: number }
 local views: { [number]: Views } = {}
 local bark_pending = false
-local own_coat: Color3 = COATS[1]
+local own_coat: Color3 = Coats.FREE[1].color
+
+-- The color of the pair in seat for this player, who picked own_coat.
+local function seat_color(seat: number): Color3
+	local left = {}
+	for _, c in Coats.FREE do
+		if c.color ~= own_coat then
+			table.insert(left, c.color)
+		end
+	end
+	return left[(seat - 1) % #left + 1]
+end
+
 local coat_picker = Coats.new(player_gui, player.UserId, 1, function(color: Color3)
 	own_coat = color
-	local mine = views[player.UserId]
-	if mine then
-		PairView.set_coat(mine.pair, color)
+	for id, v in views do
+		local c = if id == player.UserId then color else seat_color(v.seat)
+		PairView.set_collar(v.pair, c)
+		LeashView.set_color(v.leash, c)
 	end
 end)
 own_coat = Coats.current(coat_picker)
@@ -204,10 +214,11 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		seen[d.id] = true
 		local v = views[d.id]
 		if v == nil then
-			local coat = if d.own then own_coat else COATS[(d.seat - 1) % #COATS + 1]
+			local color = if d.own then own_coat else seat_color(d.seat)
 			v = {
-				pair = PairView.new(workspace, coat, display_name(d.id)),
-				leash = LeashView.new(#d.rope, if d.own then OWN_LEASH else OTHER_LEASH),
+				pair = PairView.new(workspace, color, display_name(d.id)),
+				leash = LeashView.new(#d.rope, color),
+				seat = d.seat,
 			}
 			views[d.id] = v
 		elseif #v.pair.name_label.Text == 0 then
@@ -235,10 +246,10 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 			local tag = fresh_tag
 			if tag and tag.to == d.id then
 				PairView.say(v.pair, "Tagged!", 1.2)
-				PairView.burst(v.pair, OWN_LEASH, 14)
+				PairView.burst(v.pair, MAGENTA, 14)
 			elseif tag and tag.from == d.id then
 				PairView.say(v.pair, if tag.kind == "wrap" then "Wrapped! +5" else "Got you!", 1.2)
-				PairView.burst(v.pair, COATS[1], if tag.kind == "wrap" then 24 else 14)
+				PairView.burst(v.pair, SAFFRON, if tag.kind == "wrap" then 24 else 14)
 			end
 		else
 			d.pose.stopped = false
@@ -258,7 +269,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 					elseif ev.kind == "ball" then "Ball! +1"
 					else "Bone! +1"
 				PairView.say(v.pair, word, 1.2)
-				PairView.burst(v.pair, COATS[1], if ev.kind == "stick" then 26 else 16)
+				PairView.burst(v.pair, SAFFRON, if ev.kind == "stick" then 26 else 16)
 			end
 		end
 		PairView.update(v.pair, d.pose, dt)
