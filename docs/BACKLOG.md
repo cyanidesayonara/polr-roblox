@@ -529,7 +529,15 @@ goes to feel.
     seeds she averaged 44.5 points with whirls against 38.3 without. The
     item 23 tuning still makes a close race (she wins all six, the best
     bot within 80 to 89% on five), so it stands; the test now sums four
-    seeds. Not built: whirling in Tag to get away from whoever is it.
+    seeds. Tag built 2026-12-16: a bot that is not it, with it within
+    8 m but beyond the 5 m where it runs, may whirl round a pole within
+    5 m on the same terms as in Fetch (half the time, then 6 s before
+    weighing another). The whirl ends when it closes inside 5 m, the bot
+    becomes it, or the round ends. Over four bots-only rounds (seeds
+    4242, 7, 99 and 1) it gave 38 flings and 33 tags, against 5 and 36
+    without; 12 m gave 47 and 29, too few tags. `bots_test.luau` asks
+    for 6 flings in its Tag round (13 now), and `bot_whirl_test.luau`
+    covers starting and stopping a whirl.
 34. **Bot difficulty levels.** Santtu, PR 41: "there could be different
     levels of difficulty". Item 23's tuning is the middle level. Done when
     a server can run easier and harder bots (the handicaps of item 23 as

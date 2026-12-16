@@ -4,7 +4,8 @@
 -- until the whirl arms (WhirlSim). A whirl moves her human 5 to 8 m in
 -- about 2 s against 0.62 m/s walking, but lapping and arming take 4 to
 -- 6 s and want a pole close by, so a bot tries one only now and then, for
--- a treasure far from where her human is headed. Pure Luau.
+-- a treasure far from where her human is headed, or in Tag to get away
+-- from whoever is it. Pure Luau.
 local InputFrame = require("./input_frame")
 
 local BotWhirl = {
@@ -56,20 +57,19 @@ function BotWhirl.nearest(poles: { Pole }, p: vector): Pole?
 	return best
 end
 
--- Starts a whirl when one would pay: the treasure lies FAR from where her
--- human is headed and a pole is near her. u1 and u2 are fresh draws in
--- [0, 1). Returns whether a whirl started.
-function BotWhirl.consider(
+-- Starts a whirl round the pole nearest the dog, if one is near, CHANCE
+-- of the time; either way she weighs no other for EVERY seconds. u1 and u2
+-- are fresh draws in [0, 1). Returns whether a whirl started. Tag's bots
+-- call it to get away from whoever is it.
+function BotWhirl.start(
 	p: Plan,
 	poles: { Pole },
 	dog: vector,
-	headed: vector,
-	goal: vector,
 	clock: number,
 	u1: number,
 	u2: number
 ): boolean
-	if p.pole ~= nil or clock < p.next or flat(headed, goal) < BotWhirl.FAR then
+	if p.pole ~= nil or clock < p.next then
 		return false
 	end
 	local pole = BotWhirl.nearest(poles, dog)
@@ -88,6 +88,32 @@ function BotWhirl.consider(
 	return true
 end
 
+-- Ends a whirl under way, as if it were over.
+function BotWhirl.stop(p: Plan, clock: number)
+	if p.pole ~= nil then
+		p.pole = nil
+		p.next = clock + BotWhirl.EVERY
+	end
+end
+
+-- Starts a whirl when one would pay: the treasure lies FAR from where her
+-- human is headed and a pole is near her (BotWhirl.start).
+function BotWhirl.consider(
+	p: Plan,
+	poles: { Pole },
+	dog: vector,
+	headed: vector,
+	goal: vector,
+	clock: number,
+	u1: number,
+	u2: number
+): boolean
+	if flat(headed, goal) < BotWhirl.FAR then
+		return false
+	end
+	return BotWhirl.start(p, poles, dog, clock, u1, u2)
+end
+
 -- This tick's input while a whirl is under way, or nil once it is over:
 -- her human whirls or flies, or it took too long.
 function BotWhirl.step(p: Plan, me: Sight, clock: number): InputFrame.InputFrame?
@@ -96,8 +122,7 @@ function BotWhirl.step(p: Plan, me: Sight, clock: number): InputFrame.InputFrame
 		return nil
 	end
 	if me.whirling or me.flung or clock > p.ends then
-		p.pole = nil
-		p.next = clock + BotWhirl.EVERY
+		BotWhirl.stop(p, clock)
 		return nil
 	end
 	local c = pole.center

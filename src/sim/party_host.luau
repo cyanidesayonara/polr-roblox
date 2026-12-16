@@ -362,7 +362,15 @@ local function bot_inputs(h: PartyHost)
 	for _, id in h.bots do
 		local b = h.brains[id]
 		local f = if h.mode == "Tag"
-			then BotBrain.tag(b, h.tag, id, h.scheme.where, SimClock.DT)
+			then BotBrain.tag(
+				b,
+				h.tag,
+				id,
+				h.scheme.where,
+				SimClock.DT,
+				h.poles,
+				h.scheme.fetch_where
+			)
 			else BotBrain.fetch(b, h.fetch, id, h.scheme.fetch_where, SimClock.DT, h.poles)
 		feed(id, f)
 	end

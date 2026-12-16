@@ -51,25 +51,30 @@ local function play_round(
 	return r, flings
 end
 
-T.test("four bots play a whole round of Tag, tagging and keeping every promise", function()
-	local h = PartyHost.new("A", SEED, { locked = "Tag", bots_alone = true })
-	T.eq(#h.bots, BotRoster.FILL, "four bots seated")
-	T.eq(#h.tag.ids, 4, "four pairs in Tag")
-	local round = h.tag.round
-	local r = play_round(h, round)
-	T.eq(table.concat(Soak.describe(r), "\n"), "", "promises kept")
-	T.ok(#round.tags >= 6, `bots tag each other ({#round.tags} tags)`)
-	local tagged: { [number]: boolean } = {}
-	for _, tag in round.tags do
-		tagged[tag.to] = true
+T.test(
+	"four bots play a whole round of Tag, tagging, whirling and keeping every promise",
+	function()
+		local h = PartyHost.new("A", SEED, { locked = "Tag", bots_alone = true })
+		T.eq(#h.bots, BotRoster.FILL, "four bots seated")
+		T.eq(#h.tag.ids, 4, "four pairs in Tag")
+		local round = h.tag.round
+		local r, flings = play_round(h, round)
+		T.eq(table.concat(Soak.describe(r), "\n"), "", "promises kept")
+		-- Item 33: a bot not it whirls round a pole now and then to get away.
+		T.ok(flings >= 6, `bots whirl away from it ({flings} flings; none without whirls)`)
+		T.ok(#round.tags >= 6, `bots tag each other ({#round.tags} tags)`)
+		local tagged: { [number]: boolean } = {}
+		for _, tag in round.tags do
+			tagged[tag.to] = true
+		end
+		local it_once = 0
+		for _ in tagged do
+			it_once += 1
+		end
+		T.ok(it_once >= 3, `it passes round the plaça ({it_once} pairs were it)`)
+		T.eq(h.tag.rest, 8, "the scoreboard shows")
 	end
-	local it_once = 0
-	for _ in tagged do
-		it_once += 1
-	end
-	T.ok(it_once >= 3, `it passes round the plaça ({it_once} pairs were it)`)
-	T.eq(h.tag.rest, 8, "the scoreboard shows")
-end)
+)
 
 T.test("four bots play a whole round of Fetch frenzy, whirling round the poles", function()
 	local h = PartyHost.new("A", SEED, { locked = "Fetch", bots_alone = true })
