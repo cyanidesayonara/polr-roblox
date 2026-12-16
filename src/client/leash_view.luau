@@ -32,6 +32,13 @@ function LeashView.new(points: number, color: Color3): LeashView
 	return view
 end
 
+-- The pair's color, which her collar shares (docs/SERIES.md, The leash).
+function LeashView.set_color(view: LeashView, color: Color3)
+	for _, b in view.beams do
+		b.Color = ColorSequence.new(color)
+	end
+end
+
 function LeashView.update(view: LeashView, points: { Vector3 })
 	for i, a in view.attachments do
 		a.Position = points[i]
