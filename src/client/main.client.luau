@@ -45,6 +45,7 @@ local TangleView = require("./tangle_view")
 -- their seat, from the free colors this player has not picked.
 local MAGENTA = Color3.fromHex("#e5487a")
 local SAFFRON = Color3.fromHex("#ffb020")
+local TURQUOISE = Color3.fromHex("#1fc9b7")
 local PLACA_MIDDLE = Vector3.new(20, 0, 20)
 
 local player = Players.LocalPlayer
@@ -260,7 +261,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 			end
 			if knot and knot.splash == d.id then
 				PairView.say(v.pair, "Splash! +10", 1.5)
-				PairView.burst(v.pair, COATS[3], 26)
+				PairView.burst(v.pair, TURQUOISE, 26)
 			end
 			local ev = fresh_fetch
 			if ev and ev.by == d.id then
