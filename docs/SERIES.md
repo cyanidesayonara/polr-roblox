@@ -16,7 +16,7 @@ contradicts this file, fix that doc or bring the conflict to Santtu.
 
 **Shared, in all three:** the name and the logo's lettering and colours,
 Millie, your human's look and part, the Trencadis palette and how it is
-used, the fonts, the voice, the leash's rules of colour, and a real,
+used, the fonts, the voice, the leash as the hero, and a real,
 specific Barcelona.
 
 **Each game's own:** how it is rendered (PoLR 1 flat vectors, PoLR 2 a
@@ -110,9 +110,11 @@ grey. Accents never decorate a character (at most a touch on a bag).
 ## The leash
 
 The rope is the hero of every game and the most saturated thing on screen.
-It is drawn in the player's colour, and a player's dog wears her collar in
-that colour too, so a pair reads as one. In PoLR 1 the leash is her
-collar's colour, so Millie's default leash is her red.
+Each game picks its own default leash colour (Santtu, 2026-12-16): PoLR 1
+draws it in her collar's colour, so red for Millie; PoLR 2's default is
+saffron; Leash Party chooses its own. Where players are told apart by
+colour, a player's leash and their dog's collar share it, so a pair reads
+as one.
 
 ## Type and voice
 
