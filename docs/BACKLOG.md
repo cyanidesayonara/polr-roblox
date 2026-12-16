@@ -446,8 +446,11 @@ goes to feel.
     session, and the card shows only where `CanSendGameInviteAsync`
     allows. It sits under the scoreboard on tall screens and left of it
     on short phones in landscape. The layout check is clean on desktop,
-    a Galaxy A06 and an iPhone 14, apart from the scoreboard covering the
-    Plant button, which was already on main. The reward is the Friend
+    a Galaxy A06 and an iPhone 14. Those checks also found the scoreboard
+    covering the touch Bark button on both phones. It now hides while the
+    scoreboard is up, since a bark does nothing between rounds. The board's
+    text now wraps, so item 34's "Bots next round" line fits (checked at a
+    real scoreboard on the A06, 2026-12-16). The reward is the Friend
     coat (sky blue): a player who joins from an invite gets it (from
     `GetJoinData().ReferredByPlayerId`), and so does whoever invited
     them, once each, however many friends join. It is kept in the
