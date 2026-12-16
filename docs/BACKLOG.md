@@ -501,6 +501,16 @@ goes to feel.
     (at least 4 wins, the best bots at 76% of her points: 80% now, 67% at
     PR 41's too-easy tuning), as one round goes either way when the
     physics changes.
+    Eased 2026-12-16: Tag seed 8793 still popped a whirling human 0.697 m
+    in a tick. Her leash was wound on a bench and the cap, unlimited while
+    she whirls, swung her round it. While a whirl's leash is held by a
+    solid or another leash, the cap now moves her at most
+    `SimWorld.WHIRL_HELD_STEP` (0.35 m) a tick. Over 104 runs (84 soak
+    runs of 60 s and 20 bots-only Tag rounds) a whirling human now moves
+    at most 0.45 m a tick, so `Soak.WHIRL_TICK_MOVE` drops from 0.55 to
+    0.5, and no new breach appeared (Tag 0 of 20 runs, was 1; Tangle 0
+    of 20). The soak's one other breach, street seed 8 (a leash past its
+    cap while a whirl cools down), is on main too.
 31. **Scheme A's snapshot within 50 KB/s at four pairs.** From decision 14.
     Built 2026-12-15: snapshots send the world in a network form
     (`SimWorld.state(w, true)`, `src/sim/rope_wire.luau`): each leash

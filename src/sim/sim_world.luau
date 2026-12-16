@@ -60,6 +60,10 @@ local SimWorld = {
 	-- leash ran past its cap longer than the soak allows; a free leash and
 	-- a whirling human keep the whole move, as the goldens rest on it.
 	CAP_STEP = 0.2, -- m
+	-- m the cap moves a whirling human a tick while her leash is held by a
+	-- solid or another leash: unlimited, it swung her 0.76 m round a bench
+	-- in one tick (BACKLOG item 30). The orbit makes up the rest next tick.
+	WHIRL_HELD_STEP = 0.35,
 }
 
 export type Options = {
@@ -256,13 +260,15 @@ local function hold_cap(
 	-- Whirling, the dog moves at most CAP_STEP too; the human, whom the
 	-- orbit pulls round, keeps the whole move.
 	local limit_d = if spinning then SimWorld.CAP_STEP else limit
+	local limit_h = if spinning and held then SimWorld.WHIRL_HELD_STEP else limit
 	local share = if first_human then 0 else RopeEnds.cap_share(tug.dog_mass, tug.human_mass)
 	local reach_d = RopeEnds.reach(rope, 1)
 	local want_d = math.min(over * share, reach_d)
 	local got_d, used_d =
 		SimWorld.cap_body(w, dog, nil, RopeEnds.cap_end(rope, 1, want_d), want_d, limit_d)
 	local want_h = math.min(over - got_d, RopeEnds.reach(rope, 2))
-	local got_h = SimWorld.cap_body(w, nil, human, RopeEnds.cap_end(rope, 2, want_h), want_h, limit)
+	local got_h =
+		SimWorld.cap_body(w, nil, human, RopeEnds.cap_end(rope, 2, want_h), want_h, limit_h)
 	-- An anchor stays put: what a lifted rope cannot take, the rope slides
 	-- off (let_go), never the dog. But a human a solid stops (kept under
 	-- CAP_HOLD_KEPT of his move) is no end to slide to: then the dog meets
