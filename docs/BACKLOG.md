@@ -613,3 +613,14 @@ goes to feel.
     its player only, as coats were. Bots are Millie too; PoLR 1's other
     dogs for bots wait on Santtu. The code keeps the "coat" names
     (`Coats`, the `FriendCoat` attribute) so saved rewards stay valid.
+37. **Sound.** The game had none. Done when every bark, point, tag, knot,
+    splash, round start and scoreboard is heard, from Roblox's licensed
+    library only (Santtu, 2026-12-16: "go with licensed library for now").
+    Built 2026-12-16 in `src/client/sounds.luau` on the audio API: a
+    sound with a place plays from there and is heard from the camera, so a
+    bark across the plaça is quieter than your own; whistle and scoreboard
+    sting play flat. Barks are a pitched-up Pro Sound Effects coyote bark
+    standing in for Millie's own, which Santtu may record; every sound is
+    one row of `Sounds.LIBRARY`, so the swap is one line (and an upload,
+    which needs Santtu's yes). Checked in Studio: all nine clips load, each
+    fires in play and none is cut short.

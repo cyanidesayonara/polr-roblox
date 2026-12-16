@@ -35,6 +35,7 @@ local LeashView = require("./leash_view")
 local PairView = require("./pair_view")
 local PlacaView = require("./placa_view")
 local Scene = require("./scene")
+local Sounds = require("./sounds")
 local SchemeA = require("./scheme_a")
 local SchemeB = require("./scheme_b")
 local TagView = require("./tag_view")
@@ -85,6 +86,7 @@ local rig = CameraRig.new(workspace.CurrentCamera, PLACA_MIDDLE)
 local player_gui = player:WaitForChild("PlayerGui")
 Controls.init(player_gui)
 local hud = TagView.new(player_gui, player.UserId)
+Sounds.start()
 local fetch_view = FetchView.new(workspace, player_gui)
 local invite_card = InviteCard.new(player_gui)
 local tangle_view = TangleView.new(workspace)
@@ -102,6 +104,20 @@ local fresh_tag: any = nil
 local fresh_fetch: any = nil
 local fresh_knot: any = nil -- { bark: Bark?, splash: number } from Tangle
 local was_stopped = false
+local last_phase: string? = nil
+
+-- A whistle when a round starts and a sting when its scores show; not on
+-- joining mid-round.
+local function phase_sound(phase: string)
+	if last_phase ~= nil and phase ~= last_phase then
+		if phase == "playing" then
+			Sounds.play("whistle")
+		elseif phase == "scores" then
+			Sounds.play("scores")
+		end
+	end
+	last_phase = phase
+end
 Round.OnClientEvent:Connect(function(msg)
 	if typeof(msg) ~= "buffer" then
 		return
@@ -117,6 +133,7 @@ Round.OnClientEvent:Connect(function(msg)
 			was_stopped = false
 			FetchView.clear(fetch_view)
 			fresh_knot = { bark = s.bark, splash = s.splash }
+			phase_sound(s.phase)
 			TagView.update_tangle(hud, s)
 			InviteCard.update(invite_card, s.phase)
 			Controls.set_scoreboard(s.phase == "scores")
@@ -127,6 +144,7 @@ Round.OnClientEvent:Connect(function(msg)
 			shown = nil
 			was_stopped = false
 			fresh_fetch = s.event
+			phase_sound(s.phase)
 			TagView.update_fetch(hud, s)
 			InviteCard.update(invite_card, s.phase)
 			Controls.set_scoreboard(s.phase == "scores")
@@ -148,6 +166,7 @@ Round.OnClientEvent:Connect(function(msg)
 				scheme.stop_human(TagRound.BARK_STOP)
 			end
 			was_stopped = now_stopped
+			phase_sound(s.phase)
 			TagView.update(hud, s)
 			InviteCard.update(invite_card, s.phase)
 			Controls.set_scoreboard(s.phase == "scores")
@@ -227,6 +246,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		end
 		if d.barked or (d.own and bark) then
 			PairView.bark(v.pair)
+			Sounds.play("bark", d.pose.dog_at, d.id)
 		end
 		local round = shown
 		if round then
@@ -247,6 +267,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 			local tag = fresh_tag
 			if tag and tag.to == d.id then
 				PairView.say(v.pair, "Tagged!", 1.2)
+				Sounds.play(if tag.kind == "wrap" then "wrap" else "tag", d.pose.dog_at)
 				PairView.burst(v.pair, MAGENTA, 14)
 			elseif tag and tag.from == d.id then
 				PairView.say(v.pair, if tag.kind == "wrap" then "Wrapped! +5" else "Got you!", 1.2)
@@ -258,9 +279,13 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 			local knot = fresh_knot
 			if knot and knot.bark and knot.bark.by == d.id then
 				PairView.say(v.pair, `Knot! {knot.bark.count}`, 2)
+				if knot.bark.count > 0 then
+					Sounds.play("knot", d.pose.dog_at, d.id)
+				end
 			end
 			if knot and knot.splash == d.id then
 				PairView.say(v.pair, "Splash! +10", 1.5)
+				Sounds.play("splash", d.pose.human_at)
 				PairView.burst(v.pair, TURQUOISE, 26)
 			end
 			local ev = fresh_fetch
@@ -270,6 +295,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 					elseif ev.kind == "ball" then "Ball! +1"
 					else "Bone! +1"
 				PairView.say(v.pair, word, 1.2)
+				Sounds.play(if ev.kind == "stick" then "big_pickup" else "pickup", d.pose.dog_at)
 				PairView.burst(v.pair, SAFFRON, if ev.kind == "stick" then 26 else 16)
 			end
 		end
