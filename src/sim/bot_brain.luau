@@ -8,10 +8,13 @@
 -- what the leash lets it reach from where its human is headed, and gives
 -- up a treasure it makes no headway toward. Built from the soak's monkeys (tests/lib/soak.luau). Pure Luau,
 -- deterministic for a given seed.
+local BallSim = require("./ball_sim")
 local BotWhirl = require("./bot_whirl")
 local DogSim = require("./dog_sim")
 local FetchHost = require("./fetch_host")
 local FetchRound = require("./fetch_round")
+local FootballHost = require("./football_host")
+local FootballRound = require("./football_round")
 local InputFrame = require("./input_frame")
 local TagHost = require("./tag_host")
 local TagRound = require("./tag_round")
@@ -66,6 +69,15 @@ local BotBrain = {
 	CUT_TIME = 6.0, -- s
 	-- Leashes a bot weaves through before she holds her knot, by level.
 	WEAVE = { easy = 1, normal = 2, hard = 3 },
+	-- Square football: a dog with a teammate nearer the ball guards her own
+	-- goal this far out toward the ball; the one nearest runs at the ball
+	-- from behind it and barks a kick when facing within KICK_AIM (a dot
+	-- product) of the goal she attacks.
+	GUARD = 3.0, -- m
+	KICK_AIM = 0.7,
+	-- The plaça's open ground, inside its walls (faces at 4.2 and 35.8).
+	PITCH_MIN = 4.9, -- m
+	PITCH_MAX = 35.1,
 }
 
 -- How hard a bot plays (BACKLOG item 34): its handicaps. "normal" is the
@@ -563,6 +575,86 @@ local function tangle_think(
 	local l = vector.magnitude(away)
 	local goal = if l > 0.01 then m + away / l * BotBrain.CUT else m
 	return toward(b, me.dog, goal)
+end
+
+-- Square football: the bot nearest the ball on her team gets behind it on
+-- the line to the goal she attacks and runs through it, kicking when she
+-- faces that goal; the others guard their own goal.
+local function football_think(
+	b: Brain,
+	h: FootballHost.FootballHost,
+	id: number,
+	pitch: FootballHost.Pitch
+): InputFrame.InputFrame
+	local i = pitch.index(id)
+	local k = table.find(h.ids, id)
+	if i == 0 or k == nil then
+		return b.frame
+	end
+	local w = pitch.world()
+	local dog = w.dogs[i]
+	local me: At = { dog = dog.position, human = w.humans[i].position }
+	local r = h.round
+	if h.rest > 0 or #h.ids < 2 or not FootballRound.live(r) then
+		return heel(b, me)
+	end
+	local team = r.team[k]
+	local ball = r.ball.position
+	local mine = Vec.flat_distance(me.dog, ball)
+	local own = FootballRound.target(3 - team)
+	-- Guard only while the ball is in her own half: past it, all attack.
+	local home = math.abs(ball.z - own.z) < math.abs(ball.z - FootballRound.target(team).z)
+	local mates: { number } = if home then h.ids else {}
+	for j, other in mates do
+		local oi = if other ~= id and r.team[j] == team then pitch.index(other) else 0
+		if oi > 0 and Vec.flat_distance(w.dogs[oi].position, ball) < mine then
+			local out = Vec.flat(ball - own)
+			local l = vector.magnitude(out)
+			return toward(b, me.dog, if l > 0.01 then own + out / l * BotBrain.GUARD else own)
+		end
+	end
+	local dir = Vec.normalized(Vec.flat(FootballRound.target(team) - ball))
+	local from = Vec.flat(me.dog - ball)
+	local reach = BallSim.RADIUS + DogSim.RADIUS
+	if vector.dot(from, dir) > -0.2 then
+		-- On the goal side of the ball: round it, on whichever side she is.
+		local side = vector.create(-dir.z, 0, dir.x)
+		if vector.dot(from, side) < 0 then
+			side = -side
+		end
+		return toward(b, me.dog, ball + side * (reach + 0.6) - dir * 0.5)
+	end
+	local near = mine <= BallSim.RADIUS + BallSim.KICK_REACH * 0.8
+	local facing = Vec.normalized(Vec.flat(dog.facing))
+	local buttons = if near and vector.dot(facing, dir) > BotBrain.KICK_AIM
+		then InputFrame.BARK
+		else 0
+	-- Behind the ball, kept on open ground: against a wall she comes in
+	-- along it instead.
+	local behind = ball - dir * (reach + 0.3)
+	behind = vector.create(
+		math.clamp(behind.x, BotBrain.PITCH_MIN, BotBrain.PITCH_MAX),
+		0,
+		math.clamp(behind.z, BotBrain.PITCH_MIN, BotBrain.PITCH_MAX)
+	)
+	if not near and Vec.flat_distance(me.dog, behind) > 0.5 then
+		return toward(b, me.dog, behind, buttons)
+	end
+	return toward(b, me.dog, ball + dir * 2, buttons)
+end
+
+-- Bot id's input for this tick of Square football, on the server's pitch.
+function BotBrain.football(
+	b: Brain,
+	h: FootballHost.FootballHost,
+	id: number,
+	pitch: FootballHost.Pitch,
+	dt: number
+): InputFrame.InputFrame
+	if not table.find(h.ids, id) or not due(b, dt) then
+		return b.frame
+	end
+	return hold(b, football_think(b, h, id, pitch))
 end
 
 -- Bot id's input for this tick of Tangle; where, the server's tangle_where.

@@ -3,6 +3,7 @@
 -- rotation after Tag where the server steps the plaça (scheme A), four
 -- bots knot their leashes through a whole round with every sim promise
 -- kept, and its message carries scores, crossings, a bark and a splash.
+local FootballRound = require("../../src/sim/football_round")
 local PartyHost = require("../../src/sim/party_host")
 local SimClock = require("../../src/sim/sim_clock")
 local Soak = require("../lib/soak")
@@ -57,12 +58,15 @@ local function next_round(h: PartyHost.PartyHost): string
 	return h.mode
 end
 
-T.test("Fetch frenzy, Tag and Tangle take turns with two pairs or more", function()
+T.test("Fetch frenzy, Tag, Tangle and Square football take turns with two pairs or more", function()
 	local h = PartyHost.new("A", SEED)
-	PartyHost.tune(
-		h,
-		{ fetch_seconds = 30, tag_seconds = 30, tangle_seconds = 30, scoreboard_seconds = 3 }
-	)
+	PartyHost.tune(h, {
+		fetch_seconds = 30,
+		tag_seconds = 30,
+		tangle_seconds = 30,
+		football_seconds = 30,
+		scoreboard_seconds = 3,
+	})
 	PartyHost.join(h, 1001)
 	T.eq(h.mode, "Fetch", "the first round is Fetch frenzy")
 	T.eq(PartyHost.next_mode(h), "Tag", "Tag is next")
@@ -71,12 +75,20 @@ T.test("Fetch frenzy, Tag and Tangle take turns with two pairs or more", functio
 	T.eq(next_round(h), "Tangle", "then Tangle")
 	T.eq(h.tangle.round.elapsed, 0, "a fresh Tangle round")
 	T.eq(#h.tangle.ids, 4, "every pair plays it")
+	T.eq(PartyHost.next_mode(h), "Football", "Square football is next")
+	T.eq(next_round(h), "Football", "then Square football")
+	T.eq(h.football.round.elapsed, 0, "a fresh football round")
+	T.eq(#h.football.ids, 4, "every pair plays it, two a side")
 	T.eq(next_round(h), "Fetch", "then Fetch frenzy again")
 	T.eq(h.fetch.round.elapsed, 0, "a fresh Fetch round")
-	PartyHost.tune(h, { fetch_seconds = 180, tag_seconds = 180, tangle_seconds = 180 })
+	PartyHost.tune(
+		h,
+		{ fetch_seconds = 180, tag_seconds = 180, tangle_seconds = 180, football_seconds = 240 }
+	)
 	PartyHost.tune(h, { scoreboard_seconds = 8 })
 	next_round(h)
 	T.eq(TangleRound.LENGTH, 180, "lengths back")
+	T.eq(FootballRound.LENGTH, 240, "football's length back")
 	T.eq(TangleHost.REST, 8, "scoreboard back")
 end)
 

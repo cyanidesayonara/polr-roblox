@@ -52,7 +52,8 @@
   38): a new body in the sim, pushed by dogs, swept by ropes,
   hit by flung humans, bouncing off walls and props. The biggest piece of
   any round here. Large.
-- Goals, teams, kick-off, score: medium.
+- Goals, teams, kick-off, score: medium. Built 2026-12-16 (BACKLOG item
+  39), with the bots and the view.
 - Human routes per team half: small.
 - Network: the ball touches everyone, so it needs one owner. Under
   scheme A the server owns it for free. Under scheme B the server must

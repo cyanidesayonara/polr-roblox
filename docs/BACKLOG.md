@@ -660,3 +660,25 @@ goes to feel.
     Its state is 21 bytes for the snapshot. Nothing in the game uses it
     yet: the round (teams, goals, kick-off, score, rotation, bots, the
     view) is the next PR.
+39. **Square football in the rotation.** Item 38's ball, as a round
+    (`docs/rounds/square-football.md`). Done when two teams play it after
+    Tangle with two pairs or more, goals score, the round ends at time or
+    five goals, bots play both ends and clients see the ball, the goals
+    and the teams. Built 2026-12-16 in `src/sim/football_round.luau` and
+    `football_host.luau`: alternate seats split the teams, a joiner goes
+    to the smaller one and a leave that leaves them two apart moves one
+    pair over. Team 1 (Red) defends the north goal, team 2 (Blue) the
+    south one: 4 m mouths in the middle of those walls, 1.5 m deep, a goal
+    the whole ball past the line. A goal gives 3 points to its team and 2
+    more to whoever touched it last, then a 3-second cheer and kick-off
+    beside the fountain; 4 minutes or first to 5. A bark near the ball
+    kicks it. Only scheme A plays it (the server steps the ball). Bots:
+    the one nearest the ball gets behind it on the line to the goal and
+    runs through it, kicking when facing the goal; while the ball is in
+    their half the others guard 3 m out of their own goal. Over 8
+    bots-only rounds they scored 3.6 goals a round, none goalless (1.4
+    before they came in along walls and stopped guarding past halfway).
+    Clients get the ball 10 times a second with its velocity and roll it
+    on between messages; pairs wear their team's collar and leash color
+    while it plays. Not built yet: each team's humans walking their own
+    half (the page's "small" piece), and the lag test the page asks for.
