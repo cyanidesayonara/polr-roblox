@@ -39,10 +39,12 @@ local Soak = {
 	TICK_MOVE = 0.25,
 	-- m a whirling or flung human may: the orbit or the fling carries her
 	-- while the cap pulls her toward the dog, and limiting the cap there
-	-- leaves the dog pulled back past the leash (the leash matrix).
-	-- Measured up to 0.51 whirling and 0.35 flung, while she spins at 12
-	-- rad/s or flies.
-	WHIRL_TICK_MOVE = 0.55,
+	-- leaves the dog pulled back past the leash (the leash matrix). Only
+	-- while the leash is held is her cap move limited
+	-- (SimWorld.WHIRL_HELD_STEP): it swung her 0.70 m round a bench.
+	-- Measured up to 0.45 whirling and 0.36 flung over 104 runs, while she
+	-- spins at 12 rad/s or flies.
+	WHIRL_TICK_MOVE = 0.5,
 	SWITCH_MIN = 0.3, -- s the monkey keeps one behavior
 	SWITCH_MAX = 3.0,
 	POLE_SEEK = 8.0, -- m: circle only a pole this near
