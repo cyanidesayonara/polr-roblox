@@ -465,6 +465,13 @@ goes to feel.
 29. **Launch kit.** Done when there is a gameplay video, three honest
     thumbnails of dogs tangling (each live 7 days or more) and accurate
     metadata. Needs Santtu's yes before anything is uploaded.
+    Drafted 2026-12-16 in `docs/launch/`: the metadata (description,
+    genre, devices, maturity answers), three 1920x1080 thumbnails from
+    bots-only play in Studio and a 30 s draft video in
+    `out/launch/` (not in git). One thumbnail is strong (two leashes
+    crossed by the fountain); bots rarely tangle for long, so the other
+    two and the video are stand-ins until a session with people is
+    recorded. Nothing is uploaded; the title is still open (docs/PLAN.md).
 30. **Whirl push-out jumps.** Found 2026-12-15 while measuring item 25:
     during a whirl with the leash on a solid, a body can jump up to
     0.43 m in one tick (50 m/s) when it is pushed out, a visible pop. Done
