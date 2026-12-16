@@ -249,7 +249,10 @@ local function hold_cap(
 	end
 	local first_human = WhirlSim.is_active(whirl) or rope.lift > 0
 	local spinning = WhirlSim.is_active(whirl)
-	local limit = if rope.contacts > 0 and not spinning then SimWorld.CAP_STEP else math.huge
+	-- A leash held by a solid or by another leash (a Tangle knot that lets
+	-- go at once) moves its ends at most CAP_STEP a tick.
+	local held = rope.contacts > 0 or rope.crossing > 0
+	local limit = if held and not spinning then SimWorld.CAP_STEP else math.huge
 	-- Whirling, the dog moves at most CAP_STEP too; the human, whom the
 	-- orbit pulls round, keeps the whole move.
 	local limit_d = if spinning then SimWorld.CAP_STEP else limit
@@ -323,6 +326,11 @@ function SimWorld.step(w: SimWorld, inputs: { InputFrame.InputFrame })
 	end
 	if w.cross then
 		RopeCross.step(w.cross, w.ropes)
+		for _, rope in w.ropes do
+			if rope.crossing > 0 then
+				RopeSim.settle(rope)
+			end
+		end
 	end
 	w.tick += 1
 end

@@ -1,7 +1,7 @@
 --!strict
 -- Playing within 10 seconds (BACKLOG item 24), through the server's own
 -- loop (PartyHost): a person who joins at any moment (early in a round,
--- in its last seconds, during a scoreboard, in Fetch frenzy or Tag)
+-- in its last seconds, during a scoreboard, in Fetch frenzy, Tag or Tangle)
 -- controls a dog on a leash at the next snapshot, is in a running round
 -- within 10 s and scores within 60. The joiner plays like a bot, sending
 -- inputs over the network message as a player's client does.
@@ -13,6 +13,7 @@ local PartyHost = require("../../src/sim/party_host")
 local SimClock = require("../../src/sim/sim_clock")
 local T = require("../lib/t")
 local TagHost = require("../../src/sim/tag_host")
+local TangleHost = require("../../src/sim/tangle_host")
 
 local CONTROL = 10 -- s from joining to a dog on a leash, in a running round
 local SCORE = 60 -- s from joining to a first point
@@ -23,8 +24,15 @@ type Person = { id: number, brain: BotBrain.Brain, seq: number }
 
 -- A person's next input, as their client would send it.
 local function send(h: PartyHost.PartyHost, p: Person)
-	local f = if h.mode == "Tag"
-		then BotBrain.tag(p.brain, h.tag, p.id, h.scheme.where, SimClock.DT)
+	local f = if h.mode == "Tangle"
+		then BotBrain.tangle(p.brain, h.tangle, p.id, h.scheme.tangle_where :: any, SimClock.DT)
+		elseif h.mode == "Tag" then BotBrain.tag(
+			p.brain,
+			h.tag,
+			p.id,
+			h.scheme.where,
+			SimClock.DT
+		)
 		else BotBrain.fetch(p.brain, h.fetch, p.id, h.scheme.fetch_where, SimClock.DT)
 	p.seq += 1
 	PartyHost.receive(h, p.id, string.pack("<I4B", p.seq, 1) .. InputFrame.to_bytes(f))
@@ -44,7 +52,14 @@ end
 
 -- Whether id is playing a round that is running now, and their points.
 local function playing(h: PartyHost.PartyHost, id: number): (boolean, number)
-	if h.mode == "Tag" then
+	if h.mode == "Tangle" then
+		local s = TangleHost.read(TangleHost.message(h.tangle))
+		for _, p in s.players do
+			if p.id == id then
+				return s.phase == "playing", p.points
+			end
+		end
+	elseif h.mode == "Tag" then
 		local s = TagHost.read(TagHost.message(h.tag))
 		for _, p in s.players do
 			if p.id == id then

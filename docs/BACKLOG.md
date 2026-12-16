@@ -243,7 +243,7 @@ what done looks like.
     per other crossed leash (`RopeCross.crossed_with`), 10 pts for flinging
     a human into the fountain splash zone, Bark to show your crossing count
     and a round-end bonus for the biggest active knot. Covered by
-    `tests/scenario/tangle_test.luau`.
+    `tests/scenario/tangle_test.luau`. Playable since item 35.
 21. **Dog coat picker and cosmetic pass hook.** Done (2026-12-13):
     `src/client/coats.luau` lets players cycle five free Barcelona coats
     (`C` key or top-right Coat button) with live recoloring via
@@ -571,6 +571,30 @@ goes to feel.
     played.
     Tag is not measured per level: the levels change its bots' thinking
     and aim only.
+35. **Tangle in the rotation.** Item 20's round, playable. Done when a
+    server rotates Fetch frenzy, Tag and Tangle, bots knot their leashes,
+    the plaça shows the splash ring and the crossing count, and three
+    people (or one and bots) find a knot forming without planning it.
+    Built 2026-12-16. `src/sim/tangle_host.luau` runs it by player id;
+    `PartyHost` plays Fetch frenzy, then Tag and Tangle once two pairs
+    play, then Fetch frenzy again. Only scheme A's server sees whose
+    leashes cross, so scheme B skips Tangle. Net's `Round` attribute
+    takes "Tangle"; Configs' `TangleRoundSeconds` sets its length; Net's
+    `NextRound` names the next round on every scoreboard. A bot runs its
+    dog 1.5 m past the middle of the nearest leash it has not crossed,
+    tries another after 6 s, and plants once it has crossed 1 (Easy), 2
+    (Normal) or 3 (Hard). Four bots over three seeds held about 1.8
+    crossings on the plaça on average, against 0.08 when nobody aims for
+    them. Crossings score both leashes, so the levels hardly change a
+    bot's points (Easy 2252, Hard 2300 over eight mixed rounds); bots do
+    not aim for the splash ring yet. The knots showed a rope bug Tag had
+    too (a rope point pushed by another leash into the fountain or a
+    bench, 1 bots-only round in 10): crossed leashes are now pushed back
+    out of solids after leash on leash runs (`RopeSim.settle`). And a
+    planted dog's knot that let go at once snapped her human 0.33 m in a
+    tick: the stretch cap now moves a crossed leash's ends at most
+    `CAP_STEP` a tick, as it did only for a leash on a solid. Humans
+    still walk the usual loop, not a tighter one round the fountain.
 36. **Millie and your human (decision 15).** The follow-up PR 53 named.
     Done when every dog reads as Millie and every human as the series'
     default him (`docs/SERIES.md`), and pairs are told apart by collar
