@@ -105,7 +105,9 @@ function HumanSim.stop(h: Human, seconds: number)
 	h.stop_timer = math.max(h.stop_timer, seconds)
 end
 
-function HumanSim.step(h: Human, dt: number, grid: SolidGrid.SolidGrid)
+-- pace scales the walk (1 when omitted): The loop's human answers a pull
+-- by stepping out (SimWorld.pace).
+function HumanSim.step(h: Human, dt: number, grid: SolidGrid.SolidGrid, pace: number?)
 	if h.stop_timer > 0 then
 		h.stop_timer = math.max(0, h.stop_timer - dt)
 		return
@@ -123,7 +125,7 @@ function HumanSim.step(h: Human, dt: number, grid: SolidGrid.SolidGrid)
 		end
 		h.next = (h.next - 1) % #h.route + 1
 	end
-	local budget = HumanSim.WALK_SPEED * dt
+	local budget = HumanSim.WALK_SPEED * (pace or 1) * dt
 	-- Points reached this step: a looped route of one point, or of points
 	-- all in one place, would otherwise never use the budget up.
 	local reached = 0

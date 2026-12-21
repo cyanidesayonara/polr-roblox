@@ -773,3 +773,35 @@ goes to feel.
     Not checked: anything in Studio, and how the ball feels at 200 ms (the
     round doc's networking risk). The ball's message rate is the Round
     message's; if it feels late, it gets its own.
+41. **The loop, the round.** Item 40's next PR, built 2026-12-21
+    (`docs/rounds/the-loop.md` has the rules as built). Every human walks
+    the plaça's loop the same way round (`LoopRound.COURSE`, by
+    `SimWorld.walk` as in item 40); each pair races three laps from where
+    it stands, measured along the loop. `src/sim/loop_round.luau` keeps
+    the meters, places, points and the end (four minutes, or 30 s after
+    the winner); `src/sim/loop_host.luau` runs it by player id and sends
+    it in the Round message ("L"). Scheme A only, like Square football.
+    `PartyHost` plays it after Square football; Net's `Round` attribute
+    takes "Loop" and Configs' `LoopRoundSeconds` sets its length.
+    - **A human who answers a pull** (`SimWorld.eager`, `SimWorld.pace`):
+      while the race runs, last tick's leash tension along the way he
+      walks hurries him, up to 75% faster at half the tension that tries
+      his patience. Off (0) everywhere else, so every other round and the
+      goldens are untouched; a test checks pace stays 1. Tension is in
+      every snapshot, so a client sets eager from the round's phase as
+      the server does, and a test shows its human predicted to the
+      millimeter, and caught when a client does not. A lap: 27.7 s at
+      heel, 21.6 s with a steady pull, 34.8 s pulling hard.
+    - **Bots** (`BotBrain.loop`): steer every tick to a point down the
+      course 5.9 m (easy), 6.15 m or 6.4 m (hard) ahead of their human,
+      and come back while he stops to talk about the pulling. Four
+      bots finish in about 68 s, 23 s a lap.
+    - **On screen** (`src/client/loop_view.luau`): white chevrons on the
+      paving round the course; "Lap 2/3   1st of 4" in the banner; a
+      "1ST!" stamp for your finish and "<NAME> IS IN" for the winner's;
+      the place over a finishing dog. The round card ("THE LOOP", coral)
+      and How to play list it, and a goal joins the list: "Win a race in
+      The loop".
+    Not built: the bark ("Come on!"), which needs the bark in each
+    client's sim; snagging rivals, which waits on leash-on-leash (6b).
+    Not checked: anything in Studio.

@@ -27,6 +27,9 @@ export type Scheme = {
 	-- Has every human walk a round's own loop (SimWorld.walk), nil their
 	-- own; nil where this client's world does not step every human.
 	walk: ((points: { vector }?) -> ())?,
+	-- How much every human steps out for a pull (SimWorld.eager); nil
+	-- where this client's world does not step every human.
+	eager: ((amount: number) -> ())?,
 }
 
 return {}

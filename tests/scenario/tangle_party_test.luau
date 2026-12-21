@@ -57,36 +57,46 @@ local function next_round(h: PartyHost.PartyHost): string
 	return h.mode
 end
 
-T.test("Fetch frenzy, Tag, Tangle and Square football take turns with two pairs or more", function()
-	local h = PartyHost.new("A", SEED)
-	PartyHost.tune(h, {
-		fetch_seconds = 30,
-		tag_seconds = 30,
-		tangle_seconds = 30,
-		football_seconds = 30,
-		scoreboard_seconds = 3,
-	})
-	PartyHost.join(h, 1001)
-	T.eq(h.mode, "Fetch", "the first round is Fetch frenzy")
-	T.eq(PartyHost.next_mode(h), "Tag", "Tag is next")
-	T.eq(next_round(h), "Tag", "then Tag")
-	T.eq(PartyHost.next_mode(h), "Tangle", "Tangle is next")
-	T.eq(next_round(h), "Tangle", "then Tangle")
-	T.eq(h.tangle.round.elapsed, 0, "a fresh Tangle round")
-	T.eq(#h.tangle.ids, 4, "every pair plays it")
-	T.eq(next_round(h), "Football", "then Square football")
-	T.eq(h.football.round.elapsed, 0, "a fresh Square football round")
-	T.eq(next_round(h), "Fetch", "then Fetch frenzy again")
-	T.eq(h.fetch.round.elapsed, 0, "a fresh Fetch round")
-	PartyHost.tune(
-		h,
-		{ fetch_seconds = 180, tag_seconds = 180, tangle_seconds = 180, football_seconds = 240 }
-	)
-	PartyHost.tune(h, { scoreboard_seconds = 8 })
-	next_round(h)
-	T.eq(TangleRound.LENGTH, 180, "lengths back")
-	T.eq(TangleHost.REST, 8, "scoreboard back")
-end)
+T.test(
+	"Fetch frenzy, Tag, Tangle, Square football and The loop take turns with two pairs or more",
+	function()
+		local h = PartyHost.new("A", SEED)
+		PartyHost.tune(h, {
+			fetch_seconds = 30,
+			tag_seconds = 30,
+			tangle_seconds = 30,
+			football_seconds = 30,
+			loop_seconds = 60,
+			scoreboard_seconds = 3,
+		})
+		PartyHost.join(h, 1001)
+		T.eq(h.mode, "Fetch", "the first round is Fetch frenzy")
+		T.eq(PartyHost.next_mode(h), "Tag", "Tag is next")
+		T.eq(next_round(h), "Tag", "then Tag")
+		T.eq(PartyHost.next_mode(h), "Tangle", "Tangle is next")
+		T.eq(next_round(h), "Tangle", "then Tangle")
+		T.eq(h.tangle.round.elapsed, 0, "a fresh Tangle round")
+		T.eq(#h.tangle.ids, 4, "every pair plays it")
+		T.eq(next_round(h), "Football", "then Square football")
+		T.eq(h.football.round.elapsed, 0, "a fresh Square football round")
+		T.eq(next_round(h), "Loop", "then The loop")
+		T.eq(h.loop.round.elapsed, 0, "a fresh race")
+		T.eq(#h.loop.ids, 4, "every pair races")
+		T.eq(next_round(h), "Fetch", "then Fetch frenzy again")
+		T.eq(h.fetch.round.elapsed, 0, "a fresh Fetch round")
+		PartyHost.tune(h, {
+			fetch_seconds = 180,
+			tag_seconds = 180,
+			tangle_seconds = 180,
+			football_seconds = 240,
+			loop_seconds = 240,
+		})
+		PartyHost.tune(h, { scoreboard_seconds = 8 })
+		next_round(h)
+		T.eq(TangleRound.LENGTH, 180, "lengths back")
+		T.eq(TangleHost.REST, 8, "scoreboard back")
+	end
+)
 
 T.test("scheme B never plays Tangle: its server cannot see leashes cross", function()
 	local h = PartyHost.new("B", SEED, { locked = "Tangle" })

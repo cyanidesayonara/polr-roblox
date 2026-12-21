@@ -16,6 +16,8 @@ local FootballHost = require(Sim:WaitForChild("football_host"))
 local FootballRound = require(Sim:WaitForChild("football_round"))
 local InputFrame = require(Sim:WaitForChild("input_frame"))
 local Layout = require(Sim:WaitForChild("layout"))
+local LoopHost = require(Sim:WaitForChild("loop_host"))
+local LoopRound = require(Sim:WaitForChild("loop_round"))
 local SimClock = require(Sim:WaitForChild("sim_clock"))
 local TagHost = require(Sim:WaitForChild("tag_host"))
 local TagRound = require(Sim:WaitForChild("tag_round"))
@@ -40,6 +42,7 @@ local Goals = require(Sim:WaitForChild("goals"))
 local GoalsView = require("./goals_view")
 local Intro = require("./intro")
 local LeashView = require("./leash_view")
+local LoopView = require("./loop_view")
 local Menu = require("./menu")
 local PairView = require("./pair_view")
 local RoundCard = require("./round_card")
@@ -127,6 +130,7 @@ local fetch_view = FetchView.new(workspace, player_gui)
 local invite_card = InviteCard.new(player_gui)
 local tangle_view = TangleView.new(workspace)
 local football_view = FootballView.new(workspace, player_gui)
+local loop_view = LoopView.new(workspace, player_gui, 0)
 
 Snapshot.OnClientEvent:Connect(function(msg)
 	if typeof(msg) == "buffer" then
@@ -135,12 +139,13 @@ Snapshot.OnClientEvent:Connect(function(msg)
 end)
 
 -- Round state from the server ("T" for Tag, "F" for Fetch frenzy, "K"
--- for Tangle, "B" for Square football).
+-- for Tangle, "B" for Square football, "L" for The loop).
 local shown: TagHost.Shown? = nil
 local fresh_tag: any = nil
 local fresh_fetch: any = nil
 local fresh_knot: any = nil -- { bark: Bark?, splash: number } from Tangle
 local fresh_goal: any = nil -- { team: number, by: number } from Square football
+local fresh_finish: any = nil -- { id: number, place: number } from The loop
 local was_stopped = false
 local last_phase: string? = nil
 
@@ -165,12 +170,40 @@ Round.OnClientEvent:Connect(function(msg)
 	local body = string.sub(raw, 2)
 	TangleView.show(tangle_view, kind == "K")
 	FootballView.show(football_view, kind == "B")
-	-- Square football walks every human round its wide loop, here as on
-	-- the server, so this client's prediction keeps step.
+	LoopView.show(loop_view, kind == "L")
+	-- Square football walks every human round its wide loop and The loop
+	-- round its course, here as on the server, so this client's prediction
+	-- keeps step.
 	if scheme.walk then
-		scheme.walk(if kind == "B" then FootballRound.PITCH else nil)
+		scheme.walk(
+			if kind == "B" then FootballRound.PITCH elseif kind == "L" then LoopRound.COURSE else nil
+		)
 	end
-	if kind == "B" then
+	if kind ~= "L" and scheme.eager then
+		scheme.eager(0)
+	end
+	if kind == "L" then
+		local ok, s = pcall(LoopHost.read, body)
+		if ok then
+			shown = nil
+			was_stopped = false
+			FetchView.clear(fetch_view)
+			-- Humans step out for a pull only while the race runs, as on the
+			-- server (PartyHost.step).
+			if scheme.eager then
+				scheme.eager(if s.phase == "playing" then LoopRound.EAGER else 0)
+			end
+			fresh_finish = s.finish
+			if LoopView.receive(loop_view, s, player.UserId, TagView.name) == 1 then
+				GoalsView.note(goals_view, "race")
+			end
+			phase_sound(s.phase)
+			TagView.update_loop(hud, s)
+			RoundCard.update(round_card, "L", s.phase, s.left, TagView.next_name("Fetch frenzy"))
+			InviteCard.update(invite_card, s.phase)
+			Controls.set_scoreboard(s.phase == "scores")
+		end
+	elseif kind == "B" then
 		local ok, s = pcall(FootballHost.read, body)
 		if ok then
 			shown = nil
@@ -424,6 +457,11 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 				PairView.say(v.pair, "GOL!", 1.8)
 				PairView.burst(v.pair, TagView.TEAM_COLORS[goal.team] or SAFFRON, 30)
 			end
+			local finish = fresh_finish
+			if finish and finish.id == d.id then
+				PairView.say(v.pair, `{LoopView.ordinal(finish.place)}!`, 2)
+				PairView.burst(v.pair, if finish.place == 1 then SAFFRON else LEAF, 24)
+			end
 			local knot = fresh_knot
 			if knot and knot.bark and knot.bark.by == d.id then
 				PairView.say(v.pair, `Knot! {knot.bark.count}`, 2)
@@ -475,6 +513,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	fresh_fetch = nil
 	fresh_knot = nil
 	fresh_goal = nil
+	fresh_finish = nil
 	FootballView.update(football_view, dt)
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 	camera_shots(dt)

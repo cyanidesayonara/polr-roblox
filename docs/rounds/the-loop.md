@@ -2,14 +2,22 @@
 
 *First human round the square wins. Your human is not aware it's a race.*
 
-## The round
+## The round (as built, 2026-12-21)
 
 - **Players:** 2 to 8 pairs. Works at two.
-- **Time:** 3 laps, or 4 minutes.
-- **The course:** the plaça's loop with three checkpoints (arches the
-  human must walk through) plus the finish. A lap is 36 m.
-- **Score:** finishing order; points for 1st, 2nd and 3rd. Pairs not in
-  by the time limit score by checkpoints passed.
+- **Time:** 3 laps, or 4 minutes. Once the winner is in, the rest have
+  30 seconds.
+- **The course:** the plaça's usual loop round the fountain, 36 m a lap,
+  walked the same way round by every human (clockwise seen from above:
+  east along the north side first). White chevrons on the paving point
+  the way.
+- **Staggered start:** each pair races three laps from wherever its
+  human stands when the round starts, as on a running track, so nobody
+  is moved. The banner keeps your lap and your place.
+- **Score:** 10, 7, 5, 3, 2 and 1 for finishing 1st to 6th, plus a point
+  for each quarter lap (9 m) walked, so a pair not in by the time still
+  scores. Progress is measured along the loop; a human flung across its
+  middle gets at most half a meter for the jump.
 
 ## Why the leash makes it
 
@@ -30,13 +38,14 @@
 - Stick: move. Plant (hold): plant, to hold your human back while you
   untangle.
 - **Bark:** "Come on!": your human walks briskly (2 m/s) for 2 seconds,
-  8-second cooldown.
+  8-second cooldown. Not built: a bark reaches the server, but a
+  prediction needs it to reach each client's sim too (a wire change).
+  For now a bark in The loop is only a bark.
 
 ## The plaça
 
 - The loop as it is: the four corner lampposts are the corners of the
-  course. Checkpoint arches at three corners, the finish at the fourth.
-- Humans start abreast at the finish line instead of one to a corner.
+  course. No arches yet; the chevrons show the way.
 
 ## Joining and the first 20 seconds
 
@@ -46,11 +55,16 @@
 ## What it needs built
 
 - Checkpoints and lap counting on the human: small.
-- **A human who answers a pull.** Measured in the sim today: a lap
-  takes 20.7 s at heel and 19.3 s with the best steady pull (6 m ahead
-  of him), only 7% faster; pulling harder (7 m ahead) trips two yanks
-  and takes 21.4 s. The tug moves him, but not enough to race on. Medium,
-  and a tuning job: the target is a good pull winning by a quarter.
+- **A human who answers a pull.** Measured before (on a shorter loop):
+  a lap took 20.7 s at heel and 19.3 s with the best steady pull, only
+  7% faster. Built: in this round a human steps out for a leash pulling
+  him the way he walks (`SimWorld.pace`): up to 75% faster at half the
+  tension that tries his patience, and no faster past it, while a pull
+  past it still wears his patience down to the yank. Measured on the
+  36 m course (`tests/scenario/loop_test.luau`): a lap takes 27.7 s at
+  heel, 21.6 s with a steady pull (22% faster), and 34.8 s pulling hard
+  (six yanks). Without the eager human the same steady pull takes
+  25.2 s.
 - Start line and finish order: small.
 - Network: nothing between pairs except snagging on rivals' leashes,
   which needs leash on leash (6b). Without 6b, the race works but the
@@ -58,11 +72,14 @@
 
 ## Risks
 
-- As tuned today, pulling barely matters (above), so the race would be
-  decided by snags and whirls alone.
+- The pull is tuned in the sim, not by hand: whether 22% feels like
+  towing your human or like holding the stick forward is the feel
+  test's first question.
 - Without 6b the race is a solo time trial with company.
-- Pulling may just be "hold the stick forward". The patience limit is
-  meant to stop that; it needs a test.
+- Pulling may just be "hold the stick forward". The patience limit
+  stops that in the sim (a hard pull loses 13 s a lap); whether a
+  player can find the steady pull without being told is for the feel
+  test.
 
 ## Feel test (two players)
 
