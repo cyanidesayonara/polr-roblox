@@ -34,6 +34,14 @@ T.test("layers catches cross-layer requires", function()
 	T.eq(#bad, 3, "all three cross-layer requires caught")
 end)
 
+T.test("sim_pure also holds the client's pure city", function()
+	local bad = Rules.sim_pure({
+		["src/client/city/x.luau"] = 'local p = Instance.new("Part")\n',
+		["src/client/ui.luau"] = 'local p = Instance.new("Part")\n',
+	})
+	T.eq(#bad, 1, "only the city file is held to it")
+end)
+
 T.test("sim_pure catches Roblox globals in src/sim", function()
 	local clean = {
 		["src/sim/a.luau"] = '-- game and workspace in a comment\nlocal s = "Instance"\nlocal t = { wait = 1 }\nreturn t.wait',

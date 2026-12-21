@@ -1,0 +1,205 @@
+--!strict
+-- The scoreboard between rounds: the round's name, who won, a row a dog
+-- with a medal for the first three and this player's row picked out, what
+-- comes next and how the bots will play. Scaled to fit a phone.
+local UiKit = require("./ui_kit")
+
+local Scoreboard = {}
+
+local WIDTH = 380
+local ROW_H = 36
+local TOP_H = 104
+local MAX_ROWS = 8
+-- Of the screen's height the board may take, and where its middle sits:
+-- high enough to leave the round card's countdown strip free under it.
+local SCREEN_SHARE = 0.66
+local CENTER_Y = 0.42
+local MEDALS = { UiKit.SAFFRON, UiKit.CREAM, UiKit.LOGO_RED }
+
+export type Row = { name: string, points: number, own: boolean }
+
+export type Data = {
+	title: string, -- the round, in capitals
+	heading: string, -- who won
+	sub: string?, -- a line under it
+	rows: { Row },
+	footer: { string }, -- what is next, the bots
+}
+
+export type Board = {
+	gui: ScreenGui,
+	frame: Frame,
+	title: TextLabel,
+	heading: TextLabel,
+	sub: TextLabel,
+	rows: Frame,
+	footer: TextLabel,
+	scale: UIScale,
+	shown: boolean,
+	fit: number, -- the scale that fits this screen
+	drawn: string, -- what the rows show, so they rebuild only on change
+}
+
+function Scoreboard.new(gui: ScreenGui): Board
+	local frame =
+		UiKit.panel(gui, "Scoreboard", UDim2.fromOffset(WIDTH, 300), UDim2.fromScale(0.5, CENTER_Y))
+	frame.Visible = false
+	local strip = Instance.new("Frame")
+	strip.Name = "Strip"
+	strip.BackgroundColor3 = UiKit.SAFFRON
+	strip.BorderSizePixel = 0
+	strip.Size = UDim2.new(1, 0, 0, 34)
+	UiKit.corner(strip, 18)
+	strip.Parent = frame
+	local title = UiKit.text(
+		strip,
+		"",
+		UDim2.new(1, -24, 1, -6),
+		UDim2.fromOffset(12, 3),
+		22,
+		UiKit.HEAD,
+		UiKit.NAVY
+	)
+	local heading = UiKit.text(
+		frame,
+		"",
+		UDim2.new(1, -32, 0, 34),
+		UDim2.fromOffset(16, 40),
+		28,
+		UiKit.HEAD,
+		UiKit.CREAM
+	)
+	local sub = UiKit.text(
+		frame,
+		"",
+		UDim2.new(1, -32, 0, 22),
+		UDim2.fromOffset(16, 74),
+		16,
+		UiKit.BODY,
+		UiKit.TURQUOISE
+	)
+	local rows = Instance.new("Frame")
+	rows.Name = "Rows"
+	rows.BackgroundTransparency = 1
+	rows.Position = UDim2.fromOffset(16, TOP_H)
+	rows.Size = UDim2.new(1, -32, 0, ROW_H * MAX_ROWS)
+	rows.Parent = frame
+	local footer = UiKit.text(
+		frame,
+		"",
+		UDim2.new(1, -32, 0, 44),
+		UDim2.fromOffset(16, 0),
+		16,
+		UiKit.BOLD,
+		UiKit.CREAM
+	)
+	footer.TextYAlignment = Enum.TextYAlignment.Top
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+	return {
+		gui = gui,
+		frame = frame,
+		title = title,
+		heading = heading,
+		sub = sub,
+		rows = rows,
+		footer = footer,
+		scale = scale,
+		shown = false,
+		fit = 1,
+		drawn = "",
+	}
+end
+
+local function row(parent: Frame, i: number, r: Row)
+	local f = Instance.new("Frame")
+	f.Name = `Row{i}`
+	f.Size = UDim2.new(1, 0, 0, ROW_H - 4)
+	f.Position = UDim2.fromOffset(0, (i - 1) * ROW_H)
+	f.BackgroundColor3 = if r.own then UiKit.RAISED else UiKit.DEEP
+	f.BackgroundTransparency = if r.own then 0 else 0.4
+	f.BorderSizePixel = 0
+	UiKit.corner(f, 10)
+	if r.own then
+		UiKit.stroke(f, UiKit.SAFFRON, 2, true)
+	end
+	local medal = Instance.new("TextLabel")
+	medal.Size = UDim2.fromOffset(24, 24)
+	medal.Position = UDim2.new(0, 6, 0.5, -12)
+	medal.BackgroundColor3 = MEDALS[i] or UiKit.RAISED
+	medal.BorderSizePixel = 0
+	medal.Font = UiKit.HEAD
+	medal.TextSize = 14
+	medal.TextColor3 = if MEDALS[i] then UiKit.NAVY else UiKit.CREAM
+	medal.Text = tostring(i)
+	UiKit.corner(medal, 12)
+	medal.Parent = f
+	local name = UiKit.text(
+		f,
+		r.name,
+		UDim2.new(1, -110, 1, -8),
+		UDim2.fromOffset(40, 4),
+		18,
+		if r.own then UiKit.BOLD else UiKit.BODY
+	)
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	local points = UiKit.text(
+		f,
+		tostring(r.points),
+		UDim2.new(0, 60, 1, -8),
+		UDim2.new(1, -68, 0, 4),
+		20,
+		UiKit.HEAD,
+		UiKit.SAFFRON
+	)
+	points.TextXAlignment = Enum.TextXAlignment.Right
+	f.Parent = parent
+end
+
+function Scoreboard.show(b: Board, d: Data)
+	b.title.Text = d.title
+	b.heading.Text = d.heading
+	b.sub.Text = d.sub or ""
+	b.footer.Text = table.concat(d.footer, "\n")
+	local n = math.min(#d.rows, MAX_ROWS)
+	local key = { tostring(#d.footer) }
+	for i = 1, n do
+		local r = d.rows[i]
+		table.insert(key, `{r.name}:{r.points}:{r.own}`)
+	end
+	local drawn = table.concat(key, "|")
+	if drawn == b.drawn then
+		return
+	end
+	b.drawn = drawn
+	for _, c in b.rows:GetChildren() do
+		c:Destroy()
+	end
+	for i = 1, n do
+		row(b.rows, i, d.rows[i])
+	end
+	local footer_y = TOP_H + n * ROW_H + 8
+	b.footer.Position = UDim2.fromOffset(16, footer_y)
+	local h = footer_y + 22 * math.max(1, #d.footer) + 16
+	b.frame.Size = UDim2.fromOffset(WIDTH, h)
+	local view = UiKit.view_size(b.gui)
+	b.fit = math.clamp(math.min(view.Y * SCREEN_SHARE / h, view.X * 0.9 / WIDTH), 0.5, 1.1)
+	if b.shown then
+		b.scale.Scale = b.fit
+	end
+end
+
+-- Shows or hides the board with a pop.
+function Scoreboard.set_visible(b: Board, on: boolean)
+	if on == b.shown then
+		return
+	end
+	b.shown = on
+	b.frame.Visible = on
+	if on then
+		b.scale.Scale = b.fit * 0.8
+		UiKit.tween(b.scale, 0.35, { Scale = b.fit }, Enum.EasingStyle.Back)
+	end
+end
+
+return Scoreboard

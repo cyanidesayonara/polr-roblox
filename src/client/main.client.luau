@@ -26,18 +26,25 @@ local Snapshot = Net:WaitForChild("Snapshot") :: RemoteEvent
 local Round = Net:WaitForChild("Round") :: RemoteEvent
 local Device = Net:WaitForChild("Device") :: RemoteEvent
 
+local Ambient = require("./ambient")
 local CameraRig = require("./camera_rig")
+local CityView = require("./city_view")
 local Coats = require("./coats")
 local InviteCard = require("./invite_card")
 local Controls = require("./controls")
 local FetchView = require("./fetch_view")
+local Goals = require(Sim:WaitForChild("goals"))
+local GoalsView = require("./goals_view")
+local Intro = require("./intro")
 local LeashView = require("./leash_view")
+local Menu = require("./menu")
 local PairView = require("./pair_view")
-local PlacaView = require("./placa_view")
+local RoundCard = require("./round_card")
 local Scene = require("./scene")
 local Sounds = require("./sounds")
 local SchemeA = require("./scheme_a")
 local SchemeB = require("./scheme_b")
+local Shots = require("./city/shots")
 local TagView = require("./tag_view")
 local TangleView = require("./tangle_view")
 
@@ -47,6 +54,9 @@ local TangleView = require("./tangle_view")
 local MAGENTA = Color3.fromHex("#e5487a")
 local SAFFRON = Color3.fromHex("#ffb020")
 local TURQUOISE = Color3.fromHex("#1fc9b7")
+local LEAF = Color3.fromHex("#8bcb3c")
+-- The winner's moment eases in and out over this long (s).
+local WINNER_BLEND = 0.5
 local PLACA_MIDDLE = Vector3.new(20, 0, 20)
 
 local player = Players.LocalPlayer
@@ -81,11 +91,34 @@ local scheme: Scene.Scheme = if Net:GetAttribute("Scheme") == "B"
 	else SchemeA.new(player.UserId, layout, options)
 local clock = SimClock.new()
 
-PlacaView.build(layout.solids, workspace)
+local city = CityView.build(layout.solids, workspace)
+local ambient = Ambient.new(city, layout.solids)
 local rig = CameraRig.new(workspace.CurrentCamera, PLACA_MIDDLE)
 local player_gui = player:WaitForChild("PlayerGui")
+local intro = Intro.new(player_gui)
 Controls.init(player_gui)
 local hud = TagView.new(player_gui, player.UserId)
+local round_card = RoundCard.new(player_gui)
+local goals = Goals.new()
+local menu: Menu.Menu
+local goals_view = GoalsView.new(player_gui, goals, function()
+	Menu.open_goals(menu)
+end)
+menu = Menu.new(player_gui, {
+	replay_intro = function()
+		Intro.replay(intro)
+	end,
+	set_zoom = function(z: number)
+		rig.zoom_want = z
+	end,
+	show_legend = function(on: boolean)
+		TagView.show_legend(hud, on)
+	end,
+	legend_shown = function(): boolean
+		return not hud.legend_hidden
+	end,
+	goals = goals,
+})
 Sounds.start()
 local fetch_view = FetchView.new(workspace, player_gui)
 local invite_card = InviteCard.new(player_gui)
@@ -135,6 +168,12 @@ Round.OnClientEvent:Connect(function(msg)
 			fresh_knot = { bark = s.bark, splash = s.splash }
 			phase_sound(s.phase)
 			TagView.update_tangle(hud, s)
+			RoundCard.update(round_card, "K", s.phase, s.left, TagView.next_name("Fetch frenzy"))
+			for _, p in s.players do
+				if p.id == player.UserId and p.crossings >= 2 and s.phase == "playing" then
+					GoalsView.note(goals_view, "knot")
+				end
+			end
 			InviteCard.update(invite_card, s.phase)
 			Controls.set_scoreboard(s.phase == "scores")
 		end
@@ -146,9 +185,12 @@ Round.OnClientEvent:Connect(function(msg)
 			fresh_fetch = s.event
 			phase_sound(s.phase)
 			TagView.update_fetch(hud, s)
+			RoundCard.update(round_card, "F", s.phase, s.left, TagView.next_name("Tag"))
 			InviteCard.update(invite_card, s.phase)
 			Controls.set_scoreboard(s.phase == "scores")
-			FetchView.update(fetch_view, s, player.UserId)
+			if FetchView.update(fetch_view, s, player.UserId) and s.phase == "playing" then
+				GoalsView.note(goals_view, "sniff")
+			end
 		end
 	elseif kind == "T" then
 		local ok, s = pcall(TagHost.read, body)
@@ -168,6 +210,7 @@ Round.OnClientEvent:Connect(function(msg)
 			was_stopped = now_stopped
 			phase_sound(s.phase)
 			TagView.update(hud, s)
+			RoundCard.update(round_card, "T", s.phase, s.left, TagView.next_name("Fetch frenzy"))
 			InviteCard.update(invite_card, s.phase)
 			Controls.set_scoreboard(s.phase == "scores")
 		end
@@ -213,6 +256,46 @@ local function display_name(uid: number): string
 	return ""
 end
 
+-- Where every dog was last drawn, by player id, for the winner's moment.
+local dog_at: { [number]: Vector3 } = {}
+local was_flung = false
+local won_at = -1
+local cheered_at = -1
+
+-- After the play camera has moved: the title's flyover, or the turn round
+-- a round's winner, take the camera over while they last.
+local function camera_shots(dt: number)
+	local camera = workspace.CurrentCamera
+	local home: Shots.Pose = { eye = camera.CFrame.Position, look = rig.focus }
+	local pose = Intro.camera(intro, dt, home)
+	if pose == nil then
+		local winner, t = TagView.winner_moment(hud)
+		local at = if winner then dog_at[winner] else nil
+		if winner and at then
+			if hud.scores_since ~= cheered_at then
+				cheered_at = hud.scores_since
+				local v = views[winner]
+				if v then
+					for _, c in { SAFFRON, TURQUOISE, MAGENTA, LEAF } do
+						PairView.burst(v.pair, c, 14)
+					end
+					PairView.say(v.pair, "Good dog!", Shots.WINNER_SECONDS)
+				end
+			end
+			local orbit = Shots.winner(t, at)
+			local k = math.min(t / WINNER_BLEND, (Shots.WINNER_SECONDS - t) / WINNER_BLEND, 1)
+			k = k * k * (3 - 2 * k)
+			pose = {
+				eye = home.eye + (orbit.eye - home.eye) * k,
+				look = home.look + (orbit.look - home.look) * k,
+			}
+		end
+	end
+	if pose then
+		camera.CFrame = CFrame.lookAt(pose.eye, pose.look)
+	end
+end
+
 RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local x, z, plant, bark = Controls.read()
 	if bark then
@@ -230,6 +313,8 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	end
 	local seen: { [number]: boolean } = {}
 	local focus_dog, focus_human = PLACA_MIDDLE, PLACA_MIDDLE
+	local dogs: { Vector3 } = {}
+	local own_dog_index = 0
 	for _, d in scheme.drawn(dt) do
 		seen[d.id] = true
 		local v = views[d.id]
@@ -247,6 +332,15 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		if d.barked or (d.own and bark) then
 			PairView.bark(v.pair)
 			Sounds.play("bark", d.pose.dog_at, d.id)
+		end
+		table.insert(dogs, d.pose.dog_at)
+		dog_at[d.id] = d.pose.dog_at
+		if d.own then
+			own_dog_index = #dogs
+			if d.pose.flung and not was_flung then
+				GoalsView.note(goals_view, "fling")
+			end
+			was_flung = d.pose.flung
 		end
 		local round = shown
 		if round then
@@ -270,6 +364,12 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 				Sounds.play(if tag.kind == "wrap" then "wrap" else "tag", d.pose.dog_at)
 				PairView.burst(v.pair, MAGENTA, 14)
 			elseif tag and tag.from == d.id then
+				if d.own then
+					GoalsView.note(goals_view, if tag.kind == "wrap" then "wrap" else "tag")
+					if tag.kind == "wrap" then
+						GoalsView.note(goals_view, "tag")
+					end
+				end
 				PairView.say(v.pair, if tag.kind == "wrap" then "Wrapped! +5" else "Got you!", 1.2)
 				PairView.burst(v.pair, SAFFRON, if tag.kind == "wrap" then 24 else 14)
 			end
@@ -284,12 +384,18 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 				end
 			end
 			if knot and knot.splash == d.id then
+				if d.own then
+					GoalsView.note(goals_view, "splash")
+				end
 				PairView.say(v.pair, "Splash! +10", 1.5)
 				Sounds.play("splash", d.pose.human_at)
 				PairView.burst(v.pair, TURQUOISE, 26)
 			end
 			local ev = fresh_fetch
 			if ev and ev.by == d.id then
+				if d.own then
+					GoalsView.note(goals_view, if ev.kind == "stick" then "stick" else "dig")
+				end
 				local word = if ev.kind == "stick"
 					then "Big stick! +3"
 					elseif ev.kind == "ball" then "Ball! +1"
@@ -321,6 +427,16 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	fresh_fetch = nil
 	fresh_knot = nil
 	CameraRig.update(rig, focus_dog, focus_human, dt)
+	camera_shots(dt)
+	local cam = workspace.CurrentCamera.CFrame.Position
+	local scared = Ambient.update(ambient, dt, cam, dogs, { focus_dog, focus_human })
+	if own_dog_index > 0 and (scared[own_dog_index] or 0) > 0 then
+		GoalsView.note(goals_view, "pigeons")
+	end
+	if hud.phase == "scores" and hud.winner == player.UserId and hud.scores_since ~= won_at then
+		won_at = hud.scores_since
+		GoalsView.note(goals_view, "win")
+	end
 end)
 
 -- What this player mainly plays with, for the server's analytics (BACKLOG
