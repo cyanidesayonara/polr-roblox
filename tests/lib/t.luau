@@ -33,10 +33,16 @@ function T.ok(cond: boolean, what: string)
 	end
 end
 
--- Runs every registered case; returns the number that failed.
-function T.run(): number
+-- Runs every registered case, or every shards-th from shard on; returns the
+-- number that failed.
+function T.run(shard: number?, shards: number?): number
 	local failed = 0
-	for _, case in cases do
+	local ran = 0
+	for i, case in cases do
+		if i % (shards or 1) ~= (shard or 1) % (shards or 1) then
+			continue
+		end
+		ran += 1
 		local ok, err = pcall(case.fn)
 		if ok then
 			print(`  ok    {case.name}`)
@@ -45,7 +51,7 @@ function T.run(): number
 			print(`  FAIL  {case.name}\n        {err}`)
 		end
 	end
-	print(`{#cases - failed} passed, {failed} failed`)
+	print(`{ran - failed} passed, {failed} failed`)
 	table.clear(cases)
 	return failed
 end
