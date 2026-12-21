@@ -899,6 +899,7 @@ goes to feel.
     rules are `src/sim/round_vote.luau`; the server takes votes over Net's
     new `Vote` remote and shows the vote as Net's `Vote` attribute
     ("Tag,Tio,1,0"), next to `NextRound`, which now names the vote's pick.
-    A locked round holds no vote. `party_host.luau` is at the 800-line
-    limit: the next change to it splits it first.
+    A locked round holds no vote. That left `party_host.luau` at the
+    800-line limit, so the two networking schemes moved out to
+    `src/sim/party_schemes.luau` (634 and 191 lines), nothing else changed.
     Not checked: anything in Studio, the buttons' fit on a phone included.
