@@ -8,15 +8,16 @@
 -- properties set on them, their children and attributes; reading a
 -- property nobody set gives a plain default, and calling a method the
 -- fake lacks fails loudly, so a gap shows as a test error, never as a
--- silent pass. Not a Roblox match: nothing renders, nothing lays out
--- (AbsoluteSize is the size asked for in offsets, else a fixed screen),
--- and physics does not run.
+-- silent pass. Members and types are held to Roblox's own
+-- (fake_roblox_check.luau), and the interface lays out on a named device
+-- (fake_gui.luau). Not a Roblox match: physics does not run.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local Types = require("./fake_roblox_types")
 
 local Fake = {}
 
+local Gui = require("./fake_gui")
 local Inst = require("./fake_roblox_instance")
 require("./fake_roblox_services")
 
@@ -39,8 +40,12 @@ end
 -- Builds a fresh game: the services, the local player and ReplicatedStorage
 -- with Sim (every src/sim module, as ModuleScripts) and Net (the remotes
 -- of default.project.json).
-function Fake.place(options: { user_id: number?, touch: boolean? }?)
+-- device names a screen in Gui.DEVICES; touch alone picks a phone.
+function Fake.place(options: { user_id: number?, touch: boolean?, device: string? }?)
 	local o = options or {}
+	local device = Gui.DEVICES[o.device or (if o.touch then "iphone" else "desktop")]
+	assert(device, `no device {o.device} in fake_gui.luau`)
+	local touch = device.touch
 	local game = new_instance("DataModel", { Name = "Game" })
 	local services = {}
 	local function add(name, props)
@@ -50,7 +55,11 @@ function Fake.place(options: { user_id: number?, touch: boolean? }?)
 		return s
 	end
 	local workspace = add("Workspace")
-	local camera = new_instance("Camera", { Name = "Camera", FieldOfView = 70 })
+	local camera = new_instance("Camera", {
+		Name = "Camera",
+		FieldOfView = 70,
+		ViewportSize = Types.v2(device.w, device.h),
+	})
 	camera.Parent = workspace
 	new_instance("Terrain", { Name = "Terrain" }).Parent = workspace
 	workspace.CurrentCamera = camera
@@ -62,9 +71,9 @@ function Fake.place(options: { user_id: number?, touch: boolean? }?)
 		UserId = o.user_id or 1001,
 	})
 	player.Parent = players
-	players.LocalPlayer = player
-	players.MaxPlayers = 8
+	Inst.fill(players, { LocalPlayer = player, MaxPlayers = 8 })
 	local gui = new_instance("PlayerGui", { Name = "PlayerGui" })
+	rawset(gui, "_device", device)
 	gui.Parent = player
 	new_instance("PlayerScripts", { Name = "PlayerScripts" }).Parent = player
 	local rs = add("ReplicatedStorage")
@@ -97,11 +106,11 @@ function Fake.place(options: { user_id: number?, touch: boolean? }?)
 	server.Parent = game
 	mount(server, "src/server")
 	add("UserInputService", {
-		TouchEnabled = o.touch == true,
-		KeyboardEnabled = o.touch ~= true,
-		MouseEnabled = o.touch ~= true,
+		TouchEnabled = touch,
+		KeyboardEnabled = not touch,
+		MouseEnabled = not touch,
 		GamepadEnabled = false,
-		PreferredInput = if o.touch
+		PreferredInput = if touch
 			then Types.Enum.PreferredInput.Touch
 			else Types.Enum.PreferredInput.KeyboardAndMouse,
 		MouseBehavior = Types.Enum.MouseBehavior.Default,
@@ -110,7 +119,9 @@ function Fake.place(options: { user_id: number?, touch: boolean? }?)
 	add("TweenService")
 	add("Lighting")
 	add("SoundService")
-	add("GuiService", { TopbarInset = Types.Rect.new(0, 0, 1280, 58) })
+	add("GuiService", {
+		TopbarInset = Types.Rect.new(device.bar_left, 0, device.w - device.side, device.top),
+	})
 	add("SocialService")
 	add("TextService")
 	add("StarterGui")
@@ -133,6 +144,7 @@ function Fake.place(options: { user_id: number?, touch: boolean? }?)
 		player_gui = gui,
 		net = net,
 		sim = sim,
+		vector3 = Types.v3,
 		modules = {},
 		warnings = {},
 		delayed = {}, -- { at: number, fn, args }
@@ -325,7 +337,10 @@ function Fake.shows(root, needle: string): boolean
 			local n = d
 			local seen = true
 			while n and n ~= root do
-				if n.Visible == false or n.Enabled == false then
+				if
+					(n:IsA("GuiObject") and not n.Visible)
+					or (n:IsA("LayerCollector") and not n.Enabled)
+				then
 					seen = false
 					break
 				end
@@ -346,13 +361,16 @@ end
 function Fake.game(options: {
 	user_id: number?,
 	touch: boolean?,
+	device: string?,
 	net_attributes: { [string]: any }?,
 	configs: { [string]: any }?,
 	stores: { [string]: any }?,
+	can_invite: boolean?,
 }?)
 	local o = options or {}
-	local place = Fake.place({ user_id = o.user_id, touch = o.touch })
+	local place = Fake.place({ user_id = o.user_id, touch = o.touch, device = o.device })
 	place.configs = o.configs
+	rawset(place.services.SocialService, "_can_invite", o.can_invite == true)
 	if o.stores then
 		place.stores = o.stores
 	end

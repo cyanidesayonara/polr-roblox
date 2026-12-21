@@ -3,6 +3,7 @@
 -- client and server scripts call on Players, UserInputService, RunService,
 -- TweenService, the data stores, Configs and the rest, kept as plain as
 -- the tests need.
+local Check = require("./fake_roblox_check")
 local Inst = require("./fake_roblox_instance")
 local Types = require("./fake_roblox_types")
 
@@ -42,8 +43,8 @@ function METHODS.UnbindFromRenderStep(rs, name)
 end
 function METHODS.Create(_tweens, target, info, props)
 	assert(Types.typeof(info) == "TweenInfo", "TweenService:Create wants a TweenInfo")
-	for k in props do
-		local _ = target[k] -- the property must at least read
+	for k, v in props do
+		Check.set(target.ClassName, k, v)
 	end
 	local t = new_instance("Tween")
 	rawset(t, "_goal", { target = target, props = props })
@@ -77,8 +78,8 @@ end
 function METHODS.GetStringForKeyCode(_uis, key)
 	return key.Name
 end
-function METHODS.CanSendGameInviteAsync(_s)
-	return false
+function METHODS.CanSendGameInviteAsync(s)
+	return rawget(s, "_can_invite") == true
 end
 function METHODS.PromptGameInvite(_s) end
 function METHODS.GetTextSize(_ts, text, size)

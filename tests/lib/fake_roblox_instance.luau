@@ -3,6 +3,8 @@
 -- Instances keep the properties set on them, their children, attributes
 -- and signals; an unset property reads as a plain default; a method the
 -- fake lacks is nil, so calling it fails loudly.
+local Check = require("./fake_roblox_check")
+local DEFAULTS = require("./fake_roblox_defaults")
 local Types = require("./fake_roblox_types")
 
 local Fake = {}
@@ -51,154 +53,6 @@ Fake.signal = signal
 
 -- Instances -----------------------------------------------------------------------
 
--- What each class also is (IsA).
-local KINDS = {
-	Part = { "BasePart", "PVInstance" },
-	WedgePart = { "BasePart", "PVInstance" },
-	CornerWedgePart = { "BasePart", "PVInstance" },
-	MeshPart = { "BasePart", "PVInstance" },
-	TrussPart = { "BasePart", "PVInstance" },
-	Model = { "PVInstance" },
-	Frame = { "GuiObject", "GuiBase2d" },
-	TextLabel = { "GuiObject", "GuiBase2d" },
-	TextButton = { "GuiObject", "GuiButton", "GuiBase2d" },
-	TextBox = { "GuiObject", "GuiBase2d" },
-	ImageLabel = { "GuiObject", "GuiBase2d" },
-	ImageButton = { "GuiObject", "GuiButton", "GuiBase2d" },
-	ScrollingFrame = { "GuiObject", "GuiBase2d" },
-	CanvasGroup = { "GuiObject", "GuiBase2d" },
-	ViewportFrame = { "GuiObject", "GuiBase2d" },
-	ScreenGui = { "LayerCollector", "GuiBase2d" },
-	BillboardGui = { "LayerCollector", "GuiBase2d" },
-	SurfaceGui = { "LayerCollector", "GuiBase2d" },
-	UIStroke = { "UIComponent" },
-	UICorner = { "UIComponent" },
-	UIPadding = { "UIComponent" },
-	UIScale = { "UIComponent" },
-	UIListLayout = { "UIComponent", "UIGridStyleLayout", "UILayout" },
-	UIGridLayout = { "UIComponent", "UIGridStyleLayout", "UILayout" },
-	UITextSizeConstraint = { "UIComponent", "UIConstraint" },
-	UISizeConstraint = { "UIComponent", "UIConstraint" },
-	UIAspectRatioConstraint = { "UIComponent", "UIConstraint" },
-	UIGradient = { "UIComponent" },
-	IntValue = { "ValueBase" },
-	NumberValue = { "ValueBase" },
-	StringValue = { "ValueBase" },
-	BoolValue = { "ValueBase" },
-	PointLight = { "Light" },
-	SpotLight = { "Light" },
-	SurfaceLight = { "Light" },
-	Beam = {},
-	Attachment = {},
-	ParticleEmitter = {},
-	Sound = {},
-	Camera = { "PVInstance" },
-	Player = {},
-}
-
--- Plain defaults for properties nobody set.
-local DEFAULTS = {
-	Visible = true,
-	Enabled = true,
-	Transparency = 0,
-	BackgroundTransparency = 0,
-	TextTransparency = 0,
-	ImageTransparency = 0,
-	TextStrokeTransparency = 1,
-	Text = "",
-	TextSize = 14,
-	TextScaled = false,
-	TextWrapped = false,
-	ZIndex = 1,
-	LayoutOrder = 0,
-	Rotation = 0,
-	Rate = 0,
-	Volume = 0.5,
-	PlaybackSpeed = 1,
-	Thickness = 1,
-	Value = 0,
-	Anchored = false,
-	CanCollide = true,
-	CanQuery = true,
-	CanTouch = true,
-	CastShadow = true,
-	AlwaysOnTop = false,
-	ResetOnSpawn = true,
-	IgnoreGuiInset = false,
-	Brightness = 1,
-	Range = 8,
-	FieldOfView = 70,
-	ClockTime = 14,
-	DisplayOrder = 0,
-	TimePosition = 0,
-	TimeLength = 0,
-	IsPlaying = false,
-	IsLoaded = true,
-	Selectable = false,
-	Active = false,
-	AutoButtonColor = true,
-	MaxTextSize = 100,
-	MinTextSize = 1,
-	Scale = 1,
-	Padding = nil,
-}
-
-local EVENTS = {
-	Activated = true,
-	MouseButton1Click = true,
-	MouseButton1Down = true,
-	MouseButton1Up = true,
-	MouseButton2Click = true,
-	MouseEnter = true,
-	MouseLeave = true,
-	SelectionGained = true,
-	SelectionLost = true,
-	InputBegan = true,
-	InputEnded = true,
-	InputChanged = true,
-	TouchTap = true,
-	TouchStarted = true,
-	TouchEnded = true,
-	TouchMoved = true,
-	TouchPinch = true,
-	TouchSwipe = true,
-	JumpRequest = true,
-	LastInputTypeChanged = true,
-	Changed = true,
-	Touched = true,
-	TouchEnded_ = true,
-	ChildAdded = true,
-	ChildRemoved = true,
-	DescendantAdded = true,
-	DescendantRemoving = true,
-	AncestryChanged = true,
-	Destroying = true,
-	Completed = true,
-	Ended = true,
-	Played = true,
-	Loaded = true,
-	DidLoop = true,
-	OnClientEvent = true,
-	OnServerEvent = true,
-	Event = true,
-	PlayerAdded = true,
-	PlayerRemoving = true,
-	CharacterAdded = true,
-	RenderStepped = true,
-	Heartbeat = true,
-	Stepped = true,
-	PreRender = true,
-	PreSimulation = true,
-	PostSimulation = true,
-	UpdateAvailable = true,
-	FocusLost = true,
-	Focused = true,
-	MenuOpened = true,
-	MenuClosed = true,
-	GameInvitePromptClosed = true,
-	PromptGamePassPurchaseFinished = true,
-}
-
 local INSTANCE = { __type = "Instance" }
 local METHODS = {}
 Fake.METHODS = METHODS -- tests may add one a module needs
@@ -215,60 +69,48 @@ local function new_instance(class: string, props: { [string]: any }?)
 		_parent = nil,
 		_destroyed = false,
 	}, INSTANCE)
+	-- Straight in, so the place can fill what scripts may only read.
 	for k, v in props or {} do
-		i[k] = v
+		i._props[k] = v
 	end
 	return i
 end
 Fake.instance = new_instance
 
+-- Sets what scripts may only read (Players.LocalPlayer and the like).
+function Fake.fill(i, props: { [string]: any })
+	for k, v in props do
+		rawget(i, "_props")[k] = v
+	end
+end
+
+-- The layout's boxes (fake_gui.luau), for AbsoluteSize and its kin; that
+-- module sets it, as it needs this one.
+Fake.measure = nil :: ((any) -> (any, any))?
+
 local function default_for(i, k)
 	local class = rawget(i, "_class")
-	local d = DEFAULTS[k]
+	local d = DEFAULTS[`{class}.{k}`]
+	if d == nil then
+		d = DEFAULTS[k]
+	end
 	if d ~= nil then
 		return d
 	end
-	local gui = class == "ScreenGui" or METHODS.IsA(i, "GuiObject") or class == "BillboardGui"
+	local gui = Check.is_a(class, "GuiBase2d")
 	if k == "AbsoluteSize" then
-		if class == "ScreenGui" then
-			return SCREEN
-		end
-		local size = rawget(i, "_props").Size
-		if size and getmetatable(size) and getmetatable(size).__type == "UDim2" then
-			local parent = rawget(i, "_parent")
-			local base = if parent and parent ~= i then parent.AbsoluteSize else SCREEN
-			if typeof(base) ~= "table" or base.X == nil then
-				base = SCREEN
-			end
-			return Types.v2(
-				size.X.Scale * base.X + size.X.Offset,
-				size.Y.Scale * base.Y + size.Y.Offset
-			)
-		end
-		return Types.v2(100, 100)
+		local _, size = Fake.measure(i)
+		return size
 	elseif k == "AbsolutePosition" then
-		return Types.v2(0, 0)
-	elseif k == "AbsoluteRotation" then
-		return 0
-	elseif k == "TextBounds" then
-		local text = rawget(i, "_props").Text or ""
-		return Types.v2(#text * 8, 16)
+		return (Fake.measure(i))
 	elseif k == "Size" then
 		return if gui then Types.UDim2.new(0, 0, 0, 0) else Types.v3(4, 1, 2)
 	elseif k == "Position" then
 		return if gui then Types.UDim2.new(0, 0, 0, 0) else Types.v3(0, 0, 0)
 	elseif k == "CFrame" then
 		return Types.CFrame.new()
-	elseif k == "AnchorPoint" then
-		return Types.v2(0, 0)
-	elseif k == "Color" or k == "BackgroundColor3" or k == "TextColor3" or k == "ImageColor3" then
-		return Types.c3 and Types.c3(1, 1, 1) or Types.Color3.new(1, 1, 1)
 	elseif k == "ViewportSize" then
 		return SCREEN
-	elseif k == "Parent" then
-		return rawget(i, "_parent")
-	elseif k == "ClassName" then
-		return class
 	end
 	return nil
 end
@@ -284,11 +126,12 @@ INSTANCE.__index = function(i, k)
 	elseif k == "ClassName" then
 		return rawget(i, "_class")
 	end
-	local m = METHODS[k]
-	if m then
-		return m
+	local class = rawget(i, "_class")
+	local kind, kind_type = Check.member(class, k)
+	if kind == "method" then
+		return METHODS[k] or error(`fake Roblox: {class}:{k}() is real but not faked yet`, 2)
 	end
-	if EVENTS[k] then
+	if kind == "event" then
 		local s = rawget(i, "_signals")[k]
 		if s == nil then
 			s = signal()
@@ -302,14 +145,15 @@ INSTANCE.__index = function(i, k)
 			return c
 		end
 	end
+	if kind == nil then
+		error(`{k} is not a valid member of {class} "{i:GetFullName()}"`, 2)
+	end
 	local d = default_for(i, k)
 	if d ~= nil then
 		return d
 	end
-	if string.match(k, "^%u") and type(k) == "string" then
-		-- An unset property with no default reads as nil; a method the
-		-- fake lacks is caught where it is called (nil is not callable).
-		return nil
+	if not Check.may_be_nil(kind_type) then
+		error(`fake Roblox: no default for {class}.{k}, which nothing has set`, 2)
 	end
 	return nil
 end
@@ -345,9 +189,7 @@ INSTANCE.__newindex = function(i, k, v)
 		end
 		return
 	end
-	if METHODS[k] or EVENTS[k] then
-		error(`fake Roblox: cannot assign to {rawget(i, "_class")}.{k}`)
-	end
+	Check.set(rawget(i, "_class"), k, v)
 	local props = rawget(i, "_props")
 	local was = props[k]
 	props[k] = v
@@ -367,16 +209,7 @@ INSTANCE.__tostring = function(i)
 end
 
 function METHODS.IsA(i, name)
-	local class = rawget(i, "_class")
-	if class == name or name == "Instance" then
-		return true
-	end
-	for _, k in KINDS[class] or {} do
-		if k == name then
-			return true
-		end
-	end
-	return false
+	return Check.is_a(rawget(i, "_class"), name)
 end
 function METHODS.GetChildren(i)
 	return table.clone(rawget(i, "_children"))
@@ -550,6 +383,10 @@ function METHODS.GetAttributeChangedSignal(i, name)
 	return list[name]
 end
 function METHODS.GetPropertyChangedSignal(i, name)
+	local kind = Check.member(rawget(i, "_class"), name)
+	if kind ~= "prop" and kind ~= "ro" then
+		error(`{name} is not a valid property name of {rawget(i, "_class")}`, 2)
+	end
 	local list = rawget(i, "_prop_signals")
 	list[name] = list[name] or signal()
 	return list[name]
@@ -642,6 +479,7 @@ Fake.INSTANCE = INSTANCE
 
 local Instance = {
 	new = function(class, parent)
+		Check.creatable(class)
 		local i = new_instance(class)
 		if parent then
 			i.Parent = parent

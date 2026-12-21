@@ -5,6 +5,8 @@
 -- (CFrame composition, lookAt, Euler angles, colors from hex), plain
 -- records elsewhere. Not a Roblox match: enough to run the client's views
 -- under Lune and check what they build.
+local Api = require("./roblox_api")
+
 local Types = {}
 
 local function typed(name: string, mt: any)
@@ -304,6 +306,10 @@ CF.components = CF.GetComponents
 function CF.ToEulerAnglesYXZ(c)
 	local r = c.r
 	local x = math.asin(-math.clamp(r[6], -1, 1))
+	if math.abs(r[6]) > 0.999999 then
+		-- Straight up or down: yaw and roll turn alike, so all of it is yaw.
+		return x, math.atan2(-r[7], r[1]), 0
+	end
 	local y = math.atan2(r[3], r[9])
 	local z = math.atan2(r[4], r[5])
 	return x, y, z
@@ -651,7 +657,7 @@ Types.BrickColor = {
 	end,
 }
 
--- Enum: any type, any item, made on first use ------------------------------------
+-- Enum: the types and items Roblox has, with their values (roblox_api.luau) --------
 
 local ITEM = typed("EnumItem", {})
 ITEM.__index = ITEM
@@ -663,41 +669,42 @@ function ITEM.IsA(e, name)
 end
 local ENUM = typed("Enum", {})
 ENUM.__index = function(t, k)
+	local items = rawget(t, "_items")
 	if k == "GetEnumItems" then
-		return function(self)
-			local list = {}
-			for _, item in rawget(self, "_items") do
-				table.insert(list, item)
-			end
-			table.sort(list, function(a, b)
-				return a.Value < b.Value
-			end)
-			return list
+		return function()
+			return table.clone(rawget(t, "_list"))
 		end
 	elseif k == "FromName" then
-		return function(self, n)
-			return self[n]
+		return function(_self, n)
+			return items[n]
+		end
+	elseif k == "FromValue" then
+		return function(_self, v)
+			for _, item in items do
+				if item.Value == v then
+					return item
+				end
+			end
+			return nil
 		end
 	end
-	local items = rawget(t, "_items")
-	local item = items[k]
-	if item == nil then
-		rawset(t, "_count", rawget(t, "_count") + 1)
-		item = setmetatable({ Name = k, Value = rawget(t, "_count"), EnumType = t }, ITEM)
-		items[k] = item
-	end
-	return item
+	return items[k] or error(`{k} is not a valid member of "Enum.{rawget(t, "Name")}"`, 2)
 end
 local enums = {}
+for name, text in Api.enums do
+	local e = setmetatable({ Name = name, _items = {}, _list = {} }, ENUM)
+	for k, v in string.gmatch(text, "([%w_]+)=(%-?%d+)") do
+		local item = setmetatable({ Name = k, Value = tonumber(v), EnumType = e }, ITEM)
+		rawget(e, "_items")[k] = item
+		table.insert(rawget(e, "_list"), item)
+	end
+	enums[name] = e
+end
 Types.Enum = setmetatable({}, {
 	__type = "Enums",
 	__index = function(_, k)
-		local e = enums[k]
-		if e == nil then
-			e = setmetatable({ Name = k, _items = {}, _count = 0 }, ENUM)
-			enums[k] = e
-		end
-		return e
+		return enums[k]
+			or error(`Enum.{k} is not in tests/lib/roblox_api.luau (see tools/roblox_api.py)`, 2)
 	end,
 })
 
