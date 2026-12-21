@@ -27,6 +27,8 @@ export type Human = {
 	arrived: boolean,
 	paused: boolean,
 	stop_timer: number, -- s left standing still (e.g. a nearby bark in Tag)
+	-- Their own route while a round has them walk another (SimWorld.walk).
+	home: { vector }?,
 }
 
 local HumanSim = {
@@ -66,6 +68,7 @@ function HumanSim.new(): Human
 		arrived = true,
 		paused = false,
 		stop_timer = 0,
+		home = nil,
 	}
 	HumanSim.reset_hand(h)
 	return h
@@ -109,6 +112,16 @@ function HumanSim.step(h: Human, dt: number, grid: SolidGrid.SolidGrid)
 	end
 	if h.arrived or h.paused then
 		return
+	end
+	-- A snapshot names the point a human heads for by its place in the
+	-- route; a client that has not yet switched to a round's own loop
+	-- (SimWorld.walk) may hold a shorter route for a moment.
+	if h.next > #h.route then
+		if not h.loop or #h.route == 0 then
+			h.arrived = true
+			return
+		end
+		h.next = (h.next - 1) % #h.route + 1
 	end
 	local budget = HumanSim.WALK_SPEED * dt
 	-- Points reached this step: a looped route of one point, or of points

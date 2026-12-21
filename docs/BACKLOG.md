@@ -733,3 +733,43 @@ goes to feel.
     `BulkMoveTo` with `FireCFrameChanged`; `LocalTransparencyModifier` on
     plain parts. The perf soak (item 26) must run again: the scene grew
     from 122 parts to about 3,700, and its budget is draw calls.
+40. **Square football, the round.** Item 38's next PR. Built 2026-12-21
+    while Santtu playtested item 39 (`docs/rounds/square-football.md` has
+    the rules as built). `src/sim/football_round.luau` keeps teams, goals,
+    the cheer and kick-off, points and the end (four minutes or five
+    goals); `src/sim/football_host.luau` runs it by player id and owns the
+    ball, stepped after the world, and sends it in the Round message ("B")
+    ten times a second. Only scheme A's server steps the plaça, so scheme
+    B skips it, as it skips Tangle. `PartyHost` plays it after Tangle;
+    Net's `Round` attribute takes "Football" and Configs'
+    `FootballRoundSeconds` sets its length. A bark beside the ball kicks
+    it.
+    - **Humans walk a weaving loop** in this round (`FootballRound.PITCH`,
+      `SimWorld.walk`): the usual loop with a detour across each goal
+      mouth and along each side wall. The server and each client switch
+      on their own when the round is Square football, so the route never
+      travels; a test plays a client over a fake network and shows its
+      human predicted to the millimeter, and caught when a client does
+      not switch. That test found a crash: a snapshot from the longer
+      loop reaching a client still on the short one pointed its human
+      past the route's end. `HumanSim.step` now wraps the index.
+    - **Bots** (`BotBrain.football`): the dog of a team nearest the ball
+      comes round behind it and drives it at the other goal, barking to
+      kick when lined up; the rest guard the way from their own goal.
+      Over four seeds, four bots scored 1 to 6 goals in a four-minute
+      round, and the ball rolled about 350 m. Keeping the leash slack so
+      a human walks on stopped play dead: a taut leash is how a dog drags
+      her human to the ball. A ball left still 8 s drops back at
+      kick-off (5 to 8 times a round with bots), usually from beside a
+      wall no leash reached.
+    - **On screen** (`src/client/football_view.luau`): the ball with two
+      painted bands that roll, carried on between messages the way the
+      sim slows it and eased onto each one; team bandanas and shirts;
+      "SOL 2 - 1 MAR" in the banner; GOL! and a burst on a goal; the
+      goals painted on the north and south walls in their team's color,
+      with the goal boxes, halfway line and kick-off spot on the paving
+      (tested against the round's numbers). Two goals join the list:
+      "Score a goal in Square football" and "Win a Square football match".
+    Not checked: anything in Studio, and how the ball feels at 200 ms (the
+    round doc's networking risk). The ball's message rate is the Round
+    message's; if it feels late, it gets its own.

@@ -8,10 +8,18 @@
 - **Time:** 4 minutes, or the first team to 5 goals.
 - **The ball:** one big soft ball, 1.2 m across, much lighter than a human.
 - **Goals:** two goal mouths, 4 m wide, against the north and south
-  walls.
+  walls, painted on the wall like street goals, with a goal line 2 m out.
 - **Score:** a goal is the whole ball past the line. After a goal, the
-  ball drops back at the fountain after a 3-second cheer.
-- **Teams:** dogs wear team bandanas; the humans' shirts match.
+  ball drops back at the kick-off spot (on the halfway line, east of the
+  fountain) after a 3-second cheer. A ball nobody has moved half a meter
+  in 8 seconds (most often by a wall, past every leash) drops back there
+  too.
+- **Teams:** SOL (sun, saffron) keeps the north goal and MAR (sea,
+  turquoise) the south one. Dogs wear team bandanas; the humans' shirts
+  match. A joiner goes to the smaller team.
+- **Points** (for the scoreboard and the bots' level): 3 to the scorer, 1
+  to each of the scoring team, 2 more to each of the winners at the end.
+  An own goal pays the toucher nothing.
 
 ## Why the leash makes it
 
@@ -37,14 +45,18 @@
 
 - Goal mouths need clear ground, so the north-wall bin and the hydrant
   move to the east and west walls. The fountain stays as a midfield rock.
-- The humans' loops change: each team's humans wander in their own half,
-  so defence happens on its own and the attackers must drag theirs
-  forward.
+- The humans' loops change. Built (2026-12-21): every human walks one
+  weaving loop, the usual one round the fountain with a detour across
+  each goal mouth and along each side wall, so over a lap a dog reaches
+  all of the plaça and a human strolls across a goal mouth like a keeper
+  who does not know there is a match. Team halves were the first idea;
+  with them nobody could reach the far goal without dragging a human
+  for its whole length, and the bots scored about once a round.
+- The bin and hydrant stay: the goal mouths were clear already.
 
 ## Joining and the first 20 seconds
 
-- A late joiner goes to the smaller team, at a seat on that team's
-  half, ball in sight.
+- A late joiner goes to the smaller team. Seats are not by team yet.
 
 ## What it needs built
 

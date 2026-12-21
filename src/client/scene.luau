@@ -24,6 +24,9 @@ export type Scheme = {
 	receive: (msg: string) -> (),
 	drawn: (dt: number) -> { Drawn },
 	stop_human: (seconds: number) -> (),
+	-- Has every human walk a round's own loop (SimWorld.walk), nil their
+	-- own; nil where this client's world does not step every human.
+	walk: ((points: { vector }?) -> ())?,
 }
 
 return {}

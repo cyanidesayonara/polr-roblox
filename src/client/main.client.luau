@@ -12,6 +12,8 @@ local Sim = ReplicatedStorage:WaitForChild("Sim")
 local BotRoster = require(Sim:WaitForChild("bot_roster"))
 local PartyHost = require(Sim:WaitForChild("party_host"))
 local FetchHost = require(Sim:WaitForChild("fetch_host"))
+local FootballHost = require(Sim:WaitForChild("football_host"))
+local FootballRound = require(Sim:WaitForChild("football_round"))
 local InputFrame = require(Sim:WaitForChild("input_frame"))
 local Layout = require(Sim:WaitForChild("layout"))
 local SimClock = require(Sim:WaitForChild("sim_clock"))
@@ -33,6 +35,7 @@ local Coats = require("./coats")
 local InviteCard = require("./invite_card")
 local Controls = require("./controls")
 local FetchView = require("./fetch_view")
+local FootballView = require("./football_view")
 local Goals = require(Sim:WaitForChild("goals"))
 local GoalsView = require("./goals_view")
 local Intro = require("./intro")
@@ -123,6 +126,7 @@ Sounds.start()
 local fetch_view = FetchView.new(workspace, player_gui)
 local invite_card = InviteCard.new(player_gui)
 local tangle_view = TangleView.new(workspace)
+local football_view = FootballView.new(workspace, player_gui)
 
 Snapshot.OnClientEvent:Connect(function(msg)
 	if typeof(msg) == "buffer" then
@@ -131,11 +135,12 @@ Snapshot.OnClientEvent:Connect(function(msg)
 end)
 
 -- Round state from the server ("T" for Tag, "F" for Fetch frenzy, "K"
--- for Tangle).
+-- for Tangle, "B" for Square football).
 local shown: TagHost.Shown? = nil
 local fresh_tag: any = nil
 local fresh_fetch: any = nil
 local fresh_knot: any = nil -- { bark: Bark?, splash: number } from Tangle
+local fresh_goal: any = nil -- { team: number, by: number } from Square football
 local was_stopped = false
 local last_phase: string? = nil
 
@@ -159,7 +164,37 @@ Round.OnClientEvent:Connect(function(msg)
 	local kind = string.sub(raw, 1, 1)
 	local body = string.sub(raw, 2)
 	TangleView.show(tangle_view, kind == "K")
-	if kind == "K" then
+	FootballView.show(football_view, kind == "B")
+	-- Square football walks every human round its wide loop, here as on
+	-- the server, so this client's prediction keeps step.
+	if scheme.walk then
+		scheme.walk(if kind == "B" then FootballRound.PITCH else nil)
+	end
+	if kind == "B" then
+		local ok, s = pcall(FootballHost.read, body)
+		if ok then
+			shown = nil
+			was_stopped = false
+			FetchView.clear(fetch_view)
+			FootballView.receive(football_view, s, player.UserId)
+			fresh_goal = s.goal
+			phase_sound(s.phase)
+			TagView.update_football(hud, s)
+			for _, p in s.players do
+				local other = 3 - p.team
+				if
+					p.id == player.UserId
+					and s.phase == "scores"
+					and s.goals[p.team] > s.goals[other]
+				then
+					GoalsView.note(goals_view, "match")
+				end
+			end
+			RoundCard.update(round_card, "B", s.phase, s.left, TagView.next_name("Fetch frenzy"))
+			InviteCard.update(invite_card, s.phase)
+			Controls.set_scoreboard(s.phase == "scores")
+		end
+	elseif kind == "K" then
 		local ok, s = pcall(TangleHost.read, body)
 		if ok then
 			shown = nil
@@ -375,7 +410,20 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 			end
 		else
 			d.pose.stopped = false
-			PairView.mark(v.pair, false, false)
+			PairView.mark(
+				v.pair,
+				false,
+				false,
+				FootballView.team_color(football_view, d.id, TagView.TEAM_COLORS)
+			)
+			local goal = fresh_goal
+			if goal and goal.by == d.id then
+				if d.own then
+					GoalsView.note(goals_view, "goal")
+				end
+				PairView.say(v.pair, "GOL!", 1.8)
+				PairView.burst(v.pair, TagView.TEAM_COLORS[goal.team] or SAFFRON, 30)
+			end
 			local knot = fresh_knot
 			if knot and knot.bark and knot.bark.by == d.id then
 				PairView.say(v.pair, `Knot! {knot.bark.count}`, 2)
@@ -426,6 +474,8 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	fresh_tag = nil
 	fresh_fetch = nil
 	fresh_knot = nil
+	fresh_goal = nil
+	FootballView.update(football_view, dt)
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 	camera_shots(dt)
 	local cam = workspace.CurrentCamera.CFrame.Position

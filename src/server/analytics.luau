@@ -21,6 +21,7 @@ local Analytics = {
 		FetchRoundSeconds = "fetch_seconds",
 		TagRoundSeconds = "tag_seconds",
 		TangleRoundSeconds = "tangle_seconds",
+		FootballRoundSeconds = "football_seconds",
 		ScoreboardSeconds = "scoreboard_seconds",
 		Bots = "bots",
 		BotLevel = "bot_level", -- "easy", "normal", "hard" or "auto"

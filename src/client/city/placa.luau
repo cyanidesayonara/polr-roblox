@@ -30,6 +30,23 @@ local PILASTER_STEP = 4 -- m between the wall's pilasters
 local GARLAND_FLAGS = 11 -- pennants between two lamps
 local GARLAND_SAG = 0.65
 local Y_UP = vector.create(0, 1, 0)
+-- Square football's pitch, as FootballRound has it (tests/client/
+-- city_test.luau checks they agree): the goal mouths against the north
+-- and south walls, painted on the wall like street goals, with their goal
+-- lines, the halfway line and the kick-off spot painted on the paving.
+local PITCH = {
+	middle_x = 20,
+	mouth = 2,
+	north = 4.2,
+	south = 35.8,
+	line = 2.0,
+	kickoff = vector.create(24, 0, 20),
+	fountain = 1.5, -- the basin's half width; the halfway line stops short
+}
+local LINE_W = 0.1
+local PAINT_Y = INLAY_Y + INLAY_H + 0.002 -- over the inlays, under 0.03 m
+local PAINT_H = 0.006
+local CROSSBAR_Y = 1.0 -- m: the painted crossbar, under the coping
 
 local function yaw_rot(yaw: number): vector?
 	if math.abs(yaw) < 1e-6 then
@@ -590,6 +607,94 @@ local function garlands(list: List, lamps: { vector })
 	end
 end
 
+-- A line of paint on the paving from a to b.
+local function paint(list: List, name: string, a: vector, b: vector)
+	local d = b - a
+	local l = vector.magnitude(d)
+	Piece.make(
+		list,
+		name,
+		"block",
+		vector.create(l, PAINT_H, LINE_W),
+		vector.create((a.x + b.x) / 2, PAINT_Y, (a.z + b.z) / 2),
+		Palette.cream,
+		"SmoothPlastic",
+		yaw_rot(math.atan2(-d.z, d.x))
+	)
+end
+
+-- Square football's pitch: each goal painted on its wall in the colors of
+-- the team that keeps it (SOL saffron in the north, MAR turquoise in the
+-- south), over a dark net; the goal box, the halfway line and the
+-- kick-off spot on the paving.
+local function pitch(list: List)
+	local m, w = PITCH.middle_x, PITCH.mouth
+	for _, goal in
+		{
+			{ z = PITCH.north, out = 1, color = Palette.saffron },
+			{ z = PITCH.south, out = -1, color = Palette.turquoise },
+		}
+	do
+		-- Proud of the wall's pilasters (0.04 m), so the middle one is under
+		-- the net, not through it.
+		local face = goal.z + goal.out * 0.05
+		Piece.make(
+			list,
+			"goal_net",
+			"block",
+			vector.create(w * 2, CROSSBAR_Y - 0.25, 0.012),
+			vector.create(m, 0.25 + (CROSSBAR_Y - 0.25) / 2, face),
+			Palette.deep,
+			"SmoothPlastic"
+		)
+		for _, side in { -1, 1 } do
+			Piece.make(
+				list,
+				"goal_post",
+				"block",
+				vector.create(0.14, CROSSBAR_Y + 0.07, 0.016),
+				vector.create(m + side * w, (CROSSBAR_Y + 0.07) / 2, face + goal.out * 0.004),
+				goal.color,
+				"SmoothPlastic"
+			)
+		end
+		Piece.make(
+			list,
+			"goal_crossbar",
+			"block",
+			vector.create(w * 2 + 0.14, 0.14, 0.016),
+			vector.create(m, CROSSBAR_Y, face + goal.out * 0.004),
+			goal.color,
+			"SmoothPlastic"
+		)
+		local line_z = goal.z + goal.out * PITCH.line
+		paint(list, "goal_line", vector.create(m - w, 0, line_z), vector.create(m + w, 0, line_z))
+		for _, side in { -1, 1 } do
+			paint(
+				list,
+				"goal_box",
+				vector.create(m + side * w, 0, goal.z),
+				vector.create(m + side * w, 0, line_z)
+			)
+		end
+	end
+	-- The square's wall faces are the same on every side.
+	local west, east, gap = PITCH.north, PITCH.south, PITCH.fountain + 0.6
+	paint(list, "halfway_line", vector.create(west, 0, 20), vector.create(m - gap, 0, 20))
+	paint(list, "halfway_line", vector.create(m + gap, 0, 20), vector.create(east, 0, 20))
+	local k = PITCH.kickoff
+	Piece.make(
+		list,
+		"kickoff_spot",
+		"cylinder",
+		vector.create(PAINT_H, 0.5, 0.5),
+		vector.create(k.x, PAINT_Y, k.z),
+		Palette.cream,
+		"SmoothPlastic",
+		vector.create(0, 0, math.pi / 2)
+	)
+end
+
 -- Every sim solid dressed, plus the paving's pattern and the garlands.
 function Placa.build(solids: { SolidLike }): List
 	local list: List = {}
@@ -605,7 +710,10 @@ function Placa.build(solids: { SolidLike }): List
 		end
 	end
 	garlands(list, lamps)
+	pitch(list)
 	return list
 end
+
+Placa.PITCH = PITCH
 
 return Placa

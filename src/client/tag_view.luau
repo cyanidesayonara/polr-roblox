@@ -134,6 +134,7 @@ function TagView.next_name(fallback: string): string
 	return if next_round == "Fetch"
 		then "Fetch frenzy"
 		elseif next_round == "Tag" or next_round == "Tangle" then next_round
+		elseif next_round == "Football" then "Square football"
 		else fallback
 end
 
@@ -298,6 +299,43 @@ function TagView.update_tangle(view: TagView, shown: any)
 				else `Crossed {crossed} leashes: +{crossed} a second`,
 			if crossed > 0 then UiKit.MAGENTA else UiKit.NAVY
 		)
+		view.clock.Text = mmss(shown.left)
+	end
+end
+
+-- The two teams' colors, SOL then MAR (FootballRound.NAMES).
+TagView.TEAM_COLORS = { UiKit.SAFFRON, UiKit.TURQUOISE }
+
+-- shown: FootballHost.read's table.
+function TagView.update_football(view: TagView, shown: any)
+	local team = 0
+	for _, p in shown.players do
+		if p.id == view.own then
+			team = p.team
+		end
+	end
+	view.legend.Text = "WASD: Move   Space: Plant   E: Kick (by the ball)   H: Hide"
+	local score = `SOL {shown.goals[1]} - {shown.goals[2]} MAR`
+	local result = if shown.goals[1] == shown.goals[2]
+		then `A draw, {score}`
+		elseif
+			(shown.goals[1] > shown.goals[2]) == (team == 1) and team ~= 0
+		then `Your team won, {score}`
+		else score
+	common(
+		view,
+		shown,
+		"SQUARE FOOTBALL",
+		"Fetch frenzy",
+		"Everyone played.",
+		if shown.phase == "scores" then result else nil
+	)
+	if shown.phase == "waiting" then
+		set_banner(view, "Square football: waiting for another dog", UiKit.NAVY)
+		view.clock.Text = "-:--"
+	elseif shown.phase == "playing" then
+		local you = if team ~= 0 then `   You: {if team == 1 then "SOL" else "MAR"}` else ""
+		set_banner(view, `{score}{you}`, TagView.TEAM_COLORS[team] or UiKit.NAVY)
 		view.clock.Text = mmss(shown.left)
 	end
 end

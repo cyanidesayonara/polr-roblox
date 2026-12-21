@@ -55,7 +55,8 @@ export type PairView = {
 	name_label: TextLabel,
 	bark_left: number,
 	saying: string,
-	bandana: BasePart, -- shows on the dog who is it
+	bandana: BasePart, -- shows on the dog who is it, and in a team's color
+	shirt: { BasePart }, -- the human's shirt, in a team's color
 	glow: BasePart, -- shows round a pair that cannot be tagged
 	clock: number,
 	dog_phase: number,
@@ -302,13 +303,15 @@ function PairView.new(parent: Instance, collar: Color3?, display_name: string?):
 	local human_phone = part(folder, "human_phone", NAVY, Vector3.new(0.1, 0.16, 0.03))
 	local human_arm_l = part(folder, "human_arm_l", SHIRT, Vector3.new(0.13, 0.52, 0.13))
 	local human_torso = part(folder, "human_torso", SHIRT, Vector3.new(0.48, 0.6, 0.28))
+	local human_arm_r = part(folder, "human_arm_r", SHIRT, Vector3.new(0.13, 0.46, 0.13))
+	local shirt = { human_arm_l, human_torso, human_arm_r }
 	local human = {
 		{
 			part = human_torso,
 			offset = CFrame.new(0, 1.15, 0),
 		},
 		{
-			part = part(folder, "human_arm_r", SHIRT, Vector3.new(0.13, 0.46, 0.13)),
+			part = human_arm_r,
 			offset = CFrame.new(0.28, 1.24, -0.14) * CFrame.Angles(math.rad(45), 0, 0),
 		},
 		{ part = head, offset = CFrame.new(0, 1.62, 0) },
@@ -379,6 +382,7 @@ function PairView.new(parent: Instance, collar: Color3?, display_name: string?):
 		bark_left = 0,
 		saying = "",
 		bandana = bandana,
+		shirt = shirt,
 		glow = glow,
 		clock = 0,
 		dog_phase = 0,
@@ -532,10 +536,16 @@ function PairView.set_collar(view: PairView, color: Color3)
 end
 
 -- Tag's marks: the bandana on the dog who is it, a glow under a pair that
--- cannot be tagged.
-function PairView.mark(view: PairView, it: boolean, safe: boolean)
-	view.bandana.Transparency = if it then 0 else 1
+-- cannot be tagged. team: Square football's team color for the bandana
+-- and her human's shirt, nil outside it.
+function PairView.mark(view: PairView, it: boolean, safe: boolean, team: Color3?)
+	view.bandana.Transparency = if it or team then 0 else 1
+	view.bandana.Color = if it then MAGENTA else team or MAGENTA
 	view.glow.Transparency = if safe then 0.55 else 1
+	local shirt = team or SHIRT
+	for _, p in view.shirt do
+		p.Color = shirt
+	end
 end
 
 return PairView
