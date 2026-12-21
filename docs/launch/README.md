@@ -8,19 +8,19 @@ it in the Creator Hub himself.
 
 Search is semantic and a mismatch between the page and the game causes
 bounces (docs/research/roblox-party-game-lessons.md, lesson 13), so this
-describes only what is in the game today: Tag and Fetch frenzy, bots, coat
-colors and the Friend coat. Square football, Tangle and The loop are not
-mentioned until they ship.
+describes only what is in the game. Updated 2026-12-21 for the Christmas
+early access (`CHECKLIST.md`): the round list must match the rounds left
+on, so drop the line of any round in `RoundsOff`.
 
 **Title (working):** Leash Party. The title is still an open question in
 docs/PLAN.md (a trademark search and how it names its link to POLR), so
-settle it before publishing.
+settle it before publishing (`CHECKLIST.md`, step 2).
 
 **Short description (first lines, which show on the game page):**
 
 > You are a dog on a leash, and your human is on the other end. Run, plant
-> your paws and whirl round lampposts in a sunny Barcelona plaça, and tangle
-> the other dogs' leashes in quick party rounds.
+> your paws and whirl round lampposts in a sunny Barcelona plaça, in quick
+> party rounds that change every few minutes. Early access.
 
 **Full description:**
 
@@ -29,28 +29,36 @@ settle it before publishing.
 > stumbles after you, plant your paws and they swing round you, circle a
 > lamppost and the leash wraps it.
 >
-> Rounds rotate every few minutes:
+> Rounds change every few minutes, and the scoreboard lets you vote for
+> the next one:
 >
+> - Fetch frenzy: dig up bones and balls and bring them back to your human.
 > - Tag: one dog is it. Touch another dog, or wrap your leash round their
->   human, to pass it on. While you are it, bark to stop the humans near
->   you in their tracks.
-> - Fetch frenzy: dig up bones and balls round the plaça and bring them
->   back to your human before the others do.
+>   human, to pass it on.
+> - Tangle: score while your leash crosses the others'. The more knots,
+>   the more points.
+> - Square football: two teams, one big ball, two goals.
+> - The loop: walk your human three laps round the plaça before the
+>   others. Bark "Come on!" to hurry them along.
+> - Pica paret: get your human to la iaia's wall while her back is
+>   turned, and bark to freeze them when she looks.
+> - Tió de Nadal: sing to the Christmas log and carry his presents home.
 >
 > Whirl round a lamppost and let go to fling your human across the square.
 > Bot dogs fill the plaça when it is quiet, and they get better as you do.
+> Win rounds for the leaderboard, finish goals for new collar colors, and
+> through Reis (6 January) the plaça has its Christmas lights up.
 >
 > Controls: WASD or the stick to run, Space or Plant to plant and dig, E
-> or Bark to bark. Works on phones, tablets, computers and controllers.
+> or Bark to bark. Works on phones, tablets and computers.
 >
-> Pick a coat color with C or the Coat button. Invite a friend and you both
-> get the Friend coat.
+> Invite a friend and you both get the Friend coat.
 
 **Genre:** Party and casual, with minigames as the subgenre if the
 Creator Hub list offers it. Check the current list when publishing, as the
 names change.
 
-**Device support:** phone, tablet, computer and console. A controller
+**Device support:** phone, tablet and computer. A controller
 works (left stick, R2 or B to plant, A or X to bark), but nobody has tried
 it on a console yet, so leave console off until someone does.
 

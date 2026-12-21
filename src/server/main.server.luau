@@ -4,7 +4,8 @@
 -- attribute names. Bot pairs top a round up to four (BACKLOG item 23);
 -- set Net's Bots attribute to false to play without them, and its Round
 -- attribute to "Tag", "Fetch", "Tangle", "Football", "Loop", "Wall" or
--- "Tio" to lock one round for testing.
+-- "Tio" to lock one round for testing. Its RoundsOff attribute (or the
+-- RoundsOff Configs key, live) leaves rounds out: "Wall, Tio".
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -38,7 +39,11 @@ print(`net: scheme {scheme}`)
 local host = PartyHost.new(scheme, os.time(), {
 	locked = Net:GetAttribute("Round") :: string?,
 	bots = Net:GetAttribute("Bots") ~= false,
+	rounds_off = Net:GetAttribute("RoundsOff") :: string?,
 })
+if #PartyHost.off_list(host) > 0 then
+	print(`net: rounds off: {table.concat(PartyHost.off_list(host), ", ")}`)
+end
 local clock = SimClock.new()
 local funnel = Funnel.new()
 local level = host.level

@@ -28,6 +28,7 @@ local Analytics = {
 		ScoreboardSeconds = "scoreboard_seconds",
 		Bots = "bots",
 		BotLevel = "bot_level", -- "easy", "normal", "hard" or "auto"
+		RoundsOff = "rounds_off", -- rounds left out, "Wall, Tio"; "" for none
 	}),
 }
 
@@ -123,12 +124,16 @@ function Analytics.watch_configs(host: PartyHost.PartyHost)
 		return
 	end
 	PartyHost.tune(host, knobs_of(snapshot))
+	local off = table.concat(PartyHost.off_list(host), ", ")
+	print(`analytics: rounds off: {if off == "" then "none" else off}`)
 	snapshot.UpdateAvailable:Connect(function()
 		local refreshed = pcall(function()
 			snapshot:Refresh()
 		end)
 		if refreshed then
 			PartyHost.tune(host, knobs_of(snapshot))
+			local off = table.concat(PartyHost.off_list(host), ", ")
+			print(`analytics: rounds off: {if off == "" then "none" else off}`)
 		end
 	end)
 end

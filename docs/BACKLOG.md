@@ -938,3 +938,22 @@ goes to feel.
     Drawn by the headless renderer on stand-in figures built from
     `pair_view`'s numbers to check the look. Bandanas and team shirts
     still show over them. Not checked: anything in Studio.
+50. **The launch-day switch and the publishing checklist.** Santtu,
+    2026-12-21: "build the launch-day round switch and the publishing
+    checklist", for a quiet early access at Christmas. A round that fails
+    the playtest goes off instead of holding the launch up: Net's
+    `RoundsOff` attribute ("Wall, Tio", any case, commas or spaces) sets
+    it for the place, and the `RoundsOff` Configs key changes it live,
+    at once (it only changes which round comes next; "" turns all back
+    on). A round that is off never comes up in the rotation or the vote;
+    Fetch frenzy cannot go off, as it is a lone player's round; a locked
+    round plays even if it is off. `PartyHost.ORDER` is the rotation as
+    a list now. The server prints the rounds off at start and on every
+    Configs change. `tests/scenario/rounds_off_test.luau`. The How to play
+    page still lists every round.
+    `docs/launch/CHECKLIST.md` is the three days to an early access,
+    step by step: decision 7 and the title first, the playtest, the
+    merge, a private publish and the phone soak, Configs, the
+    questionnaire, the page and going public, then launch week (pulling a
+    round, rolling back a version). The launch kit's description now
+    lists all seven rounds. Not done: an icon (none drafted).

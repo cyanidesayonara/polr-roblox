@@ -55,6 +55,9 @@ export type Options = {
 	locked: string?,
 	-- Bot pairs at all (default true): Net's Bots attribute.
 	bots: boolean?,
+	-- Rounds left out of the rotation and the vote, by name, commas
+	-- between: Net's RoundsOff attribute (PartyHost.rounds_off).
+	rounds_off: string?,
 	-- Bots play with nobody on the server (the bots-only test round).
 	bots_alone: boolean?,
 }
@@ -74,6 +77,9 @@ export type Knobs = {
 	-- "easy", "normal" or "hard" pins the bots' level; "auto" lets it
 	-- adapt after each round (BACKLOG item 34).
 	bot_level: string?,
+	-- Rounds left out (Configs' RoundsOff): unlike the other knobs it
+	-- applies at once, as it only ever changes which round comes next.
+	rounds_off: string?,
 }
 
 -- The range each knob is held to, so a typo in Configs cannot break a round.
@@ -90,6 +96,9 @@ PartyHost.KNOB_RANGE = table.freeze({
 
 export type Mode = "Tag" | "Fetch" | "Tangle" | "Football" | "Loop" | "Wall" | "Tio"
 
+-- The rotation's order (BACKLOG item 50).
+PartyHost.ORDER = table.freeze({ "Fetch", "Tag", "Tangle", "Football", "Loop", "Wall", "Tio" })
+
 export type PartyHost = {
 	scheme: Scheme,
 	tag: TagHost.TagHost,
@@ -101,6 +110,8 @@ export type PartyHost = {
 	tio: TioHost.TioHost,
 	mode: Mode,
 	locked: string?,
+	-- Rounds left out of the rotation and the vote (never Fetch frenzy).
+	off: { [string]: boolean },
 	use_bots: boolean,
 	bots_alone: boolean,
 	people: { number }, -- ids of seated persons
@@ -216,6 +227,7 @@ function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): Part
 			then o.locked :: Mode
 			else "Fetch",
 		locked = o.locked,
+		off = PartyHost.rounds_off(o.rounds_off),
 		use_bots = o.bots ~= false,
 		bots_alone = o.bots_alone == true,
 		people = {},
@@ -399,6 +411,12 @@ end
 -- New values for the knobs. Before any round has run they apply at once,
 -- else when the next round begins. Fields left nil keep their value.
 function PartyHost.tune(h: PartyHost, k: Knobs)
+	if k.rounds_off ~= nil then
+		h.off = PartyHost.rounds_off(k.rounds_off)
+		local rest = table.clone(k :: any)
+		rest.rounds_off = nil
+		k = rest
+	end
 	if h.ticks == 0 then
 		apply(h, k)
 	else
@@ -448,34 +466,65 @@ function PartyHost.playing(
 end
 
 -- The rounds playable now: Fetch frenzy, the rest at two pairs (past Tag,
--- only where the server steps the plaça).
+-- only where the server steps the plaça), less the rounds turned off.
 local function playable(h: PartyHost): { string }
+	local list = { "Fetch" }
 	if #h.tag.ids < 2 then
-		return { "Fetch" }
-	elseif h.scheme.tangle_where == nil then
-		return { "Fetch", "Tag" }
+		return list
 	end
-	return { "Fetch", "Tag", "Tangle", "Football", "Loop", "Wall", "Tio" }
+	for i = 2, #PartyHost.ORDER do
+		local name = PartyHost.ORDER[i]
+		if not h.off[name] and (name == "Tag" or h.scheme.tangle_where ~= nil) then
+			table.insert(list, name)
+		end
+	end
+	return list
 end
 
 -- The rotation: Fetch frenzy, then Tag, Tangle, Square football, The
--- loop, Pica paret and Tió de Nadal once two pairs play.
+-- loop, Pica paret and Tió de Nadal once two pairs play, skipping any
+-- round that cannot be played or is turned off.
 local function rotation(h: PartyHost): Mode
-	local two = #h.tag.ids >= 2
-	if h.mode == "Fetch" and two then
-		return "Tag"
-	elseif h.mode == "Tag" and two and h.scheme.tangle_where then
-		return "Tangle"
-	elseif h.mode == "Tangle" and two then
-		return "Football"
-	elseif h.mode == "Football" and two then
-		return "Loop"
-	elseif h.mode == "Loop" and two then
-		return "Wall"
-	elseif h.mode == "Wall" and two then
-		return "Tio"
+	local can = playable(h)
+	local at = table.find(PartyHost.ORDER, h.mode) or 1
+	for step = 1, #PartyHost.ORDER - 1 do
+		local name = PartyHost.ORDER[(at + step - 1) % #PartyHost.ORDER + 1]
+		if name == "Fetch" or table.find(can, name) then
+			return name :: Mode
+		end
 	end
 	return "Fetch"
+end
+
+-- Reads a list of rounds to leave out: their names as in Net's Round
+-- attribute, separated by commas or spaces, in any case ("tio, Wall").
+-- Unknown names are ignored, and Fetch frenzy is always on: it is the
+-- round a lone player plays.
+function PartyHost.rounds_off(text: unknown): { [string]: boolean }
+	local off = {}
+	if typeof(text) ~= "string" then
+		return off
+	end
+	for word in string.gmatch(string.lower(text :: string), "[%a]+") do
+		for i = 2, #PartyHost.ORDER do
+			local name = PartyHost.ORDER[i]
+			if string.lower(name) == word then
+				off[name] = true
+			end
+		end
+	end
+	return off
+end
+
+-- The rounds left out, in rotation order, for the server's log.
+function PartyHost.off_list(h: PartyHost): { string }
+	local list = {}
+	for _, name in PartyHost.ORDER do
+		if h.off[name] then
+			table.insert(list, name)
+		end
+	end
+	return list
 end
 
 -- The round after this one: the open vote's pick, if it can be played,
