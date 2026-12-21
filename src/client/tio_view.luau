@@ -212,13 +212,21 @@ function TioView.new(world: Instance, player_gui: Instance): TioView
 	local model = Instance.new("Model")
 	model.Name = "Tio"
 	local head = build(model)
+	local k = UiKit.tag_scale()
 	local bubble = Instance.new("BillboardGui")
-	bubble.Size = UDim2.fromOffset(250, 92)
+	bubble.Size = UDim2.fromOffset(250 * k, 92 * k)
 	bubble.StudsOffset = Vector3.new(0, 1.4, 0)
 	bubble.AlwaysOnTop = true
 	bubble.Adornee = head
-	local line =
-		UiKit.text(bubble, "", UDim2.new(1, 0, 0, 58), UDim2.new(), 34, UiKit.HEAD, UiKit.NAVY)
+	local line = UiKit.text(
+		bubble,
+		"",
+		UDim2.new(1, 0, 0, 58 * k),
+		UDim2.new(),
+		28 * k,
+		UiKit.HEAD,
+		UiKit.NAVY
+	)
 	line.BackgroundTransparency = 0
 	line.BackgroundColor3 = UiKit.CREAM
 	line.TextScaled = true
@@ -226,9 +234,9 @@ function TioView.new(world: Instance, player_gui: Instance): TioView
 	local due = UiKit.text(
 		bubble,
 		"",
-		UDim2.new(1, 0, 0, 30),
-		UDim2.fromOffset(0, 62),
-		22,
+		UDim2.new(1, 0, 0, 30 * k),
+		UDim2.fromOffset(0, 62 * k),
+		22 * k,
 		UiKit.BOLD,
 		UiKit.SAFFRON
 	)

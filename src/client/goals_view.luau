@@ -1,6 +1,6 @@
 --!strict
 -- Goals on screen: a small chip under the top bar with how many are done
--- (it opens the menu's Goals page), and a toast that slides in when one is
+-- (it opens the menu's Goals page), and a toast that slides in under it when one is
 -- met, or a collar is earned. The rules are src/sim/goals.luau; finished
 -- goals are saved by the server (src/server/goal_store.luau), which this
 -- view tells through on_done.
@@ -13,8 +13,14 @@ local UiKit = require("./ui_kit")
 local GoalsView = {}
 
 local TOAST_SECONDS = 2.6
+-- Under the chip, on the left: on a computer Roblox's leaderboard has the
+-- right. Away, it waits past the edge, and hidden: a notched phone's safe
+-- margin would show its end.
+local TOAST_IN = UDim2.fromOffset(14, 118)
+local TOAST_OUT = UDim2.fromOffset(-420, 118)
 
 export type GoalsView = {
+	gui: ScreenGui,
 	state: Goals.State,
 	chip: TextButton,
 	toast: Frame,
@@ -47,13 +53,8 @@ function GoalsView.new(
 	chip.BackgroundColor3 = UiKit.NAVY
 	chip.BackgroundTransparency = 0.15
 	chip.TextSize = 15
-	local toast = UiKit.panel(
-		gui,
-		"Toast",
-		UDim2.fromOffset(330, 64),
-		UDim2.new(1, 360, 0, 70),
-		Vector2.new(1, 0)
-	)
+	local toast = UiKit.panel(gui, "Toast", UDim2.fromOffset(330, 64), TOAST_OUT, Vector2.new(0, 0))
+	toast.Visible = false
 	local tick = Instance.new("TextLabel")
 	tick.Size = UDim2.fromOffset(40, 40)
 	tick.Position = UDim2.new(0, 12, 0.5, -20)
@@ -87,6 +88,7 @@ function GoalsView.new(
 	text.TextXAlignment = Enum.TextXAlignment.Left
 	gui.Parent = player_gui
 	local view: GoalsView = {
+		gui = gui,
 		state = state,
 		chip = chip,
 		toast = toast,
@@ -108,15 +110,17 @@ local function next_toast(view: GoalsView)
 	local item = table.remove(view.queue, 1)
 	if item == nil then
 		view.busy = false
+		view.toast.Visible = false
 		return
 	end
 	view.busy = true
+	view.toast.Visible = true
 	view.toast_head.Text = item.head
 	view.toast_text.Text = item.text
 	Sounds.play("big_pickup")
-	UiKit.tween(view.toast, 0.4, { Position = UDim2.new(1, -14, 0, 70) }, Enum.EasingStyle.Back)
+	UiKit.tween(view.toast, 0.4, { Position = TOAST_IN }, Enum.EasingStyle.Back)
 	task.delay(TOAST_SECONDS, function()
-		UiKit.tween(view.toast, 0.3, { Position = UDim2.new(1, 360, 0, 70) }, Enum.EasingStyle.Quad)
+		UiKit.tween(view.toast, 0.3, { Position = TOAST_OUT }, Enum.EasingStyle.Quad)
 		task.delay(0.35, function()
 			next_toast(view)
 		end)

@@ -187,7 +187,7 @@ end
 
 -- Your points, with a pop when they go up.
 local function set_points(view: TagView, mine: number)
-	view.points.Text = `{mine} pts`
+	view.points.Text = if mine == 1 then "1 pt" else `{mine} pts`
 	if mine > view.shown_points then
 		view.points.Rotation = -6
 		UiKit.tween(view.points, 0.35, { Rotation = 0 }, Enum.EasingStyle.Back)
@@ -203,6 +203,18 @@ local function set_banner(view: TagView, text: string, color: Color3)
 			then UiKit.NAVY
 			else UiKit.CREAM
 	end
+end
+
+local function set_chips(view: TagView, on: boolean)
+	view.banner.Visible = on
+	view.clock.Visible = on
+	view.points.Visible = on
+end
+
+-- Keeps px at the bottom of the screen clear of the scoreboard (the invite
+-- card's strip on a phone).
+function TagView.keep_clear(view: TagView, px: number)
+	view.board.keep_clear = px
 end
 
 -- Common to every round kind: phase changes, the clock, the winner's
@@ -238,9 +250,11 @@ local function common(
 		view.my_vote = 0
 		view.phase = shown.phase
 	end
-	view.legend.Visible = not view.legend_hidden
+	-- The countdown to the next round needs the legend's corner.
+	view.legend.Visible = not view.legend_hidden and shown.phase ~= "scores"
 	if shown.phase ~= "scores" then
 		Scoreboard.set_visible(view.board, false)
+		set_chips(view, true)
 		return
 	end
 	view.clock.Text = "0:00"
@@ -283,6 +297,8 @@ local function common(
 		vote = vote,
 	})
 	Scoreboard.set_visible(view.board, not holding)
+	-- On a phone the board needs their room, and says all they do.
+	set_chips(view, holding or not UiKit.is_short(view.gui))
 end
 
 -- The id of the dog the camera should turn round, while the winner's

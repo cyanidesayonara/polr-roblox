@@ -9,6 +9,8 @@
 -- say what the leash conversation is doing.
 local WinterWear = require("./winter_wear")
 
+local UiKit = require("./ui_kit")
+
 local PairView = {}
 
 local SAFFRON = Color3.fromHex("#ffb020")
@@ -94,9 +96,21 @@ local function part(
 	return p
 end
 
+-- Speech is as big as it fits, up to this: a two-letter word filled its
+-- bubble at 40 px and hid the play.
+local SPEECH_PX = 26
+local NAME_PX, NAME_LEAST = 13, 10
+
+local function speech_size(label: TextLabel, k: number)
+	local fit = Instance.new("UITextSizeConstraint")
+	fit.MaxTextSize = math.floor(SPEECH_PX * k)
+	fit.Parent = label
+end
+
 local function bubble(head: BasePart, height: number): TextLabel
+	local k = UiKit.tag_scale()
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(110, 44)
+	gui.Size = UDim2.fromOffset(110 * k, 36 * k)
 	gui.StudsOffset = Vector3.new(0, height, 0)
 	gui.AlwaysOnTop = true
 	gui.Adornee = head
@@ -106,6 +120,7 @@ local function bubble(head: BasePart, height: number): TextLabel
 	label.TextColor3 = NAVY
 	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
+	speech_size(label, k)
 	label.Visible = false
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.4, 0)
@@ -118,8 +133,9 @@ end
 -- Single BillboardGui over the human's head stacking the speech bubble above
 -- the display name so they never overlap or Z-fight at high camera angles.
 local function human_overhead(head: BasePart, text: string): (TextLabel, TextLabel)
+	local k = UiKit.tag_scale()
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(120, 70)
+	gui.Size = UDim2.fromOffset(120 * k, 64 * k)
 	-- Bottom-anchor the billboard above the head so the name tag clears the
 	-- skull cleanly at every camera distance.
 	gui.StudsOffset = Vector3.new(0, 0.55, 0)
@@ -128,13 +144,14 @@ local function human_overhead(head: BasePart, text: string): (TextLabel, TextLab
 	gui.Adornee = head
 
 	local speech = Instance.new("TextLabel")
-	speech.Size = UDim2.fromOffset(110, 40)
-	speech.Position = UDim2.fromOffset(5, 0)
+	speech.Size = UDim2.fromOffset(110 * k, 36 * k)
+	speech.Position = UDim2.fromOffset(5 * k, 0)
 	speech.ZIndex = 2
 	speech.BackgroundColor3 = INK
 	speech.TextColor3 = NAVY
 	speech.Font = Enum.Font.GothamBold
 	speech.TextScaled = true
+	speech_size(speech, k)
 	speech.Visible = false
 	local speech_corner = Instance.new("UICorner")
 	speech_corner.CornerRadius = UDim.new(0.4, 0)
@@ -142,14 +159,14 @@ local function human_overhead(head: BasePart, text: string): (TextLabel, TextLab
 	speech.Parent = gui
 
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromOffset(120, 22)
-	label.Position = UDim2.fromOffset(0, 46)
+	label.Size = UDim2.fromOffset(120 * k, 22 * k)
+	label.Position = UDim2.fromOffset(0, 40 * k)
 	label.ZIndex = 1
 	label.BackgroundColor3 = DEEP
 	label.BackgroundTransparency = 0.45
 	label.TextColor3 = INK
 	label.Font = Enum.Font.GothamMedium
-	label.TextSize = 13
+	label.TextSize = math.max(NAME_LEAST, math.floor(NAME_PX * k))
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.Text = text
 	label.Visible = #text > 0
@@ -560,6 +577,15 @@ end
 function PairView.set_name(view: PairView, text: string)
 	view.name_label.Text = text
 	view.name_label.Visible = #text > 0
+end
+
+-- Hides the name and the speech (the title's flyover, where they covered the
+-- wordmark), or shows them again.
+function PairView.set_tags(view: PairView, on: boolean)
+	for _, label in { view.name_label, view.dog_bubble } do
+		local gui = label.Parent :: BillboardGui
+		gui.Enabled = on
+	end
 end
 
 -- The pair's color: her collar (and, in main, the leash).

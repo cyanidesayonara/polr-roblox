@@ -59,6 +59,7 @@ local TagView = require("./tag_view")
 local TangleView = require("./tangle_view")
 local TioHost = require(Sim:WaitForChild("tio_host"))
 local TioView = require("./tio_view")
+local UiKit = require("./ui_kit")
 local WallView = require("./wall_view")
 
 -- Every dog is Millie (docs/SERIES.md); a pair's collar and leash share
@@ -200,6 +201,14 @@ local function phase_sound(phase: string)
 	end
 	last_phase = phase
 end
+-- What only the time between rounds shows or hides.
+local function between_rounds(phase: string)
+	InviteCard.update(invite_card, phase)
+	TagView.keep_clear(hud, InviteCard.room(invite_card))
+	Controls.set_scoreboard(phase == "scores")
+	-- On a phone the board needs the chip's corner too.
+	goals_view.chip.Visible = phase ~= "scores" or not UiKit.is_short(goals_view.gui)
+end
 Round.OnClientEvent:Connect(function(msg)
 	if typeof(msg) ~= "buffer" then
 		return
@@ -244,8 +253,7 @@ Round.OnClientEvent:Connect(function(msg)
 			phase_sound(s.phase)
 			TagView.update_tio(hud, s)
 			RoundCard.update(round_card, "N", s.phase, s.left, TagView.next_name("Fetch frenzy"))
-			InviteCard.update(invite_card, s.phase)
-			Controls.set_scoreboard(s.phase == "scores")
+			between_rounds(s.phase)
 		end
 	elseif kind == "P" then
 		local ok, s = pcall(WallHost.read, body)
@@ -266,8 +274,7 @@ Round.OnClientEvent:Connect(function(msg)
 			phase_sound(s.phase)
 			TagView.update_wall(hud, s)
 			RoundCard.update(round_card, "P", s.phase, s.left, TagView.next_name("Fetch frenzy"))
-			InviteCard.update(invite_card, s.phase)
-			Controls.set_scoreboard(s.phase == "scores")
+			between_rounds(s.phase)
 		end
 	elseif kind == "L" then
 		local ok, s = pcall(LoopHost.read, body)
@@ -290,8 +297,7 @@ Round.OnClientEvent:Connect(function(msg)
 			phase_sound(s.phase)
 			TagView.update_loop(hud, s)
 			RoundCard.update(round_card, "L", s.phase, s.left, TagView.next_name("Fetch frenzy"))
-			InviteCard.update(invite_card, s.phase)
-			Controls.set_scoreboard(s.phase == "scores")
+			between_rounds(s.phase)
 		end
 	elseif kind == "B" then
 		local ok, s = pcall(FootballHost.read, body)
@@ -314,8 +320,7 @@ Round.OnClientEvent:Connect(function(msg)
 				end
 			end
 			RoundCard.update(round_card, "B", s.phase, s.left, TagView.next_name("Fetch frenzy"))
-			InviteCard.update(invite_card, s.phase)
-			Controls.set_scoreboard(s.phase == "scores")
+			between_rounds(s.phase)
 		end
 	elseif kind == "K" then
 		local ok, s = pcall(TangleHost.read, body)
@@ -332,8 +337,7 @@ Round.OnClientEvent:Connect(function(msg)
 					GoalsView.note(goals_view, "knot")
 				end
 			end
-			InviteCard.update(invite_card, s.phase)
-			Controls.set_scoreboard(s.phase == "scores")
+			between_rounds(s.phase)
 		end
 	elseif kind == "F" then
 		local ok, s = pcall(FetchHost.read, body)
@@ -344,8 +348,7 @@ Round.OnClientEvent:Connect(function(msg)
 			phase_sound(s.phase)
 			TagView.update_fetch(hud, s)
 			RoundCard.update(round_card, "F", s.phase, s.left, TagView.next_name("Tag"))
-			InviteCard.update(invite_card, s.phase)
-			Controls.set_scoreboard(s.phase == "scores")
+			between_rounds(s.phase)
 			if FetchView.update(fetch_view, s, player.UserId) and s.phase == "playing" then
 				GoalsView.note(goals_view, "sniff")
 			end
@@ -369,8 +372,7 @@ Round.OnClientEvent:Connect(function(msg)
 			phase_sound(s.phase)
 			TagView.update(hud, s)
 			RoundCard.update(round_card, "T", s.phase, s.left, TagView.next_name("Fetch frenzy"))
-			InviteCard.update(invite_card, s.phase)
-			Controls.set_scoreboard(s.phase == "scores")
+			between_rounds(s.phase)
 		end
 	end
 end)
@@ -419,6 +421,39 @@ local dog_at: { [number]: Vector3 } = {}
 local was_flung = false
 local won_at = -1
 local cheered_at = -1
+
+-- While the title has the screen the round's signs, the goals, the touch
+-- buttons and every name tag wait; when the flyover lands, the round being
+-- played says what it is.
+local titled = false
+local greeted = false
+local function title_screen()
+	if intro.running then
+		greeted = false
+	elseif not greeted then
+		greeted = true
+		RoundCard.greet(round_card)
+	end
+	local on = Intro.showing(intro)
+	if on then
+		for _, v in views do
+			PairView.set_tags(v.pair, false)
+		end
+	end
+	if on == titled then
+		return
+	end
+	titled = on
+	hud.gui.Enabled = not on
+	goals_view.gui.Enabled = not on
+	Controls.set_title(on)
+	if not on then
+		for _, v in views do
+			PairView.set_tags(v.pair, true)
+		end
+	end
+end
+title_screen()
 
 -- After the play camera has moved: the title's flyover, or the turn round
 -- a round's winner, take the camera over while they last.
@@ -637,6 +672,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	FootballView.update(football_view, dt)
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 	camera_shots(dt)
+	title_screen()
 	local cam = workspace.CurrentCamera.CFrame.Position
 	local scared = Ambient.update(ambient, dt, cam, dogs, { focus_dog, focus_human })
 	if own_dog_index > 0 and (scared[own_dog_index] or 0) > 0 then

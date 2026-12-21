@@ -9,6 +9,7 @@
 local Fake = require("../lib/fake_roblox")
 local T = require("../lib/t")
 
+local TITLE_OVER = 7 -- s: the flyover has landed
 local ROUND_SECONDS = 30 -- Configs' round lengths for the quick tests
 local FAST = {
 	FetchRoundSeconds = ROUND_SECONDS,
@@ -62,7 +63,7 @@ T.test("a first visit: the title, a dog on a leash, Fetch frenzy and the leaderb
 	local place = Fake.game()
 	Fake.run(place, 1)
 	T.ok(Fake.shows(place.player_gui, "LEASH"), "the wordmark")
-	T.ok(Fake.shows(place.player_gui, "Fetch frenzy"), "the round's banner")
+	T.ok(not Fake.shows(place.player_gui, "Fetch frenzy"), "the round's signs wait for the title")
 	T.eq(pairs_in(place), 4, "this player and three bots")
 	local mine = own_pair(place)
 	T.ok(mine ~= nil, "this player's pair, by name")
@@ -70,7 +71,18 @@ T.test("a first visit: the title, a dog on a leash, Fetch frenzy and the leaderb
 	T.ok(stats ~= nil, "the leaderboard")
 	T.eq(stats:FindFirstChild("Wins").Value, 0, "no wins yet")
 	T.eq(stats:FindFirstChild("Points").Value, 0, "no points yet")
+	Fake.run(place, TITLE_OVER - 1)
+	T.ok(Fake.shows(place.player_gui, "Fetch frenzy"), "then the round's banner")
+	T.ok(Fake.shows(place.player_gui, "FETCH FRENZY"), "and its card, for the first round too")
 	T.eq(#place.warnings, 0, `no warnings ({place.warnings[1]})`)
+end)
+
+T.test("a key skips the title and brings the round's signs at once", function()
+	local place = Fake.game()
+	Fake.run(place, 0.5)
+	Fake.key(place, "W", true)
+	Fake.run(place, 0.2)
+	T.ok(Fake.shows(place.player_gui, "Fetch frenzy"), "the banner")
 end)
 
 T.test("holding W runs this player's dog; let go, she only goes where her human walks", function()
@@ -95,7 +107,7 @@ end)
 
 T.test("on a phone: Plant and Bark buttons, and no keyboard legend", function()
 	local place = Fake.game({ touch = true })
-	Fake.run(place, 1)
+	Fake.run(place, TITLE_OVER)
 	local touch = place.player_gui:FindFirstChild("LeashControls")
 	T.ok(touch ~= nil, "the touch controls")
 	T.ok(Fake.shows(touch, "PLANT") and Fake.shows(touch, "BARK"), "both buttons")
@@ -207,7 +219,7 @@ T.test("a finished goal is saved and stays done next visit", function()
 	first.net.GoalDone:FireServer("tio")
 	Fake.run(first, 0.5)
 	local second = Fake.game({ stores = first.stores })
-	Fake.run(second, 0.5)
+	Fake.run(second, TITLE_OVER)
 	local saved = tostring(second.player:GetAttribute("Goals"))
 	T.ok(string.find(saved, "tio", 1, true) ~= nil, `restored ({saved})`)
 	T.ok(Fake.shows(second.player_gui, "Goals 1/15"), "the chip counts it")
