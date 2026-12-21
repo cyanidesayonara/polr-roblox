@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local BotRoster = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("bot_roster"))
 local LoopRound = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("loop_round"))
+local RoundVote = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("round_vote"))
 local Scoreboard = require("./scoreboard")
 local Shots = require("./city/shots")
 local UiKit = require("./ui_kit")
@@ -28,6 +29,7 @@ export type TagView = {
 	scores_since: number, -- os.clock() when the scoreboard phase began
 	winner: number?, -- who won the round just ended, nil on a tie
 	shown_points: number,
+	my_vote: number, -- this player's pick on the scoreboard's vote, or 0
 }
 
 local function chip(parent: Instance, size: UDim2, pos: UDim2, px: number): TextLabel
@@ -87,10 +89,28 @@ function TagView.new(player_gui: Instance, own: number): TagView
 		scores_since = 0,
 		winner = nil,
 		shown_points = 0,
+		my_vote = 0,
 	}
+	local net = ReplicatedStorage:WaitForChild("Net")
+	local remote = net:WaitForChild("Vote") :: RemoteEvent
+	local function vote(k: number)
+		if view.phase == "scores" and RoundVote.read(net:GetAttribute("Vote")) then
+			view.my_vote = k
+			remote:FireServer(k)
+		end
+	end
+	board.on_vote = vote
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.H then
+		if processed then
+			return
+		end
+		local key = input.KeyCode
+		if key == Enum.KeyCode.H then
 			TagView.show_legend(view, view.legend_hidden)
+		elseif key == Enum.KeyCode.One or key == Enum.KeyCode.DPadLeft then
+			vote(1)
+		elseif key == Enum.KeyCode.Two or key == Enum.KeyCode.DPadRight then
+			vote(2)
 		end
 	end)
 	return view
@@ -128,18 +148,25 @@ local function bots_line(players: { any }): string?
 		else `Bots next round: {named}`
 end
 
--- The round after this scoreboard, as the server keeps it in Net's
--- NextRound attribute; fallback when it has not said.
-function TagView.next_name(fallback: string): string
-	local next_round = ReplicatedStorage:WaitForChild("Net"):GetAttribute("NextRound")
+-- A round's name for players, from the server's name for it; nil for
+-- none.
+function TagView.round_name(next_round: unknown): string?
 	return if next_round == "Fetch"
 		then "Fetch frenzy"
-		elseif next_round == "Tag" or next_round == "Tangle" then next_round
+		elseif next_round == "Tag" or next_round == "Tangle" then next_round :: string
 		elseif next_round == "Football" then "Square football"
 		elseif next_round == "Loop" then "The loop"
 		elseif next_round == "Wall" then "Pica paret"
 		elseif next_round == "Tio" then "Tió de Nadal"
-		else fallback
+		else nil
+end
+
+-- The round after this scoreboard, as the server keeps it in Net's
+-- NextRound attribute (the vote's pick while one is open); fallback when
+-- it has not said.
+function TagView.next_name(fallback: string): string
+	return TagView.round_name(ReplicatedStorage:WaitForChild("Net"):GetAttribute("NextRound"))
+		or fallback
 end
 
 local function mmss(s: number): string
@@ -197,6 +224,7 @@ local function common(
 		else
 			view.shown_points = mine
 		end
+		view.my_vote = 0
 		view.phase = shown.phase
 	end
 	view.legend.Visible = not view.legend_hidden
@@ -222,10 +250,27 @@ local function common(
 	if bots then
 		table.insert(footer, bots)
 	end
-	Scoreboard.show(
-		view.board,
-		{ title = title, heading = heading, sub = board_extra, rows = rows, footer = footer }
-	)
+	-- The vote for the next round, while the server holds one.
+	local open = RoundVote.read(ReplicatedStorage:WaitForChild("Net"):GetAttribute("Vote"))
+	local vote: Scoreboard.VoteData? = nil
+	if open then
+		vote = {
+			names = {
+				TagView.round_name(open.options[1]) or open.options[1],
+				TagView.round_name(open.options[2]) or open.options[2],
+			},
+			counts = open.counts,
+			mine = view.my_vote,
+		}
+	end
+	Scoreboard.show(view.board, {
+		title = title,
+		heading = heading,
+		sub = board_extra,
+		rows = rows,
+		footer = footer,
+		vote = vote,
+	})
 	Scoreboard.set_visible(view.board, not holding)
 end
 

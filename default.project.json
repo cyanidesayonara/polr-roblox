@@ -28,6 +28,9 @@
         },
         "GoalDone": {
           "$className": "RemoteEvent"
+        },
+        "Vote": {
+          "$className": "RemoteEvent"
         }
       }
     },

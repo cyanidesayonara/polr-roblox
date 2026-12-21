@@ -889,3 +889,16 @@ goes to feel.
     session only.
     Not checked: anything in Studio; a real save across two visits needs
     the game published (Santtu's yes) or Studio's API access turned on.
+46. **A vote for the next round.** Built 2026-12-21 while Santtu was
+    away. On every scoreboard with two pairs or more, two buttons under
+    the board: the round the rotation plays next, and one other the plaça
+    can play now (not the one just played), picked at random. Each person
+    has one vote and may change it (tap, or 1 and 2 on a keyboard, the
+    D-pad on a gamepad); bots do not vote; the rotation's round wins a
+    tie, so a scoreboard nobody votes on goes on exactly as before. The
+    rules are `src/sim/round_vote.luau`; the server takes votes over Net's
+    new `Vote` remote and shows the vote as Net's `Vote` attribute
+    ("Tag,Tio,1,0"), next to `NextRound`, which now names the vote's pick.
+    A locked round holds no vote. `party_host.luau` is at the 800-line
+    limit: the next change to it splits it first.
+    Not checked: anything in Studio, the buttons' fit on a phone included.

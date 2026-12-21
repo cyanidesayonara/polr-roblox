@@ -19,12 +19,14 @@ local Snapshot = Net:WaitForChild("Snapshot") :: RemoteEvent
 local Round = Net:WaitForChild("Round") :: RemoteEvent
 local Device = Net:WaitForChild("Device") :: RemoteEvent
 local GoalDone = Net:WaitForChild("GoalDone") :: RemoteEvent
+local Vote = Net:WaitForChild("Vote") :: RemoteEvent
 
 local Analytics = require(script.Parent:WaitForChild("analytics"))
 local CoPlay = require(script.Parent:WaitForChild("co_play"))
 local GoalStore = require(script.Parent:WaitForChild("goal_store"))
 local Funnel = require(Sim:WaitForChild("funnel"))
 local Goals = require(Sim:WaitForChild("goals"))
+local RoundVote = require(Sim:WaitForChild("round_vote"))
 local BotLevels = require(Sim:WaitForChild("bot_brain")).LEVEL_NAMES
 
 local MAX_MESSAGE = 1024 -- bytes; a frame's inputs are a few dozen, a pose 347
@@ -67,6 +69,10 @@ Players.PlayerRemoving:Connect(function(player)
 	GoalStore.leave(player)
 end)
 
+Vote.OnServerEvent:Connect(function(player, k)
+	PartyHost.vote(host, player.UserId, k)
+end)
+
 GoalDone.OnServerEvent:Connect(function(player, goal)
 	if typeof(goal) == "string" and #goal <= Goals.ID_MAX then
 		GoalStore.done(player, goal)
@@ -101,6 +107,8 @@ RunService.Heartbeat:Connect(function(dt)
 			Analytics.flush(funnel)
 			-- The scoreboard names the round after it (src/client/tag_view.luau).
 			Net:SetAttribute("NextRound", PartyHost.next_mode(host))
+			-- And the vote for it, while one is open.
+			Net:SetAttribute("Vote", RoundVote.describe(host.vote))
 			if host.rounds_ended ~= rounds_ended then
 				rounds_ended = host.rounds_ended
 				Net:SetAttribute("BotLevel", BotLevels[host.level])

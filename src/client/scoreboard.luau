@@ -1,7 +1,8 @@
 --!strict
 -- The scoreboard between rounds: the round's name, who won, a row a dog
 -- with a medal for the first three and this player's row picked out, what
--- comes next and how the bots will play. Scaled to fit a phone.
+-- comes next and how the bots will play, and the vote for the next round
+-- (two buttons; 1 and 2 on a keyboard). Scaled to fit a phone.
 local UiKit = require("./ui_kit")
 
 local Scoreboard = {}
@@ -15,8 +16,13 @@ local MAX_ROWS = 8
 local SCREEN_SHARE = 0.66
 local CENTER_Y = 0.42
 local MEDALS = { UiKit.SAFFRON, UiKit.CREAM, UiKit.LOGO_RED }
+local VOTE_H = 52 -- px: the vote's buttons and the gap above them
 
 export type Row = { name: string, points: number, own: boolean }
+
+-- The vote for the next round: the two rounds' names, their votes and
+-- which this player picked (0 for neither).
+export type VoteData = { names: { string }, counts: { number }, mine: number }
 
 export type Data = {
 	title: string, -- the round, in capitals
@@ -24,6 +30,7 @@ export type Data = {
 	sub: string?, -- a line under it
 	rows: { Row },
 	footer: { string }, -- what is next, the bots
+	vote: VoteData?,
 }
 
 export type Board = {
@@ -34,6 +41,10 @@ export type Board = {
 	sub: TextLabel,
 	rows: Frame,
 	footer: TextLabel,
+	vote: Frame,
+	choices: { TextButton },
+	strokes: { UIStroke },
+	on_vote: (k: number) -> (),
 	scale: UIScale,
 	shown: boolean,
 	fit: number, -- the scale that fits this screen
@@ -94,9 +105,47 @@ function Scoreboard.new(gui: ScreenGui): Board
 		UiKit.CREAM
 	)
 	footer.TextYAlignment = Enum.TextYAlignment.Top
+	local vote = Instance.new("Frame")
+	vote.Name = "Vote"
+	vote.BackgroundTransparency = 1
+	vote.Size = UDim2.new(1, -32, 0, UiKit.TOUCH)
+	vote.Visible = false
+	vote.Parent = frame
+	local choices: { TextButton } = {}
+	local strokes: { UIStroke } = {}
+	local b: Board
+	for k = 1, 2 do
+		local button = Instance.new("TextButton")
+		button.Name = `Choice{k}`
+		button.Size = UDim2.new(0.5, -5, 1, 0)
+		button.Position = UDim2.new(if k == 1 then 0 else 0.5, if k == 1 then 0 else 5, 0, 0)
+		button.BackgroundColor3 = UiKit.RAISED
+		button.AutoButtonColor = true
+		button.Font = UiKit.BOLD
+		button.TextColor3 = UiKit.CREAM
+		button.TextScaled = true
+		button.TextWrapped = true
+		local fit = Instance.new("UITextSizeConstraint")
+		fit.MaxTextSize = 16
+		fit.Parent = button
+		UiKit.pad(button, 6)
+		UiKit.corner(button, 12)
+		local stroke = Instance.new("UIStroke")
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Color = UiKit.SAFFRON
+		stroke.Thickness = 3
+		stroke.Enabled = false
+		stroke.Parent = button
+		button.Activated:Connect(function()
+			b.on_vote(k)
+		end)
+		button.Parent = vote
+		table.insert(choices, button)
+		table.insert(strokes, stroke)
+	end
 	local scale = Instance.new("UIScale")
 	scale.Parent = frame
-	return {
+	b = {
 		gui = gui,
 		frame = frame,
 		title = title,
@@ -104,11 +153,16 @@ function Scoreboard.new(gui: ScreenGui): Board
 		sub = sub,
 		rows = rows,
 		footer = footer,
+		vote = vote,
+		choices = choices,
+		strokes = strokes,
+		on_vote = function(_k: number) end,
 		scale = scale,
 		shown = false,
 		fit = 1,
 		drawn = "",
 	}
+	return b
 end
 
 local function row(parent: Frame, i: number, r: Row)
@@ -161,8 +215,18 @@ function Scoreboard.show(b: Board, d: Data)
 	b.heading.Text = d.heading
 	b.sub.Text = d.sub or ""
 	b.footer.Text = table.concat(d.footer, "\n")
+	local v = d.vote
+	b.vote.Visible = v ~= nil
+	if v then
+		for k = 1, 2 do
+			local word = if v.counts[k] == 1 then "vote" else "votes"
+			b.choices[k].Text = `{k}  {v.names[k]}  ({v.counts[k]} {word})`
+			b.strokes[k].Enabled = v.mine == k
+			b.choices[k].BackgroundColor3 = if v.mine == k then UiKit.NAVY else UiKit.RAISED
+		end
+	end
 	local n = math.min(#d.rows, MAX_ROWS)
-	local key = { tostring(#d.footer) }
+	local key = { tostring(#d.footer), tostring(v ~= nil) }
 	for i = 1, n do
 		local r = d.rows[i]
 		table.insert(key, `{r.name}:{r.points}:{r.own}`)
@@ -181,6 +245,10 @@ function Scoreboard.show(b: Board, d: Data)
 	local footer_y = TOP_H + n * ROW_H + 8
 	b.footer.Position = UDim2.fromOffset(16, footer_y)
 	local h = footer_y + 22 * math.max(1, #d.footer) + 16
+	if v then
+		b.vote.Position = UDim2.fromOffset(16, h - 8)
+		h += VOTE_H
+	end
 	b.frame.Size = UDim2.fromOffset(WIDTH, h)
 	local view = UiKit.view_size(b.gui)
 	b.fit = math.clamp(math.min(view.Y * SCREEN_SHARE / h, view.X * 0.9 / WIDTH), 0.5, 1.1)

@@ -2,9 +2,9 @@
 -- The server's game, without the transport: seats players over either
 -- networking scheme, rotates Fetch frenzy (1+ pairs), Tag (2+), Tangle
 -- Square football, The loop, Pica paret and Tió de Nadal (2+, scheme A
--- only), and
--- tops rounds up with bot pairs (BACKLOG item 23) that give their place up
--- to a joining player. src/server/main.server.luau carries its messages;
+-- only) or what the scoreboard's vote picks (item 46), and tops rounds up
+-- with bot pairs (BACKLOG item 23) that give their place up to a joining
+-- player. src/server/main.server.luau carries its messages;
 -- the Lune scenarios play it whole, bots and all. Pure Luau.
 --   A (BACKLOG item 8): the server steps the one true plaça at 120 Hz on
 --     every player's inputs and sends the whole world to everyone 20 times
@@ -29,6 +29,7 @@ local NetBServer = require("./net_b_server")
 local NetServer = require("./net_server")
 local RopeCross = require("./rope_cross")
 local RopeObstacles = require("./rope_obstacles")
+local RoundVote = require("./round_vote")
 local SimClock = require("./sim_clock")
 local SimWorld = require("./sim_world")
 local TagHost = require("./tag_host")
@@ -288,6 +289,8 @@ export type PartyHost = {
 	-- How the level moved when the last round ended, for the scoreboard.
 	level_move: "up" | "down" | "same",
 	rounds_ended: number,
+	-- The scoreboard's vote for the next round (src/sim/round_vote.luau).
+	vote: RoundVote.Vote,
 }
 
 local function poles_of(scheme: Scheme): { BotWhirl.Pole }
@@ -329,6 +332,7 @@ local function unseat(h: PartyHost, id: number)
 	LoopHost.leave(h.loop, id)
 	WallHost.leave(h.wall, id)
 	TioHost.leave(h.tio, id)
+	RoundVote.drop(h.vote, id)
 	if #h.tag.ids < 2 and h.locked ~= h.mode then
 		h.mode = "Fetch"
 	end
@@ -393,6 +397,7 @@ function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): Part
 		level_pinned = false,
 		level_move = "same",
 		rounds_ended = 0,
+		vote = RoundVote.new(seed + 97),
 	}
 	fill(h)
 	return h
@@ -610,14 +615,20 @@ function PartyHost.playing(
 		else h.fetch
 end
 
--- The round after this one: Fetch frenzy, then Tag, Tangle, Square
--- football, The loop, Pica paret and Tió de Nadal once two pairs play,
--- the last five only where the server steps the plaça; a locked round
--- plays on.
-function PartyHost.next_mode(h: PartyHost): Mode
-	if h.locked == h.mode then
-		return h.mode
+-- The rounds playable now: Fetch frenzy, the rest at two pairs (past Tag,
+-- only where the server steps the plaça).
+local function playable(h: PartyHost): { string }
+	if #h.tag.ids < 2 then
+		return { "Fetch" }
+	elseif h.scheme.tangle_where == nil then
+		return { "Fetch", "Tag" }
 	end
+	return { "Fetch", "Tag", "Tangle", "Football", "Loop", "Wall", "Tio" }
+end
+
+-- The rotation: Fetch frenzy, then Tag, Tangle, Square football, The
+-- loop, Pica paret and Tió de Nadal once two pairs play.
+local function rotation(h: PartyHost): Mode
 	local two = #h.tag.ids >= 2
 	if h.mode == "Fetch" and two then
 		return "Tag"
@@ -633,6 +644,26 @@ function PartyHost.next_mode(h: PartyHost): Mode
 		return "Tio"
 	end
 	return "Fetch"
+end
+
+-- The round after this one: the open vote's pick, if it can be played,
+-- else the rotation's; a locked round plays on.
+function PartyHost.next_mode(h: PartyHost): Mode
+	if h.locked == h.mode then
+		return h.mode
+	end
+	local pick = RoundVote.winner(h.vote)
+	if pick and table.find(playable(h), pick) then
+		return pick :: Mode
+	end
+	return rotation(h)
+end
+
+-- Person id votes for the scoreboard's option k (1 or 2).
+function PartyHost.vote(h: PartyHost, id: number, k: unknown)
+	if table.find(h.people, id) then
+		RoundVote.cast(h.vote, id, k)
+	end
 end
 
 local function barks(h: PartyHost)
@@ -731,6 +762,12 @@ function PartyHost.step(h: PartyHost): (string?, string?)
 	local rotated = step_round(h)
 	if not was_resting and playing.rest > 0 then
 		adapt(h, playing.ids, playing.round.scores)
+		if h.locked ~= h.mode then
+			RoundVote.start(h.vote, rotation(h), playable(h), h.mode)
+		end
+	end
+	if rotated then
+		RoundVote.close(h.vote)
 	end
 	if rotated and next_mode ~= h.mode then
 		h.mode = next_mode
