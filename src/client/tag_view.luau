@@ -30,6 +30,7 @@ export type TagView = {
 	winner: number?, -- who won the round just ended, nil on a tie
 	shown_points: number,
 	my_vote: number, -- this player's pick on the scoreboard's vote, or 0
+	away: TextLabel, -- shows while the away autopilot walks your dog
 }
 
 local function chip(parent: Instance, size: UDim2, pos: UDim2, px: number): TextLabel
@@ -59,6 +60,10 @@ function TagView.new(player_gui: Instance, own: number): TagView
 	local points = chip(gui, UDim2.fromOffset(124, 38), UDim2.new(0.5, 246, 0, 18), 22)
 	points.TextColor3 = UiKit.SAFFRON
 	local board = Scoreboard.new(gui)
+	local away = chip(gui, UDim2.fromOffset(420, 40), UDim2.new(0.5, 0, 0, 70), 20)
+	away.Text = "A bot is walking your dog. Move to take the leash back."
+	away.TextColor3 = UiKit.SAFFRON
+	away.Visible = false
 
 	local legend = UiKit.text(
 		gui,
@@ -90,6 +95,7 @@ function TagView.new(player_gui: Instance, own: number): TagView
 		winner = nil,
 		shown_points = 0,
 		my_vote = 0,
+		away = away,
 	}
 	local net = ReplicatedStorage:WaitForChild("Net")
 	local remote = net:WaitForChild("Vote") :: RemoteEvent
@@ -114,6 +120,11 @@ function TagView.new(player_gui: Instance, own: number): TagView
 		end
 	end)
 	return view
+end
+
+-- The player's Away attribute (the server's away autopilot, PartyHost).
+function TagView.set_away(view: TagView, on: boolean)
+	view.away.Visible = on
 end
 
 function TagView.show_legend(view: TagView, on: boolean)

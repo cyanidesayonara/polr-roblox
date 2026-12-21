@@ -114,6 +114,13 @@ RunService.Heartbeat:Connect(function(dt)
 			Analytics.flush(funnel)
 			-- The scoreboard names the round after it (src/client/tag_view.luau).
 			Net:SetAttribute("NextRound", PartyHost.next_mode(host))
+			-- Who the away autopilot walks for (src/client/tag_view.luau).
+			for _, id in host.people do
+				local p = Players:GetPlayerByUserId(id)
+				if p then
+					p:SetAttribute("Away", PartyHost.away(host, id))
+				end
+			end
 			-- The rounds it plays at all, for How to play (src/client/menu.luau).
 			Net:SetAttribute("RoundsOn", table.concat(PartyHost.on_list(host), ","))
 			-- And the vote for it, while one is open.

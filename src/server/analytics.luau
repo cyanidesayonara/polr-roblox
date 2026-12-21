@@ -29,6 +29,7 @@ local Analytics = {
 		Bots = "bots",
 		BotLevel = "bot_level", -- "easy", "normal", "hard" or "auto"
 		RoundsOff = "rounds_off", -- rounds left out, "Wall, Tio"; "" for none
+		AwaySeconds = "away_seconds", -- idle before a bot walks the dog; 0 off
 	}),
 }
 

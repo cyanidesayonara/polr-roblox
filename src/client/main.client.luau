@@ -134,6 +134,9 @@ local function restore_goals()
 	GoalsView.restore(goals_view, Goals.read(player:GetAttribute("Goals")))
 end
 player:GetAttributeChangedSignal("Goals"):Connect(restore_goals)
+player:GetAttributeChangedSignal("Away"):Connect(function()
+	TagView.set_away(hud, player:GetAttribute("Away") == true)
+end)
 restore_goals()
 menu = Menu.new(player_gui, {
 	replay_intro = function()

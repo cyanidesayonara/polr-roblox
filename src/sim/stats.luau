@@ -35,6 +35,28 @@ function Stats.points(score: number?): number
 	return math.floor(score)
 end
 
+-- What a round's end adds to the leaderboard: whole points for each
+-- player, and the winner, if any. A player whose dog the away autopilot
+-- walked in that round (away) gets neither: the bot played, not them. If
+-- they had the top score, nobody wins it.
+function Stats.awards(
+	ids: { number },
+	scores: { number },
+	away: { number }?
+): ({ [number]: number }, number?)
+	local points = {}
+	for i, id in ids do
+		if not (away and table.find(away, id)) then
+			points[id] = Stats.points(scores[i])
+		end
+	end
+	local winner = Stats.winner(ids, scores)
+	if winner and away and table.find(away, winner) then
+		winner = nil
+	end
+	return points, winner
+end
+
 export type Record = { wins: number }
 
 -- A saved record read warily.

@@ -9,6 +9,7 @@
 local HumanSim = require("./human_sim")
 local InputFrame = require("./input_frame")
 local Layout = require("./layout")
+local SimClock = require("./sim_clock")
 local SimWorld = require("./sim_world")
 
 local NetServer = {
@@ -31,6 +32,13 @@ export type Slot = {
 	bark_event: boolean, -- since the last take_barks
 	starved: number, -- ticks with nothing queued
 	dropped: number,
+	-- Ticks in a row the player's own inputs have been idle (no stick, no
+	-- button) or missing: how long they have been away from the game.
+	idle: number,
+	-- An input the server steps the pair with instead of the player's
+	-- (the away autopilot, PartyHost); nil steps the player's own. Their
+	-- inputs are still taken and acknowledged, so nothing is lost.
+	override: InputFrame.InputFrame?,
 }
 
 export type NetServer = {
@@ -111,6 +119,8 @@ function NetServer.join(s: NetServer, id: number): boolean
 		bark_event = false,
 		starved = 0,
 		dropped = 0,
+		idle = 0,
+		override = nil,
 	})
 	keep[#s.slots] = 0
 	reseat(s, keep)
@@ -185,16 +195,34 @@ function NetServer.step(s: NetServer)
 		if f then
 			slot.ack += 1
 			slot.last = f
-			if InputFrame.held(f, InputFrame.BARK) then
-				slot.barked = true
-				slot.bark_event = true
-			end
+			slot.idle = if f.buttons == 0 and InputFrame.length(f) == 0 then slot.idle + 1 else 0
 		else
 			slot.starved += 1
+			slot.idle += 1
 		end
-		frames[i] = slot.last
+		local use = slot.override or f
+		if use and InputFrame.held(use, InputFrame.BARK) then
+			slot.barked = true
+			slot.bark_event = true
+		end
+		frames[i] = slot.override or slot.last
 	end
 	SimWorld.step(s.world, frames)
+end
+
+-- Seconds player id's own inputs have been idle or missing; 0 if unseated.
+function NetServer.idle_seconds(s: NetServer, id: number): number
+	local slot = s.slots[find(s, id)]
+	return if slot then slot.idle / SimClock.HZ else 0
+end
+
+-- Steps player id's pair with f instead of their own inputs; nil hands
+-- it back.
+function NetServer.steer(s: NetServer, id: number, f: InputFrame.InputFrame?)
+	local slot = s.slots[find(s, id)]
+	if slot then
+		slot.override = if f then sanitize(f) else nil
+	end
 end
 
 -- Returns player ids who barked since the last call, and clears the flags.

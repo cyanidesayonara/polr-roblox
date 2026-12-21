@@ -979,3 +979,22 @@ goes to feel.
     with "(round off)"; done goals stay lit. The collars' thresholds are
     unchanged, so with more than three of those goals off the Gold collar
     is out of reach until the rounds come back.
+53. **The away autopilot.** Built 2026-12-21 while Santtu was away, for
+    launch: Roblox servers fill with players who walk off, and an idle
+    dog leaves a Square football team or a Tag round a dog short. Off
+    unless the `AwaySeconds` Configs key sets it (20 to 900 s; 0 off,
+    applied at once): a person whose own inputs have been idle or missing
+    that long has their dog walked by an easy bot brain until their first
+    stick or button, which hands the leash straight back. Scheme A only.
+    The server steps their pair with its own input (`NetServer.steer`)
+    while still taking and acknowledging theirs, so their seat, numbering
+    and prediction carry on; the client shows "A bot is walking your dog.
+    Move to take the leash back." from the player's `Away` attribute. The
+    pilot's brains live apart from the bots' (`PartyHost.pilots`), so bot
+    levels never count an away person as a bot, and a round anyone spent
+    away is named in `last_result.away`: they get no Points or Win for it,
+    and if they had the top score nobody wins it (`Stats.awards`).
+    `tests/scenario/away_test.luau`. Not checked: anything in Studio,
+    including how the away player's own screen looks while the server
+    steers (their client predicts idle and is corrected every snapshot).
+    `party_host.luau` is at 775 lines: split it before it grows again.

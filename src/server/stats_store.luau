@@ -61,15 +61,15 @@ function StatsStore.join(player: Player)
 end
 
 -- A round ended: points to everyone who played it, a win to its winner.
-function StatsStore.round_ended(result: { ids: { number }, scores: { number } })
-	for i, id in result.ids do
+function StatsStore.round_ended(result: { ids: { number }, scores: { number }, away: { number }? })
+	local awarded, winner = Stats.awards(result.ids, result.scores, result.away)
+	for id, n in awarded do
 		local player = Players:GetPlayerByUserId(id)
 		local points = if player then value(player, "Points") else nil
 		if points then
-			points.Value += Stats.points(result.scores[i])
+			points.Value += n
 		end
 	end
-	local winner = Stats.winner(result.ids, result.scores)
 	local player = if winner then Players:GetPlayerByUserId(winner) else nil
 	local wins = if player then value(player, "Wins") else nil
 	if player == nil or wins == nil then

@@ -26,6 +26,7 @@ local LoopRound = require("./loop_round")
 local PartySchemes = require("./party_schemes")
 local RopeObstacles = require("./rope_obstacles")
 local RoundVote = require("./round_vote")
+local InputFrame = require("./input_frame")
 local SimClock = require("./sim_clock")
 local SimWorld = require("./sim_world")
 local TagHost = require("./tag_host")
@@ -80,6 +81,9 @@ export type Knobs = {
 	-- Rounds left out (Configs' RoundsOff): unlike the other knobs it
 	-- applies at once, as it only ever changes which round comes next.
 	rounds_off: string?,
+	-- Seconds idle before a bot walks a person's dog (Configs'
+	-- AwaySeconds); 0 turns the autopilot off.
+	away_seconds: number?,
 }
 
 -- The range each knob is held to, so a typo in Configs cannot break a round.
@@ -92,7 +96,15 @@ PartyHost.KNOB_RANGE = table.freeze({
 	wall_seconds = { 30, 600 },
 	tio_seconds = { 30, 600 },
 	scoreboard_seconds = { 3, 30 },
+	away_seconds = { 20, 900 },
 })
+
+-- The away autopilot (BACKLOG item 53): off (0) unless Configs' AwaySeconds
+-- turns it on. A person idle that long has their dog walked by an easy
+-- bot until they touch the stick or a button; a round they were away for
+-- earns them no win or points (last_result's away).
+PartyHost.AWAY_AFTER = 0 -- s
+local PILOT_LEVEL = "easy"
 
 export type Mode = "Tag" | "Fetch" | "Tangle" | "Football" | "Loop" | "Wall" | "Tio"
 
@@ -131,7 +143,12 @@ export type PartyHost = {
 	rounds_ended: number,
 	-- The round that ended last: who played it and their scores, for the
 	-- player list's leaderboard (src/server/stats_store.luau).
-	last_result: { ids: { number }, scores: { number } }?,
+	last_result: { ids: { number }, scores: { number }, away: { number } }?,
+	-- Persons whose dogs the autopilot walks now, its brains (apart from
+	-- the bots', so nothing counts them as bots), and who it walked at any
+	-- time this round.
+	pilots: { [number]: BotBrain.Brain },
+	away_round: { [number]: boolean },
 	-- The scoreboard's vote for the next round (src/sim/round_vote.luau).
 	vote: RoundVote.Vote,
 }
@@ -167,6 +184,7 @@ local function seat(h: PartyHost, id: number): boolean
 end
 
 local function unseat(h: PartyHost, id: number)
+	h.pilots[id] = nil
 	h.scheme.leave(id)
 	TagHost.leave(h.tag, id)
 	FetchHost.leave(h.fetch, id)
@@ -233,6 +251,8 @@ function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): Part
 		people = {},
 		bots = {},
 		brains = {},
+		pilots = {},
+		away_round = {},
 		poles = poles_of(s),
 		seed = seed,
 		ticks = 0,
@@ -278,56 +298,90 @@ function PartyHost.receive(h: PartyHost, id: number, msg: string)
 	end
 end
 
+-- What brain b would do for pair id in the round now playing.
+local function brain_input(h: PartyHost, b: BotBrain.Brain, id: number): InputFrame.InputFrame
+	return if h.mode == "Tio"
+		then BotWalks.tio(b, h.tio, id, (h.scheme.world :: any)(), h.scheme.index :: any)
+		elseif h.mode == "Wall" then BotWalks.wall(
+			b,
+			h.wall,
+			id,
+			(h.scheme.world :: any)(),
+			h.scheme.index :: any,
+			SimClock.DT
+		)
+		elseif h.mode == "Loop" then BotWalks.loop(
+			b,
+			h.loop,
+			id,
+			(h.scheme.world :: any)(),
+			h.scheme.index :: any
+		)
+		elseif h.mode == "Football" then BotBrain.football(
+			b,
+			h.football,
+			id,
+			(h.scheme.world :: any)(),
+			h.scheme.index :: any,
+			SimClock.DT
+		)
+		elseif h.mode == "Tangle" then BotBrain.tangle(
+			b,
+			h.tangle,
+			id,
+			h.scheme.tangle_where :: any,
+			SimClock.DT
+		)
+		elseif h.mode == "Tag" then BotBrain.tag(
+			b,
+			h.tag,
+			id,
+			h.scheme.where,
+			SimClock.DT,
+			h.poles,
+			h.scheme.fetch_where
+		)
+		else BotBrain.fetch(b, h.fetch, id, h.scheme.fetch_where, SimClock.DT, h.poles)
+end
+
+-- The away autopilot: a bot brain walks the dog of each person idle for
+-- AWAY_AFTER, and hands the leash back at their first input.
+local function pilot_inputs(h: PartyHost)
+	local idle, steer = h.scheme.idle_seconds, h.scheme.steer
+	if idle == nil or steer == nil then
+		return
+	end
+	for _, id in h.people do
+		local away = PartyHost.AWAY_AFTER > 0 and idle(id) >= PartyHost.AWAY_AFTER
+		local b = h.pilots[id]
+		if away then
+			if b == nil then
+				b = BotBrain.new(h.seed * 37 + id * 104729)
+				BotBrain.set_level(b, PILOT_LEVEL)
+				h.pilots[id] = b
+			end
+			h.away_round[id] = true
+			steer(id, brain_input(h, b :: BotBrain.Brain, id))
+		elseif b then
+			h.pilots[id] = nil
+			steer(id, nil)
+		end
+	end
+end
+
+-- Whether person id's dog is on the away autopilot now.
+function PartyHost.away(h: PartyHost, id: number): boolean
+	return h.pilots[id] ~= nil
+end
+
 local function bot_inputs(h: PartyHost)
+	pilot_inputs(h)
 	local feed = h.scheme.feed
 	if feed == nil then
 		return
 	end
 	for _, id in h.bots do
-		local b = h.brains[id]
-		local f = if h.mode == "Tio"
-			then BotWalks.tio(b, h.tio, id, (h.scheme.world :: any)(), h.scheme.index :: any)
-			elseif h.mode == "Wall" then BotWalks.wall(
-				b,
-				h.wall,
-				id,
-				(h.scheme.world :: any)(),
-				h.scheme.index :: any,
-				SimClock.DT
-			)
-			elseif h.mode == "Loop" then BotWalks.loop(
-				b,
-				h.loop,
-				id,
-				(h.scheme.world :: any)(),
-				h.scheme.index :: any
-			)
-			elseif h.mode == "Football" then BotBrain.football(
-				b,
-				h.football,
-				id,
-				(h.scheme.world :: any)(),
-				h.scheme.index :: any,
-				SimClock.DT
-			)
-			elseif h.mode == "Tangle" then BotBrain.tangle(
-				b,
-				h.tangle,
-				id,
-				h.scheme.tangle_where :: any,
-				SimClock.DT
-			)
-			elseif h.mode == "Tag" then BotBrain.tag(
-				b,
-				h.tag,
-				id,
-				h.scheme.where,
-				SimClock.DT,
-				h.poles,
-				h.scheme.fetch_where
-			)
-			else BotBrain.fetch(b, h.fetch, id, h.scheme.fetch_where, SimClock.DT, h.poles)
-		feed(id, f)
+		feed(id, brain_input(h, h.brains[id], id))
 	end
 end
 
@@ -411,10 +465,19 @@ end
 -- New values for the knobs. Before any round has run they apply at once,
 -- else when the next round begins. Fields left nil keep their value.
 function PartyHost.tune(h: PartyHost, k: Knobs)
-	if k.rounds_off ~= nil then
-		h.off = PartyHost.rounds_off(k.rounds_off)
+	-- These two apply at once: neither changes a round in play.
+	if k.rounds_off ~= nil or k.away_seconds ~= nil then
+		if k.rounds_off ~= nil then
+			h.off = PartyHost.rounds_off(k.rounds_off)
+		end
+		if typeof(k.away_seconds) == "number" then
+			PartyHost.AWAY_AFTER = if (k.away_seconds :: number) <= 0
+				then 0
+				else clamp("away_seconds", k.away_seconds) :: number
+		end
 		local rest = table.clone(k :: any)
 		rest.rounds_off = nil
+		rest.away_seconds = nil
 		k = rest
 	end
 	if h.ticks == 0 then
@@ -660,14 +723,26 @@ function PartyHost.step(h: PartyHost): (string?, string?)
 	local rotated = step_round(h)
 	if not was_resting and playing.rest > 0 then
 		adapt(h, playing.ids, playing.round.scores)
-		h.last_result =
-			{ ids = table.clone(playing.ids), scores = table.clone(playing.round.scores) }
+		local away = {}
+		for id in h.away_round do
+			table.insert(away, id)
+		end
+		h.last_result = {
+			ids = table.clone(playing.ids),
+			scores = table.clone(playing.round.scores),
+			away = away,
+		}
 		if h.locked ~= h.mode then
 			RoundVote.start(h.vote, rotation(h), playable(h), h.mode)
 		end
 	end
 	if rotated then
 		RoundVote.close(h.vote)
+		-- A new round: only those away now start it away.
+		h.away_round = {}
+		for id in h.pilots do
+			h.away_round[id] = true
+		end
 	end
 	if rotated and next_mode ~= h.mode then
 		h.mode = next_mode

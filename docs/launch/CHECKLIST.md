@@ -102,6 +102,10 @@ something that takes a day.
 
 ## Launch week
 
+- **Idle players** leave teams a dog short: set the `AwaySeconds`
+  Configs key (a number, say 45) and a bot walks an idle player's dog
+  until they move. 0 turns it off. It is off at launch until Santtu has
+  tried it (playtest section O).
 - **A round breaks:** add it to the `RoundsOff` Configs key. Servers pick
   it up at their next round; the agent fixes it on a branch.
 - **The game breaks:** Creator Hub, the experience, Places, Version

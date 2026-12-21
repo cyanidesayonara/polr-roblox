@@ -39,6 +39,11 @@ export type Scheme = {
 	world: (() -> SimWorld.SimWorld)?, -- the world it steps, if it steps one
 	-- A player's pair in that world, 0 for none.
 	index: ((id: number) -> number)?,
+	-- Seconds a player's own inputs have been idle, and the server's
+	-- steering of their pair in their place (nil hands it back): the away
+	-- autopilot. Only where the server steps the pairs.
+	idle_seconds: ((id: number) -> number)?,
+	steer: ((id: number, f: InputFrame.InputFrame?) -> ())?,
 }
 
 function PartySchemes.a(options: SimWorld.Options): Scheme
@@ -126,6 +131,12 @@ function PartySchemes.a(options: SimWorld.Options): Scheme
 			return server.world
 		end,
 		index = index,
+		idle_seconds = function(id)
+			return NetServer.idle_seconds(server, id)
+		end,
+		steer = function(id, f)
+			NetServer.steer(server, id, f)
+		end,
 	}
 end
 
