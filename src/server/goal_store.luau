@@ -11,7 +11,6 @@
 -- lasts the session, and every call is guarded so a failure never stops a
 -- round.
 local DataStoreService = game:GetService("DataStoreService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 

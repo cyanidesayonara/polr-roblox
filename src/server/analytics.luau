@@ -125,16 +125,18 @@ function Analytics.watch_configs(host: PartyHost.PartyHost)
 		return
 	end
 	PartyHost.tune(host, knobs_of(snapshot))
-	local off = table.concat(PartyHost.off_list(host), ", ")
-	print(`analytics: rounds off: {if off == "" then "none" else off}`)
+	local function say_rounds_off()
+		local off = table.concat(PartyHost.off_list(host), ", ")
+		print(`analytics: rounds off: {if off == "" then "none" else off}`)
+	end
+	say_rounds_off()
 	snapshot.UpdateAvailable:Connect(function()
 		local refreshed = pcall(function()
 			snapshot:Refresh()
 		end)
 		if refreshed then
 			PartyHost.tune(host, knobs_of(snapshot))
-			local off = table.concat(PartyHost.off_list(host), ", ")
-			print(`analytics: rounds off: {if off == "" then "none" else off}`)
+			say_rounds_off()
 		end
 	end)
 end
