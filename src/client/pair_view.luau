@@ -7,6 +7,8 @@
 -- hair, blue shirt, slate trousers, off-white sneakers), eyes on the
 -- phone, the leash reel where the sim holds it. Bubbles over their heads
 -- say what the leash conversation is doing.
+local WinterWear = require("./winter_wear")
+
 local PairView = {}
 
 local SAFFRON = Color3.fromHex("#ffb020")
@@ -196,7 +198,35 @@ local function frame(at: Vector3, facing: Vector3): CFrame
 	return CFrame.lookAt(at, at + f)
 end
 
-function PairView.new(parent: Instance, collar: Color3?, display_name: string?): PairView
+-- Pure pieces (WinterWear) as parts posed with the figure they belong to.
+local function wear_on(folder: Folder, list: { Piece }, pieces: { any })
+	for _, w in pieces do
+		local p = part(
+			folder,
+			w.name,
+			Color3.fromHex(w.color),
+			Vector3.new(w.size.x, w.size.y, w.size.z),
+			if w.shape == "ball" then Enum.PartType.Ball else Enum.PartType.Block
+		)
+		if w.material then
+			p.Material = (Enum.Material :: any)[w.material]
+		end
+		local rot = w.rot or vector.zero
+		table.insert(list, {
+			part = p,
+			offset = CFrame.new(w.at.x, w.at.y, w.at.z)
+				* CFrame.fromEulerAnglesYXZ(rot.x, rot.y, rot.z),
+		})
+	end
+end
+
+-- wear: the pair's winter clothes while the Christmas lights are up.
+function PairView.new(
+	parent: Instance,
+	collar: Color3?,
+	display_name: string?,
+	wear: WinterWear.Wear?
+): PairView
 	local folder = Instance.new("Folder")
 	folder.Name = "Pair"
 	local tint = collar or COLLAR
@@ -360,6 +390,10 @@ function PairView.new(parent: Instance, collar: Color3?, display_name: string?):
 		NumberRange.new(1.0, 2.5),
 		NumberRange.new(0.25, 0.45)
 	)
+	if wear then
+		wear_on(folder, dog, wear.dog)
+		wear_on(folder, human, wear.human)
+	end
 	local human_bubble, name_label = human_overhead(head, display_name or "")
 	folder.Parent = parent
 	return {

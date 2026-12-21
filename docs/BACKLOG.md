@@ -927,3 +927,14 @@ goes to feel.
     it. Bots are not players, so they never show; a bot that wins a round
     takes nobody's win. Studio without API access starts Wins at 0.
     Not checked: anything in Studio.
+49. **Dressed for Christmas.** Built 2026-12-21 while Santtu was away, on
+    the same days as item 44's lights: Millie wears a red hat with a white
+    trim, leaning back to a pompom between her ears, and every human a red
+    beanie with a cream cuff and pompom and a green scarf, one end down
+    his chest on the side away from the phone. `src/client/winter_wear.luau`
+    holds the pieces as plain data (ten parts a pair);
+    `tests/client/winter_wear_test.luau` keeps them off her eyes, out of
+    her bubble, between her ears, off his face and out of his phone hand.
+    Drawn by the headless renderer on stand-in figures built from
+    `pair_view`'s numbers to check the look. Bandanas and team shirts
+    still show over them. Not checked: anything in Studio.

@@ -39,6 +39,7 @@ local Coats = require("./coats")
 local InviteCard = require("./invite_card")
 local Controls = require("./controls")
 local FestiveCity = require("./city/festive")
+local WinterWear = require("./winter_wear")
 local FetchView = require("./fetch_view")
 local FootballView = require("./football_view")
 local Goals = require(Sim:WaitForChild("goals"))
@@ -111,6 +112,8 @@ local festive = if typeof(festive_set) == "boolean"
 	then festive_set
 	else FestiveCity.in_season(today.month, today.day)
 local city = CityView.build(layout.solids, workspace, festive)
+-- and every pair dresses for it.
+local winter_wear = if festive then WinterWear.build() else nil
 local ambient = Ambient.new(city, layout.solids)
 local rig = CameraRig.new(workspace.CurrentCamera, PLACA_MIDDLE)
 local player_gui = player:WaitForChild("PlayerGui")
@@ -469,7 +472,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		if v == nil then
 			local color = if d.own then own_coat else seat_color(d.seat)
 			v = {
-				pair = PairView.new(workspace, color, display_name(d.id)),
+				pair = PairView.new(workspace, color, display_name(d.id), winter_wear),
 				leash = LeashView.new(#d.rope, color),
 				seat = d.seat,
 			}
