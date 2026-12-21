@@ -957,3 +957,14 @@ goes to feel.
     questionnaire, the page and going public, then launch week (pulling a
     round, rolling back a version). The launch kit's description now
     lists all seven rounds. Not done: an icon (none drafted).
+51. **The game icon.** Santtu, 2026-12-21: "yes draft the icon". Two
+    512 by 512 drafts in `docs/launch/`: `icon.png` and, until Reis,
+    `icon-christmas.png`. `tools/icon.luau` draws the scene with the
+    headless renderer (Millie planted, her leash taut up to your human,
+    the fountain and the plaça behind, lit by the renderer's afternoon
+    sun), from stand-in figures built with `pair_view`'s numbers and
+    `winter_wear`'s pieces; `tools/icon_wordmark.py` sets LEASH PARTY over
+    it in Bricolage Grotesque (OFL, fetched, not in the repo). Checked by
+    eye at 512, 150, 100 and 50 px. Open: the series line is left off at
+    icon size (docs/SERIES.md asks for it near the title); nothing is
+    uploaded.

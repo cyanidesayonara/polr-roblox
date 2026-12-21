@@ -68,6 +68,25 @@ humor, no romance, no gambling or paid random items, no free-form user
 content beyond Roblox chat, and one fixed-price cosmetic pass hook that is
 off (`Coats.PASS_ID = 0`). Expect the Minimal rating.
 
+## Icon
+
+Two 512 by 512 drafts, from the headless renderer with the wordmark set
+over it (`lune run tools/icon`, then `tools/icon_wordmark.py`, which
+says where to get the font):
+
+| File | Shows | When |
+|---|---|---|
+| `icon.png` | Millie planted on the plaça's paving, her red leash up to your human on the phone; LEASH PARTY above | All year |
+| `icon-christmas.png` | The same with her hat, his beanie and scarf and the plaça's lights | Until Reis (6 January) |
+
+Both read at 100 px. The figures are stand-ins built from
+`src/client/pair_view.luau`'s numbers, and the renderer is not Roblox's
+lighting, so a capture of the same pose from Studio would be truer; the
+lettering follows docs/SERIES.md (Bricolage Grotesque, the leash red and
+the ink, cream rim, brown drop, a slight upward tilt) but leaves off the
+series line, which cannot be read at icon size. Santtu's call whether
+that is allowed.
+
 ## Thumbnails
 
 Three captures from bots-only play in Studio, 1920x1080, with the HUD

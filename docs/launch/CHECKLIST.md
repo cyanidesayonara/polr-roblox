@@ -89,8 +89,9 @@ something that takes a day.
     - genre: Party and casual;
     - devices: phone, tablet, computer. Console stays off until someone
       plays it on one;
-    - icon: 512 by 512, needed before going public (none drafted yet;
-      ask the agent for one from the renderer, or a capture from Studio);
+    - icon: 512 by 512, needed before going public. Drafts:
+      `icon-christmas.png` (hat, scarf and lights) until Reis, then
+      `icon.png`. Upload one and set a reminder for 7 January to swap;
     - thumbnails: `thumb-1-crossed-leashes.jpg` at least. Each upload is
       moderated, usually within minutes.
 14. **Go public.** Creator Hub, the experience, Settings or the
