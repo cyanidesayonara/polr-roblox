@@ -20,6 +20,7 @@ local LIST: { Goal } = {
 	{ id = "pigeons", text = "Send the pigeons flying", need = 1 },
 	{ id = "goal", text = "Score a goal in Square football", need = 1 },
 	{ id = "match", text = "Win a Square football match", need = 1 },
+	{ id = "race", text = "Win a race in The loop", need = 1 },
 	{ id = "win", text = "Win a round", need = 1 },
 }
 Goals.LIST = LIST

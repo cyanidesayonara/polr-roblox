@@ -40,6 +40,12 @@ local ROUNDS: { [string]: Info } = {
 		chips = { { "BUMP", "to push" }, { "BARK", "to kick" }, { "WHIRL", "power shot" } },
 		color = UiKit.LEAF,
 	},
+	L = {
+		name = "THE LOOP",
+		goal = "Tow your human round the square. Three laps wins.",
+		chips = { { "PULL", "steady" }, { "TOO HARD", "he stops" }, { "WHIRL", "to fling" } },
+		color = UiKit.CORAL,
+	},
 }
 
 export type Card = {
@@ -228,7 +234,7 @@ local function show_card(c: Card, info: Info)
 	end)
 end
 
--- Call with every Round message: kind ("F", "T", "K" or "B"), its phase and
+-- Call with every Round message: kind ("F", "T", "K", "B" or "L"), its phase and
 -- seconds left; next_kind names the round after a scoreboard.
 function RoundCard.update(c: Card, kind: string, phase: string, left: number, next_name: string)
 	local was_kind, was_phase = c.kind, c.phase

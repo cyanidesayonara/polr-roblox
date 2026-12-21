@@ -19,10 +19,12 @@ local SchemeA = {}
 function SchemeA.new(id: number, layout: Layout.Layout, options: any): Scene.Scheme
 	local net = NetClient.new(id, layout, options)
 	local walk: { vector }? = nil
+	local eager = 0
 	-- A snapshot can bring a fresh world (a reseat): walk it too.
 	local function walked()
 		if net.world then
 			SimWorld.walk(net.world, walk)
+			net.world.eager = eager
 		end
 	end
 	local scheme: Scene.Scheme = {
@@ -71,6 +73,10 @@ function SchemeA.new(id: number, layout: Layout.Layout, options: any): Scene.Sch
 		stop_human = function(_seconds: number) end,
 		walk = function(points: { vector }?)
 			walk = points
+			walked()
+		end,
+		eager = function(amount: number)
+			eager = amount
 			walked()
 		end,
 	}

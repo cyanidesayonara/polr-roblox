@@ -11,7 +11,7 @@ arms after about a lap and a quarter round a post and a 0.6 s hard pull.
 | [Tag](tag.md) | 2 to 8, solo | Wrap, plant, tug, whirl | Dog touch, wrap round a body (small, medium) | Yes |
 | [Square football](square-football.md) | 4 to 8, teams | Plant, tug, sweep, whirl and fling | A ball in the sim (large) | Thin |
 | [Tangle](tangle.md) | 3 to 8, solo | Wrap, weave, whirl | Leash on leash (6b, blocked) | No |
-| [The loop](the-loop.md) | 2 to 8, race | Tug, snub, whirl | A human who answers a pull (medium: today it wins 7%); 6b for snagging | Yes, as a time trial |
+| [The loop](the-loop.md) | 2 to 8, race | Tug, snub, whirl | Built 2026-12-21 (BACKLOG item 41); 6b for snagging | Yes, as a time trial |
 | [Fetch frenzy](fetch-frenzy.md) | 1 to 8, solo | Plant, tug, carry | Items and carrying (medium) | Yes |
 
 ## Which to prove first

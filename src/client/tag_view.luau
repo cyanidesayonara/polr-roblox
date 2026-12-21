@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local BotRoster = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("bot_roster"))
+local LoopRound = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("loop_round"))
 local Scoreboard = require("./scoreboard")
 local Shots = require("./city/shots")
 local UiKit = require("./ui_kit")
@@ -135,6 +136,7 @@ function TagView.next_name(fallback: string): string
 		then "Fetch frenzy"
 		elseif next_round == "Tag" or next_round == "Tangle" then next_round
 		elseif next_round == "Football" then "Square football"
+		elseif next_round == "Loop" then "The loop"
 		else fallback
 end
 
@@ -336,6 +338,57 @@ function TagView.update_football(view: TagView, shown: any)
 	elseif shown.phase == "playing" then
 		local you = if team ~= 0 then `   You: {if team == 1 then "SOL" else "MAR"}` else ""
 		set_banner(view, `{score}{you}`, TagView.TEAM_COLORS[team] or UiKit.NAVY)
+		view.clock.Text = mmss(shown.left)
+	end
+end
+
+local function ordinal(n: number): string
+	local tail = if n % 100 >= 11 and n % 100 <= 13
+		then "th"
+		elseif n % 10 == 1 then "st"
+		elseif n % 10 == 2 then "nd"
+		elseif n % 10 == 3 then "rd"
+		else "th"
+	return `{n}{tail}`
+end
+
+-- shown: LoopHost.read's table. The banner keeps your lap and your place.
+function TagView.update_loop(view: TagView, shown: any)
+	local me = nil
+	for _, p in shown.players do
+		if p.id == view.own then
+			me = p
+		end
+	end
+	view.legend.Text = "WASD: Move   Space: Plant   Pull steady, not hard   H: Hide"
+	local result = if me and me.place > 0
+		then `You came in {ordinal(me.place)}`
+		elseif me then "You did not finish"
+		else nil
+	common(
+		view,
+		shown,
+		"THE LOOP",
+		"Fetch frenzy",
+		"A dead heat.",
+		if shown.phase == "scores" then result else nil
+	)
+	if shown.phase == "waiting" then
+		set_banner(view, "The loop: waiting for another dog", UiKit.NAVY)
+		view.clock.Text = "-:--"
+	elseif shown.phase == "playing" then
+		if me and me.place > 0 then
+			set_banner(view, `In! {ordinal(me.place)} place`, UiKit.SAFFRON)
+		elseif me then
+			local lap = math.clamp(math.floor(me.walked / LoopRound.lap()) + 1, 1, LoopRound.LAPS)
+			set_banner(
+				view,
+				`Lap {lap}/{LoopRound.LAPS}   {ordinal(me.standing)} of {#shown.players}`,
+				if me.standing == 1 then UiKit.SAFFRON else UiKit.CORAL
+			)
+		else
+			set_banner(view, "The loop", UiKit.CORAL)
+		end
 		view.clock.Text = mmss(shown.left)
 	end
 end

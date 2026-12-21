@@ -43,6 +43,10 @@ export type SimWorld = {
 	-- A loop every human walks in place of their own (SimWorld.walk), or
 	-- nil while they walk their seat's.
 	walk: { vector }?,
+	-- How much faster a human steps out for a leash pulling him on, at
+	-- most (SimWorld.pace); 0 outside The loop. Set on server and client
+	-- alike, as walk is.
+	eager: number,
 }
 
 local SimWorld = {
@@ -68,6 +72,9 @@ local SimWorld = {
 	-- solid or another leash: unlimited, it swung her 0.76 m round a bench
 	-- in one tick (BACKLOG item 30). The orbit makes up the rest next tick.
 	WHIRL_HELD_STEP = 0.35,
+	-- A human steps out all he will (eager) at this share of the tension
+	-- that tries his patience (SimWorld.pace).
+	EAGER_FULL = 0.5,
 }
 
 export type Options = {
@@ -106,6 +113,7 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 		bodies = {},
 		guests = {},
 		walk = nil,
+		eager = 0,
 	}
 	for _ = 1, players do
 		table.insert(w.dogs, DogSim.new())
@@ -365,14 +373,36 @@ local function step_rope(w: SimWorld, i: number, intent: InputFrame.InputFrame)
 	RopeLift.step(rope, obs, pulling)
 end
 
+-- How fast human i walks this tick, as a share of his own pace. With
+-- eager set, a leash pulling him the way he walks hurries him on: last
+-- tick's tension along his facing, up to the point he loses patience
+-- (TugSim.PATIENCE_HARD), adds up to eager. A pull past it hurries him no
+-- more and wears his patience out, so the skill is a steady pull, not a
+-- hard one. Tension is in every snapshot, so a client agrees.
+function SimWorld.pace(w: SimWorld, i: number): number
+	if w.eager <= 0 then
+		return 1
+	end
+	local h = w.humans[i]
+	local to = w.dogs[i].position - h.position
+	local flat = vector.create(to.x, 0, to.z)
+	local d = vector.magnitude(flat)
+	if d < 1e-4 then
+		return 1
+	end
+	local along = math.max(0, vector.dot(flat / d, h.facing))
+	local pull = w.tugs[i].tension * along / (TugSim.PATIENCE_HARD * SimWorld.EAGER_FULL)
+	return 1 + w.eager * math.clamp(pull, 0, 1)
+end
+
 -- One fixed step. inputs[i] is player i's intent for this tick.
 function SimWorld.step(w: SimWorld, inputs: { InputFrame.InputFrame })
 	for i, dog in w.dogs do
 		DogSim.step(dog, inputs[i] or InputFrame.IDLE, SimClock.DT)
 		DogSim.collide(dog, w.solid_grid)
 	end
-	for _, h in w.humans do
-		HumanSim.step(h, SimClock.DT, w.solid_grid)
+	for i, h in w.humans do
+		HumanSim.step(h, SimClock.DT, w.solid_grid, SimWorld.pace(w, i))
 	end
 	fill_bodies(w)
 	for i = 1, #w.ropes do
