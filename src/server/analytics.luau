@@ -23,6 +23,7 @@ local Analytics = {
 		TangleRoundSeconds = "tangle_seconds",
 		FootballRoundSeconds = "football_seconds",
 		LoopRoundSeconds = "loop_seconds",
+		WallRoundSeconds = "wall_seconds",
 		ScoreboardSeconds = "scoreboard_seconds",
 		Bots = "bots",
 		BotLevel = "bot_level", -- "easy", "normal", "hard" or "auto"

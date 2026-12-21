@@ -58,7 +58,7 @@ local function next_round(h: PartyHost.PartyHost): string
 end
 
 T.test(
-	"Fetch frenzy, Tag, Tangle, Square football and The loop take turns with two pairs or more",
+	"Fetch frenzy, Tag, Tangle, Square football, The loop and Pica paret take turns with two pairs or more",
 	function()
 		local h = PartyHost.new("A", SEED)
 		PartyHost.tune(h, {
@@ -82,6 +82,8 @@ T.test(
 		T.eq(next_round(h), "Loop", "then The loop")
 		T.eq(h.loop.round.elapsed, 0, "a fresh race")
 		T.eq(#h.loop.ids, 4, "every pair races")
+		T.eq(next_round(h), "Wall", "then Pica paret")
+		T.eq(h.wall.round.elapsed, 0, "a fresh Pica paret round")
 		T.eq(next_round(h), "Fetch", "then Fetch frenzy again")
 		T.eq(h.fetch.round.elapsed, 0, "a fresh Fetch round")
 		PartyHost.tune(h, {
@@ -90,6 +92,7 @@ T.test(
 			tangle_seconds = 180,
 			football_seconds = 240,
 			loop_seconds = 240,
+			wall_seconds = 180,
 		})
 		PartyHost.tune(h, { scoreboard_seconds = 8 })
 		next_round(h)

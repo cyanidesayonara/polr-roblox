@@ -1,6 +1,7 @@
 # Round designs
 
-The five rounds from `docs/PLAN.md`, one page each (BACKLOG item 10). Each
+The five rounds from `docs/PLAN.md`, one page each (BACKLOG item 10), and a
+sixth added since. Each
 is a three-to-five-minute round in the same plaça, played with a stick,
 Plant (hold) and Bark. Numbers come from the sim as it is: a dog runs at
 4.85 m/s, a human walks at 1.35 m/s, the leash rests at 5 m and a whirl
@@ -13,6 +14,7 @@ arms after about a lap and a quarter round a post and a 0.6 s hard pull.
 | [Tangle](tangle.md) | 3 to 8, solo | Wrap, weave, whirl | Leash on leash (6b, blocked) | No |
 | [The loop](the-loop.md) | 2 to 8, race | Tug, snub, whirl | Built 2026-12-21 (BACKLOG item 41); 6b for snagging | Yes, as a time trial |
 | [Fetch frenzy](fetch-frenzy.md) | 1 to 8, solo | Plant, tug, carry | Items and carrying (medium) | Yes |
+| [Pica paret](pica-paret.md) | 2 to 8, solo | Bark, plant | Built 2026-12-21 (BACKLOG item 42) | Yes |
 
 ## Which to prove first
 

@@ -3,8 +3,8 @@
 -- and from the players, over the scheme ReplicatedStorage.Net's Scheme
 -- attribute names. Bot pairs top a round up to four (BACKLOG item 23);
 -- set Net's Bots attribute to false to play without them, and its Round
--- attribute to "Tag", "Fetch", "Tangle", "Football" or "Loop" to lock
--- one round for testing.
+-- attribute to "Tag", "Fetch", "Tangle", "Football", "Loop" or "Wall" to
+-- lock one round for testing.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
