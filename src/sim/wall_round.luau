@@ -144,19 +144,10 @@ function WallRound.leave(r: WallRound, i: number)
 	if i < 1 or i > #r.scores then
 		return
 	end
-	for _, list: { any } in
-		{
-			r.scores,
-			r.touches,
-			r.moving_for,
-			r.back_for,
-			r.fresh,
-			r.clean,
-			r.cleans,
-			r.was_inbound,
-			r.bark_cool,
-		}
-	do
+	for _, list in { r.scores, r.touches, r.moving_for, r.back_for, r.cleans, r.bark_cool } do
+		table.remove(list, i)
+	end
+	for _, list in { r.fresh, r.clean, r.was_inbound } do
 		table.remove(list, i)
 	end
 	table.clear(r.caught)
