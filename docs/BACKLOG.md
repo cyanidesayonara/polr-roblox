@@ -968,3 +968,14 @@ goes to feel.
     eye at 512, 150, 100 and 50 px. Open: the series line is left off at
     icon size (docs/SERIES.md asks for it near the title); nothing is
     uploaded.
+52. **How to play and Goals follow the rounds that are on.** Item 50's
+    gap, closed 2026-12-21: the server publishes the rounds it plays as
+    Net's `RoundsOn` ("Fetch,Tag,..."; a locked round alone; Tangle and
+    after only in scheme A), from `PartyHost.on_list`, ten times a second
+    with the round message, so a Configs change shows within a round.
+    How to play lists only those. On the Goals page a goal only a round
+    that is off can finish (`Goals.ROUND`: Tag's two, Tangle's, Square
+    football's two, The loop's, Pica paret's and the tió's) shows dimmed
+    with "(round off)"; done goals stay lit. The collars' thresholds are
+    unchanged, so with more than three of those goals off the Gold collar
+    is out of reach until the rounds come back.

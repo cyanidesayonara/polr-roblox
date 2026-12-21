@@ -516,6 +516,23 @@ function PartyHost.rounds_off(text: unknown): { [string]: boolean }
 	return off
 end
 
+-- The rounds this server plays, in rotation order, for How to play: a
+-- locked round alone, else every round not turned off (Tangle and after
+-- only where the server steps the plaça).
+function PartyHost.on_list(h: PartyHost): { string }
+	if h.locked and table.find(PartyHost.ORDER, h.locked) then
+		return { h.locked :: string }
+	end
+	local list = {}
+	for _, name in PartyHost.ORDER do
+		local stepped = name == "Fetch" or name == "Tag" or h.scheme.tangle_where ~= nil
+		if stepped and not h.off[name] then
+			table.insert(list, name)
+		end
+	end
+	return list
+end
+
 -- The rounds left out, in rotation order, for the server's log.
 function PartyHost.off_list(h: PartyHost): { string }
 	local list = {}

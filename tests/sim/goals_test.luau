@@ -89,4 +89,16 @@ T.test("collars come with goals done, cosmetic and reachable", function()
 	end
 end)
 
+T.test("goals tied to a round name a real round and dim only while it is off", function()
+	local order = { "Fetch", "Tag", "Tangle", "Football", "Loop", "Wall", "Tio" }
+	for id, round in Goals.ROUND do
+		T.ok(table.find(order, round) ~= nil, `{id} names {round}`)
+		T.ok(Goals.reachable(id, nil), `{id} with every round`)
+		T.ok(Goals.reachable(id, order), `{id} with all seven on`)
+		T.ok(not Goals.reachable(id, { "Fetch" }), `{id} with only Fetch frenzy`)
+	end
+	T.ok(Goals.reachable("pigeons", { "Fetch" }), "a goal any round finishes")
+	T.ok(not Goals.reachable("paret", { "Fetch", "Tag", "Tio" }), "Pica paret off")
+end)
+
 return T

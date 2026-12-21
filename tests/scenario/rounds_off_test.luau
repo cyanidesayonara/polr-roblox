@@ -128,6 +128,20 @@ T.test("a whole party never plays or offers a round that is off", function()
 	restore()
 end)
 
+T.test("How to play lists the rounds the server plays", function()
+	local function on(h: PartyHost.PartyHost): string
+		return table.concat(PartyHost.on_list(h), ",")
+	end
+	T.eq(on(two()), "Fetch,Tag,Tangle,Football,Loop,Wall,Tio", "all seven")
+	T.eq(on(two({ rounds_off = "Wall, Tio" })), "Fetch,Tag,Tangle,Football,Loop", "two off")
+	local h = two()
+	PartyHost.tune(h, { rounds_off = "loop" })
+	T.eq(on(h), "Fetch,Tag,Tangle,Football,Wall,Tio", "off live from Configs")
+	T.eq(on(two({ locked = "Wall" })), "Wall", "a locked round alone")
+	local b = PartyHost.new("B", SEED)
+	T.eq(on(b), "Fetch,Tag", "scheme B plays two")
+end)
+
 T.test("a locked round plays even if it is off", function()
 	local h = two({ locked = "Wall", rounds_off = "Wall" })
 	T.eq(h.mode, "Wall", "locked")

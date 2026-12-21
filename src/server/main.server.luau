@@ -114,6 +114,8 @@ RunService.Heartbeat:Connect(function(dt)
 			Analytics.flush(funnel)
 			-- The scoreboard names the round after it (src/client/tag_view.luau).
 			Net:SetAttribute("NextRound", PartyHost.next_mode(host))
+			-- The rounds it plays at all, for How to play (src/client/menu.luau).
+			Net:SetAttribute("RoundsOn", table.concat(PartyHost.on_list(host), ","))
 			-- And the vote for it, while one is open.
 			Net:SetAttribute("Vote", RoundVote.describe(host.vote))
 			if host.rounds_ended ~= rounds_ended then

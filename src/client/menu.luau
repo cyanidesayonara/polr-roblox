@@ -22,6 +22,9 @@ export type Hooks = {
 	set_zoom: (number) -> (),
 	show_legend: (boolean) -> (),
 	legend_shown: () -> boolean, -- H can change it outside the menu
+	-- The rounds this server plays, by name ("Fetch", "Tag", ...), or nil
+	-- before the server has said: How to play lists only these.
+	rounds_on: () -> { string }?,
 	goals: Goals.State,
 }
 
@@ -140,6 +143,18 @@ local function main_page(m: Menu)
 	end
 end
 
+-- A round's letter (the Round message's) and its name (Net's Round
+-- attribute and PartyHost.ORDER).
+local ROUND_NAMES = {
+	F = "Fetch",
+	T = "Tag",
+	K = "Tangle",
+	B = "Football",
+	L = "Loop",
+	P = "Wall",
+	N = "Tio",
+}
+
 local function how_page(m: Menu)
 	list_layout(m.body, 4)
 	local intro = UiKit.text(
@@ -151,9 +166,10 @@ local function how_page(m: Menu)
 		UiKit.BOLD
 	)
 	intro.LayoutOrder = 0
+	local on = m.hooks.rounds_on()
 	for i, kind in { "F", "T", "K", "B", "L", "P", "N" } do
 		local info = RoundCard.info(kind)
-		if info == nil then
+		if info == nil or (on and not table.find(on, ROUND_NAMES[kind])) then
 			continue
 		end
 		local row = Instance.new("Frame")
@@ -239,15 +255,21 @@ local function goals_page(m: Menu)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
 	grid.Parent = m.body
+	local on = m.hooks.rounds_on()
 	for i, g in Goals.LIST do
 		local done = m.hooks.goals.done[g.id] == true
+		-- A goal whose round this server leaves out shows dimmed.
+		local off = not done and not Goals.reachable(g.id, on)
 		local cell = Instance.new("Frame")
 		cell.LayoutOrder = i
 		cell.BackgroundColor3 = if done then UiKit.LEAF else UiKit.RAISED
 		cell.BorderSizePixel = 0
 		UiKit.corner(cell, 10)
 		cell.Parent = grid
-		local text = if g.need > 1 and not done
+		local text = if off
+			then `{g.text} (round off)`
+			elseif
+				g.need > 1 and not done
 			then `{g.text} ({Goals.progress(m.hooks.goals, g.id)}/{g.need})`
 			else g.text
 		local label = UiKit.text(
@@ -260,6 +282,10 @@ local function goals_page(m: Menu)
 			if done then UiKit.NAVY else UiKit.CREAM
 		)
 		label.TextXAlignment = Enum.TextXAlignment.Left
+		if off then
+			cell.BackgroundTransparency = 0.6
+			label.TextTransparency = 0.45
+		end
 	end
 	back(m, 3)
 end

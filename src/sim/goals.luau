@@ -29,6 +29,26 @@ local LIST: { Goal } = {
 }
 Goals.LIST = LIST
 
+-- The goals only one round can finish, by the round's name (PartyHost's
+-- ORDER): the Goals page marks them while that round is off.
+Goals.ROUND = table.freeze({
+	tag = "Tag",
+	wrap = "Tag",
+	knot = "Tangle",
+	goal = "Football",
+	match = "Football",
+	race = "Loop",
+	paret = "Wall",
+	tio = "Tio",
+} :: { [string]: string })
+
+-- Whether goal id can be finished on a server that plays the rounds in
+-- on (nil: every round).
+function Goals.reachable(id: string, on: { string }?): boolean
+	local round = Goals.ROUND[id]
+	return on == nil or round == nil or table.find(on, round) ~= nil
+end
+
 export type State = { counts: { [string]: number }, done: { [string]: boolean } }
 
 -- Collars earned by goals done (any goals, saved ones included). Their

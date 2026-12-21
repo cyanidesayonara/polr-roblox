@@ -149,6 +149,10 @@ menu = Menu.new(player_gui, {
 		return not hud.legend_hidden
 	end,
 	goals = goals,
+	rounds_on = function(): { string }?
+		local on = Net:GetAttribute("RoundsOn")
+		return if typeof(on) == "string" and on ~= "" then string.split(on, ",") else nil
+	end,
 })
 Sounds.start()
 local fetch_view = FetchView.new(workspace, player_gui)
