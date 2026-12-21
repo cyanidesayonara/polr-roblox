@@ -836,3 +836,19 @@ goes to feel.
       Pica paret".
     Not checked: anything in Studio, la iaia's figure included (the
     renderer draws the city only).
+45. **Goals kept between visits, and collars for them.** Built 2026-12-21
+    while Santtu was away. A goal finished stays finished: the client
+    tells the server over Net's new `GoalDone` remote, and
+    `src/server/goal_store.luau` keeps the ids in the `Goals1` data store
+    under `user_<id>` (inside Roblox, like the Friend coat's `CoPlay1`),
+    then shows them as the player's `Goals` attribute, which the client
+    restores quietly on joining. Goals only earn cosmetics, so the
+    client's word is taken, but only known ids, once each, at most 64.
+    Finished goals earn collars (`Goals.REWARDS`): Terracotta at 4, Sea at
+    8, Gold at 12, added to the C picker the moment they are earned, with
+    a "NEW COLLAR" toast. The menu's Goals page counts every visit, says
+    how many more the next collar needs, and its cells are shorter so
+    more goals fit. Studio without API access keeps a record for the
+    session only.
+    Not checked: anything in Studio; a real save across two visits needs
+    the game published (Santtu's yes) or Studio's API access turned on.

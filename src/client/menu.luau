@@ -204,9 +204,10 @@ end
 
 local function goals_page(m: Menu)
 	list_layout(m.body, 6)
+	local done_count = Goals.done_count(m.hooks.goals)
 	local head = UiKit.text(
 		m.body,
-		`Goals this visit: {Goals.done_count(m.hooks.goals)} of {#Goals.LIST}`,
+		`Goals: {done_count} of {#Goals.LIST}`,
 		UDim2.new(1, 0, 0, 28),
 		UDim2.new(),
 		20,
@@ -214,13 +215,27 @@ local function goals_page(m: Menu)
 		UiKit.SAFFRON
 	)
 	head.LayoutOrder = 0
+	-- What finished goals earn: the next collar, or that every one is won.
+	local reward = Goals.next_reward(done_count)
+	local collars = UiKit.text(
+		m.body,
+		if reward
+			then `{reward.need - done_count} more for the {reward.coat} collar. Goals stay done next visit.`
+			else "Every collar earned. Press C to change yours.",
+		UDim2.new(1, 0, 0, 20),
+		UDim2.new(),
+		15,
+		UiKit.BOLD,
+		UiKit.TURQUOISE
+	)
+	collars.LayoutOrder = 1
 	local grid = Instance.new("Frame")
 	grid.BackgroundTransparency = 1
-	grid.Size = UDim2.new(1, 0, 0, math.ceil(#Goals.LIST / 2) * 46)
-	grid.LayoutOrder = 1
+	grid.Size = UDim2.new(1, 0, 0, math.ceil(#Goals.LIST / 2) * 40)
+	grid.LayoutOrder = 2
 	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.new(0.5, -5, 0, 40)
-	layout.CellPadding = UDim2.fromOffset(8, 6)
+	layout.CellSize = UDim2.new(0.5, -5, 0, 35)
+	layout.CellPadding = UDim2.fromOffset(8, 5)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
 	grid.Parent = m.body
@@ -240,13 +255,13 @@ local function goals_page(m: Menu)
 			text,
 			UDim2.new(1, -14, 1, -6),
 			UDim2.fromOffset(7, 3),
-			15,
+			14,
 			UiKit.BOLD,
 			if done then UiKit.NAVY else UiKit.CREAM
 		)
 		label.TextXAlignment = Enum.TextXAlignment.Left
 	end
-	back(m, 2)
+	back(m, 3)
 end
 
 local function cycle_button(

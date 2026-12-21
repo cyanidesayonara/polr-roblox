@@ -6,11 +6,16 @@
 -- 0 until Santtu creates a pass on Roblox; never prompts during play, no
 -- gameplay edge), and the Friend collar, the one-time Friend Referral
 -- reward (BACKLOG item 28), once the server sets the player's FriendCoat
--- attribute. The module, its types and that attribute keep the name
--- "coat" from before decision 15, so saved rewards stay valid.
+-- attribute, and the collars finished goals earn (Goals.REWARDS, BACKLOG
+-- item 45) as the server's Goals attribute shows them. The module, its
+-- types and that attribute keep the name "coat" from before decision 15,
+-- so saved rewards stay valid.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+
+local Goals = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("goals"))
 
 local Coats = {
 	-- Set to the Roblox Game Pass ID once created; 0 keeps pass coats off.
@@ -36,6 +41,14 @@ local PASS_COATS: { Coat } = {
 -- Sky blue, beside the trencadís palette: a collar no one else can pick,
 -- so a friend pair stands out together.
 local FRIEND_COAT: Coat = { name = "Friend", color = Color3.fromHex("#5aa9e6"), pass = false }
+
+-- Collars earned by finishing goals (Goals.REWARDS), by name.
+local EARNED_COATS: { [string]: Coat } = {
+	Terracotta = { name = "Terracotta", color = Color3.fromHex("#c96a4b"), pass = false },
+	Sea = { name = "Sea", color = Color3.fromHex("#3f8fb0"), pass = false },
+	Gold = { name = "Gold", color = Color3.fromHex("#e0b23a"), pass = false },
+}
+Coats.EARNED = EARNED_COATS
 
 local NAVY = Color3.fromHex("#14203d")
 local INK = Color3.fromHex("#f4f1ea")
@@ -148,6 +161,25 @@ function Coats.new(
 		Players.LocalPlayer:GetAttributeChangedSignal("FriendCoat"):Connect(friend_coat)
 	end
 	friend_coat()
+
+	-- Collars earned by goals join the list as the server shows them.
+	local function earned_coats()
+		local me = Players.LocalPlayer
+		if me == nil then
+			return
+		end
+		local done = #Goals.read(me:GetAttribute("Goals"))
+		for _, name in Goals.earned(done) do
+			local c = EARNED_COATS[name]
+			if c and not table.find(picker.list, c) then
+				table.insert(picker.list, c)
+			end
+		end
+	end
+	if Players.LocalPlayer then
+		Players.LocalPlayer:GetAttributeChangedSignal("Goals"):Connect(earned_coats)
+	end
+	earned_coats()
 
 	btn.Activated:Connect(cycle)
 	UserInputService.InputBegan:Connect(function(input, processed)
