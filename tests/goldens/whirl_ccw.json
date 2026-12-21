@@ -7,6 +7,10 @@
     {
       "final": "34345ee3",
       "reason": "add rope.crossing to RopeSim.state (backlog 6b)"
+    },
+    {
+      "final": "baf46dd3",
+      "reason": "The human's state gained a byte for The loop's hurry (BACKLOG item 47); no motion changed: with that byte left out every pin held."
     }
   ],
   "expect": [
@@ -18,8 +22,8 @@
   "name": "whirl_ccw",
   "pin": {
     "hashes": {
-      "1200": "34345ee3",
-      "600": "1b0ca833"
+      "1200": "baf46dd3",
+      "600": "13d94641"
     },
     "summaries": [
       {

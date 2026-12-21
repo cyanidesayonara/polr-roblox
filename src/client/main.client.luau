@@ -171,6 +171,7 @@ local fresh_fetch: any = nil
 local fresh_knot: any = nil -- { bark: Bark?, splash: number } from Tangle
 local fresh_goal: any = nil -- { team: number, by: number } from Square football
 local fresh_finish: any = nil -- { id: number, place: number } from The loop
+local fresh_hurry: { [number]: boolean } = {} -- ids whose "Come on!" worked
 local fresh_wall: { [number]: string } = {} -- id: "caught" or "touched", Pica paret
 local fresh_gift: { [number]: string } = {} -- id: "box" or "torro", Tió de Nadal
 local fresh_sang: { [number]: boolean } = {} -- ids whose bark the tió heard
@@ -270,6 +271,9 @@ Round.OnClientEvent:Connect(function(msg)
 				scheme.eager(if s.phase == "playing" then LoopRound.EAGER else 0)
 			end
 			fresh_finish = s.finish
+			for _, id in s.hurried do
+				fresh_hurry[id] = true
+			end
 			if LoopView.receive(loop_view, s, player.UserId, TagView.name) == 1 then
 				GoalsView.note(goals_view, "race")
 			end
@@ -553,6 +557,10 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 				PairView.say(v.pair, "Tió!", 0.8)
 			end
 			TioView.carry(tio_view, d.id, d.pose.dog_at)
+			if fresh_hurry[d.id] then
+				PairView.say(v.pair, "Come on!", 1.2)
+				PairView.burst(v.pair, LEAF, 10)
+			end
 			local finish = fresh_finish
 			if finish and finish.id == d.id then
 				PairView.say(v.pair, `{LoopView.ordinal(finish.place)}!`, 2)
@@ -611,6 +619,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	fresh_goal = nil
 	fresh_finish = nil
 	table.clear(fresh_wall)
+	table.clear(fresh_hurry)
 	table.clear(fresh_gift)
 	table.clear(fresh_sang)
 	WallView.update(wall_view, dt)

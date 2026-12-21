@@ -27,6 +27,7 @@ export type Human = {
 	arrived: boolean,
 	paused: boolean,
 	stop_timer: number, -- s left standing still (e.g. a nearby bark in Tag)
+	hurry_timer: number, -- s left hurrying (The loop's "Come on!")
 	-- Their own route while a round has them walk another (SimWorld.walk).
 	home: { vector }?,
 }
@@ -50,6 +51,8 @@ local HumanSim = {
 	HAND_TURN = 30.0, -- rad/s
 	-- Where the leash has left the body: past this from the axis.
 	LEAVE_REACH = 0.6, -- m
+	-- How much faster a hurried human walks (HumanSim.hurry).
+	HURRY_BOOST = 0.4,
 }
 
 -- Scratch for the obstacle query; the sim runs on one thread.
@@ -68,6 +71,7 @@ function HumanSim.new(): Human
 		arrived = true,
 		paused = false,
 		stop_timer = 0,
+		hurry_timer = 0,
 		home = nil,
 	}
 	HumanSim.reset_hand(h)
@@ -91,6 +95,7 @@ function HumanSim.start(h: Human, at: vector, wanted: { vector }, loop: boolean?
 	h.arrived = #wanted == 0
 	h.paused = false
 	h.stop_timer = 0
+	h.hurry_timer = 0
 	HumanSim.reset_hand(h)
 end
 
@@ -105,9 +110,19 @@ function HumanSim.stop(h: Human, seconds: number)
 	h.stop_timer = math.max(h.stop_timer, seconds)
 end
 
+-- Hurries the human along for at least seconds (The loop's "Come on!").
+function HumanSim.hurry(h: Human, seconds: number)
+	h.hurry_timer = math.max(h.hurry_timer, seconds)
+end
+
 -- pace scales the walk (1 when omitted): The loop's human answers a pull
 -- by stepping out (SimWorld.pace).
 function HumanSim.step(h: Human, dt: number, grid: SolidGrid.SolidGrid, pace: number?)
+	local hurry = 1
+	if h.hurry_timer > 0 then
+		h.hurry_timer = math.max(0, h.hurry_timer - dt)
+		hurry += HumanSim.HURRY_BOOST
+	end
 	if h.stop_timer > 0 then
 		h.stop_timer = math.max(0, h.stop_timer - dt)
 		return
@@ -125,7 +140,7 @@ function HumanSim.step(h: Human, dt: number, grid: SolidGrid.SolidGrid, pace: nu
 		end
 		h.next = (h.next - 1) % #h.route + 1
 	end
-	local budget = HumanSim.WALK_SPEED * (pace or 1) * dt
+	local budget = HumanSim.WALK_SPEED * (pace or 1) * hurry * dt
 	-- Points reached this step: a looped route of one point, or of points
 	-- all in one place, would otherwise never use the budget up.
 	local reached = 0
@@ -288,12 +303,14 @@ function HumanSim.state(h: Human): string
 	table.insert(
 		parts,
 		string.pack(
-			"<i4BBBf",
+			"<i4BBBfB",
 			h.next,
 			if h.arrived then 1 else 0,
 			if h.paused then 1 else 0,
 			if h.loop then 1 else 0,
-			h.stop_timer
+			h.stop_timer,
+			-- In hundredths, one byte: a hurry lasts under 2.55 s.
+			math.clamp(math.round(h.hurry_timer * 100), 0, 255)
 		)
 	)
 	return table.concat(parts)
@@ -308,12 +325,13 @@ function HumanSim.load(h: Human, s: string, pos: number): number
 		pos = after
 	end
 	h.position, h.velocity, h.facing, h.hand_dir, h.hand_off = v[1], v[2], v[3], v[4], v[5]
-	local nxt, arrived, paused, loop, stop_timer, after = string.unpack("<i4BBBf", s, pos)
+	local nxt, arrived, paused, loop, stop_timer, hurry, after = string.unpack("<i4BBBfB", s, pos)
 	h.next = nxt
 	h.arrived = arrived == 1
 	h.paused = paused == 1
 	h.loop = loop == 1
 	h.stop_timer = stop_timer
+	h.hurry_timer = hurry / 100
 	return after
 end
 

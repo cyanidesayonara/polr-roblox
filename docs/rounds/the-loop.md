@@ -37,10 +37,12 @@
 
 - Stick: move. Plant (hold): plant, to hold your human back while you
   untangle.
-- **Bark:** "Come on!": your human walks briskly (2 m/s) for 2 seconds,
-  8-second cooldown. Not built: a bark reaches the server, but a
-  prediction needs it to reach each client's sim too (a wire change).
-  For now a bark in The loop is only a bark.
+- **Bark:** "Come on!": your human walks 40% faster for 1.6 seconds, once
+  every 5 seconds while you race (BACKLOG item 47). The server hurries
+  him and the hurry rides in every snapshot with the rest of his state,
+  as a bark's stop does in Tag, so each client's prediction keeps step.
+  "Come on!" shows over a dog whose bark worked. Bots bark it whenever it
+  would work: four bots now finish in about 61 s, 20.4 s a lap.
 
 ## The plaça
 

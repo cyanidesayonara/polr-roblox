@@ -43,7 +43,7 @@ local ROUNDS: { [string]: Info } = {
 	L = {
 		name = "THE LOOP",
 		goal = "Tow your human round the square. Three laps wins.",
-		chips = { { "PULL", "steady" }, { "TOO HARD", "he stops" }, { "WHIRL", "to fling" } },
+		chips = { { "PULL", "steady" }, { "TOO HARD", "he stops" }, { "BARK", "come on!" } },
 		color = UiKit.CORAL,
 	},
 	P = {

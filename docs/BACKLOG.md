@@ -903,3 +903,16 @@ goes to feel.
     800-line limit, so the two networking schemes moved out to
     `src/sim/party_schemes.luau` (634 and 191 lines), nothing else changed.
     Not checked: anything in Studio, the buttons' fit on a phone included.
+47. **The loop's "Come on!".** Built 2026-12-21 while Santtu was away;
+    item 41 left it unbuilt. A bark in The loop hurries your human (40%
+    faster for 1.6 s, once every 5 s, while you race). `HumanSim` keeps a
+    hurry timer beside its stop timer and sends it in the state (one byte,
+    in hundredths, as eight pairs sat a byte under the wire budget), so a
+    client's prediction keeps step; the goldens were re-blessed for the
+    new byte alone (with it left out every pin held); `LoopRound.hurry`
+    keeps the cooldown and `LoopHost.bark` applies it, and the message
+    names whose bark worked, which shows "Come on!" over that dog. The
+    legend says "E: Come on!" and the round card's third chip is now
+    "BARK come on!" (it was the whirl). Bots bark it whenever it would
+    work.
+    Not checked: anything in Studio.

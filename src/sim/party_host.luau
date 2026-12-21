@@ -511,9 +511,9 @@ local function barks(h: PartyHost)
 				h.scheme.stop_human(id, WallRound.BARK_STOP)
 			end
 		elseif h.mode == "Loop" then
-			-- "Come on!" needs the bark to reach the sim on both sides; for
-			-- now a bark in The loop is only a bark.
-			continue
+			-- "Come on!": the human's hurry rides in every snapshot, so each
+			-- client's prediction keeps step, as a bark's stop does.
+			LoopHost.bark(h.loop, id, (h.scheme.world :: any)(), h.scheme.index :: any)
 		elseif h.mode == "Football" then
 			FootballHost.bark(h.football, id, (h.scheme.world :: any)(), h.scheme.index :: any)
 		else

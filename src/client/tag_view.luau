@@ -407,7 +407,7 @@ function TagView.update_loop(view: TagView, shown: any)
 			me = p
 		end
 	end
-	view.legend.Text = "WASD: Move   Space: Plant   Pull steady, not hard   H: Hide"
+	view.legend.Text = "WASD: Move   E: Come on! (he hurries)   Pull steady, not hard   H: Hide"
 	local result = if me and me.place > 0
 		then `You came in {ordinal(me.place)}`
 		elseif me then "You did not finish"

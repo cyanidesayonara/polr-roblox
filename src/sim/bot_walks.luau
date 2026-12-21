@@ -165,9 +165,18 @@ function BotWalks.loop(
 		return InputFrame.IDLE
 	end
 	-- She steers every tick, unaimed: holding a pull is a feel for the
-	-- leash, not a decision.
+	-- leash, not a decision; and barks "Come on!" whenever it would work.
 	b.aim = 0
-	return loop_think(b, w, index(id))
+	local f = loop_think(b, w, index(id))
+	local i = table.find(h.ids, id) :: number
+	local r = h.round
+	local ready = LoopHost.running(h)
+		and r.place[i] == 0
+		and r.elapsed - r.last_hurry[i] >= LoopRound.HURRY_COOL
+	if ready and f.buttons == 0 then
+		return InputFrame.make(f.x, f.z, InputFrame.BARK)
+	end
+	return f
 end
 
 -- Tió de Nadal: a present carried goes home to her human; else she goes

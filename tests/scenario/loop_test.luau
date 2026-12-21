@@ -5,6 +5,7 @@
 -- predicts its human only when it hurries him as the server does, and four
 -- bots racing a whole round with every sim promise kept.
 local FakeNet = require("../lib/fake_net")
+local HumanSim = require("../../src/sim/human_sim")
 local InputFrame = require("../../src/sim/input_frame")
 local Layout = require("../../src/sim/layout")
 local LoopHost = require("../../src/sim/loop_host")
@@ -147,6 +148,60 @@ local function towing(share: number): (w: SimWorld.SimWorld) -> InputFrame.Input
 		return InputFrame.make(x, z, 0)
 	end
 end
+
+T.test(
+	'"Come on!" hurries a racing human, once every HURRY_COOL s, and rides in the state',
+	function()
+		local h = LoopHost.new(1)
+		LoopHost.join(h, 11)
+		LoopHost.join(h, 22)
+		local w = SimWorld.new(2, Layout.from_doc(placa_doc), PartyHost.OPTIONS)
+		SimWorld.walk(w, LoopRound.COURSE)
+		local function index(id: number): number
+			return if id == 11 then 1 elseif id == 22 then 2 else 0
+		end
+		LoopHost.bark(h, 11, w, index)
+		T.ok(near(w.humans[1].hurry_timer, LoopRound.HURRY), "he hurries")
+		T.eq(w.humans[2].hurry_timer, 0, "the other human does not")
+		w.humans[1].hurry_timer = 0
+		LoopHost.bark(h, 11, w, index)
+		T.eq(w.humans[1].hurry_timer, 0, "not again so soon")
+		h.round.elapsed += LoopRound.HURRY_COOL
+		LoopHost.bark(h, 11, w, index)
+		T.ok(w.humans[1].hurry_timer > 0, "again after HURRY_COOL")
+		local s = LoopHost.read(LoopHost.message(h))
+		T.eq(table.concat(s.hurried, ","), "11,11", "the message says who")
+		T.eq(#LoopHost.read(LoopHost.message(h)).hurried, 0, "once")
+		h.round.place[2] = 1
+		h.round.elapsed += LoopRound.HURRY_COOL
+		LoopHost.bark(h, 22, w, index)
+		T.eq(w.humans[2].hurry_timer, 0, "a finished pair is done hurrying")
+		-- The hurry is part of the world's state, so a client's copy has it.
+		local copy = SimWorld.new(2, Layout.from_doc(placa_doc), PartyHost.OPTIONS)
+		SimWorld.walk(copy, LoopRound.COURSE)
+		SimWorld.load(copy, SimWorld.state(w))
+		T.ok(
+			near(copy.humans[1].hurry_timer, w.humans[1].hurry_timer, 0.006),
+			"the hurry travels, to a hundredth"
+		)
+		-- And a hurried human walks HURRY_BOOST faster while it lasts.
+		local function walked(hurry: number): number
+			local x = SimWorld.new(1, Layout.from_doc(placa_doc), PartyHost.OPTIONS)
+			SimWorld.walk(x, LoopRound.COURSE)
+			x.humans[1].hurry_timer = hurry
+			local from = LoopRound.at(x.humans[1].position)
+			for _ = 1, SimClock.HZ do
+				SimWorld.step(x, { InputFrame.IDLE })
+			end
+			return LoopRound.at(x.humans[1].position) - from
+		end
+		local plain, quick = walked(0), walked(5)
+		T.ok(
+			quick > plain * (1 + HumanSim.HURRY_BOOST * 0.8),
+			`hurried {quick} m against {plain} m`
+		)
+	end
+)
 
 T.test("a human steps out for a steady pull, and a hard one loses the time", function()
 	local heel = laps(LoopRound.EAGER)
