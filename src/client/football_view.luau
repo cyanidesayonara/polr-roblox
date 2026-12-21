@@ -193,8 +193,9 @@ function FootballView.update(view: FootballView, dt: number)
 	view.drawn = p
 	local l = moved.Magnitude
 	if l > 1e-4 then
-		-- Rolling: about the axis across its travel, by the arc it covered.
-		local axis = Vector3.yAxis:Cross(moved / l)
+		-- Rolling: about the axis across its travel (up crossed with the
+		-- travel), by the arc it covered.
+		local axis = Vector3.new(moved.Z / l, 0, -moved.X / l)
 		view.spin = CFrame.fromAxisAngle(axis, l / BallSim.RADIUS) * view.spin
 	end
 	local at = CFrame.new(p + Vector3.new(0, BallSim.RADIUS, 0)) * view.spin
