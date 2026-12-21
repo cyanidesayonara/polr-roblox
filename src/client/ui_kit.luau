@@ -201,7 +201,7 @@ local function logo_word(parent: Instance, word: string, color: Color3, y: numbe
 	local drop = UiKit.text(
 		parent,
 		word,
-		UDim2.new(1, 0, h, 0),
+		UDim2.fromScale(1, h),
 		UDim2.new(0, 5, y, 6),
 		200,
 		UiKit.HEAD,
@@ -212,8 +212,8 @@ local function logo_word(parent: Instance, word: string, color: Color3, y: numbe
 	local face = UiKit.text(
 		parent,
 		word,
-		UDim2.new(1, 0, h, 0),
-		UDim2.new(0, 0, y, 0),
+		UDim2.fromScale(1, h),
+		UDim2.fromScale(0, y),
 		200,
 		UiKit.HEAD,
 		color
@@ -234,7 +234,7 @@ function UiKit.logo(parent: Instance, width: number): Frame
 	local line = UiKit.text(
 		f,
 		"A Path of Leash Resistance game",
-		UDim2.new(1, 0, 0.13, 0),
+		UDim2.fromScale(1, 0.13),
 		UDim2.fromScale(0, 0),
 		28,
 		UiKit.BOLD,

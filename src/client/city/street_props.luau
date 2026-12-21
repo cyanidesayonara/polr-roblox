@@ -159,7 +159,7 @@ local function street_tree(list: List, rng: Rng.Rng, x: number, z: number)
 	Piece.box(list, "street_grate", x, 0, z, 1.2, 0.02, 1.2, Palette.iron, "DiamondPlate")
 	local h = Rng.range(rng, 4.2, 5.2)
 	Piece.post(list, "street_trunk", x, 0, z, 0.17, h, Palette.trunk, "Wood")
-	for i = 1, 3 do
+	for _ = 1, 3 do
 		local p = Piece.make(
 			list,
 			"street_leaves",

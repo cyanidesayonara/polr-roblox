@@ -58,7 +58,7 @@ function RoundCard.new(player_gui: Instance): Card
 	gui.Name = "RoundCard"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 10
-	local card = UiKit.panel(gui, "Card", UDim2.fromOffset(460, 230), UDim2.new(0.5, 0, 0.42, 0))
+	local card = UiKit.panel(gui, "Card", UDim2.fromOffset(460, 230), UDim2.fromScale(0.5, 0.42))
 	card.Visible = false
 	local scale = Instance.new("UIScale")
 	scale.Parent = card
@@ -200,7 +200,7 @@ local function show_card(c: Card, info: Info)
 	local fit = math.clamp(math.min(view.X * 0.92 / 460, view.Y * 0.6 / 230), 0.5, 1.1)
 	c.go.Visible = false
 	c.card.Visible = true
-	c.card.Position = UDim2.new(0.5, 0, 0.42, 0)
+	c.card.Position = UDim2.fromScale(0.5, 0.42)
 	c.scale.Scale = fit * 0.7
 	UiKit.tween(c.scale, 0.4, { Scale = fit }, Enum.EasingStyle.Back)
 	c.shown_id += 1
@@ -210,7 +210,7 @@ local function show_card(c: Card, info: Info)
 			UiKit.tween(
 				c.card,
 				0.35,
-				{ Position = UDim2.new(0.5, 0, -0.4, 0) },
+				{ Position = UDim2.fromScale(0.5, -0.4) },
 				Enum.EasingStyle.Quad
 			)
 			task.delay(0.4, function()

@@ -59,7 +59,7 @@ function Intro.new(player_gui: Instance): Intro
 	block.BackgroundTransparency = 1
 	block.AnchorPoint = Vector2.new(0.5, 0)
 	block.Size = UDim2.fromOffset(BLOCK_W, BLOCK_H)
-	block.Position = UDim2.new(0.5, 0, 0.06, 0)
+	block.Position = UDim2.fromScale(0.5, 0.06)
 	local logo = UiKit.logo(block, BLOCK_W)
 	local tagline = UiKit.text(
 		block,
