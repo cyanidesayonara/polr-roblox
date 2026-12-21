@@ -5,6 +5,7 @@
 -- stays in the series' palette.
 local Layout = require("../../src/sim/layout")
 local City = require("../../src/client/city/city")
+local Festive = require("../../src/client/city/festive")
 local FootballRound = require("../../src/sim/football_round")
 local Placa = require("../../src/client/city/placa")
 local Palette = require("../../src/client/city/palette")
@@ -13,7 +14,8 @@ local placa_doc = require("../../src/sim/layouts/grey_placa")
 local T = require("../lib/t")
 
 local solids = Layout.from_doc(placa_doc).solids
-local pieces = City.build(solids)
+-- Checked with the Christmas lights up, the most the city ever draws.
+local pieces = City.build(solids, true)
 
 -- The game camera (src/client/camera_rig.luau): OFFSET times a zoom from
 -- ZOOM_MIN to ZOOM_MAX plus the spread pullback's SPREAD_MAX.
@@ -70,7 +72,7 @@ local function solid_box(s: any): (vector, vector)
 end
 
 T.test("the city builds the same every time", function()
-	local again = City.build(solids)
+	local again = City.build(solids, true)
 	T.eq(#again, #pieces, "piece count")
 	for i = 1, #pieces, 37 do
 		T.ok(pieces[i].name == again[i].name and pieces[i].at == again[i].at, `piece {i} moved`)
@@ -281,5 +283,52 @@ T.test("the painted pitch is where Square football's goals are", function()
 	end
 	T.eq(goals, 2, "two goals painted")
 end)
+
+T.test("the Christmas lights go up for December and come down after Reis", function()
+	T.ok(not Festive.in_season(11, 30), "not in November")
+	T.ok(Festive.in_season(12, 1), "the first of December")
+	T.ok(Festive.in_season(12, 25), "Christmas")
+	T.ok(Festive.in_season(1, 6), "Reis")
+	T.ok(not Festive.in_season(1, 7), "down the day after")
+	local plain = City.build(solids)
+	local lit = 0
+	for _, p in pieces do
+		if string.sub(p.name, 1, 5) == "xmas_" then
+			lit += 1
+		end
+	end
+	for _, p in plain do
+		T.ok(string.sub(p.name, 1, 5) ~= "xmas_", `{p.name} out of season`)
+	end
+	T.eq(#plain + lit, #pieces, "the lights only add")
+	print(`  {lit} festive pieces`)
+end)
+
+T.test(
+	"the lights hang from the plaça's four lamps to the star, and on every street lamp",
+	function()
+		local count: { [string]: number } = {}
+		for _, p in pieces do
+			count[p.name] = (count[p.name] or 0) + 1
+			if string.sub(p.name, 1, 5) == "xmas_" then
+				local lo, hi = Piece.bounds(p)
+				local inside = hi.x > 3.8 and lo.x < 36.2 and hi.z > 3.8 and lo.z < 36.2
+				if inside then
+					T.ok(
+						lo.y >= 2.3,
+						`{p.name} at {p.at} is over the plaça's paving, out of reach`
+					)
+				end
+			end
+		end
+		local fanals = count["fanal_head"] or 0
+		T.ok(fanals >= 8, `street lamps ({fanals})`)
+		T.eq(count["xmas_fanal_star"], fanals * 5, "a star of five strokes on each")
+		T.eq(count["xmas_star"], 5, "the star over the fountain")
+		T.ok((count["xmas_bulb"] or 0) >= 4 * 12 + 4 * 10, `bulbs ({count["xmas_bulb"]})`)
+		T.eq(count["xmas_wreath"], 4 * 8, "a wreath on each lamp")
+		T.eq(count["xmas_tree"], 4, "a tree of four tiers")
+	end
+)
 
 return T

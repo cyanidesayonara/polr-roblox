@@ -171,16 +171,17 @@ function CityView.light()
 	end
 end
 
--- Builds the city round the layout's solids under parent. The plaça and
+-- Builds the city round the layout's solids under parent, with the
+-- Christmas lights up when festive. The plaça and
 -- streets are there when this returns; the buildings follow over a few
 -- frames (Built's lists fill as they come).
-function CityView.build(solids: { any }, parent: Instance): Built
+function CityView.build(solids: { any }, parent: Instance, festive: boolean?): Built
 	CityView.light()
 	local folder = Instance.new("Folder")
 	folder.Name = "City"
 	folder.Parent = parent
 	local built: Built = { folder = folder, fades = {}, sways = {}, rest = {} }
-	local pieces = City.build(solids)
+	local pieces = City.build(solids, festive)
 	local function one(p: Piece.Piece)
 		local part = make(p, folder)
 		if p.fade then
