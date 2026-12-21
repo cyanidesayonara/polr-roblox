@@ -19,6 +19,7 @@ local Solid = require("./solid")
 local SolidGrid = require("./solid_grid")
 local T = require("./rope_tuning")
 local TugSim = require("./tug_sim")
+local Vec = require("./vec")
 local WhirlSim = require("./whirl_sim")
 
 export type SimWorld = {
@@ -39,6 +40,9 @@ export type SimWorld = {
 	-- Bodies of pairs this world does not step (another player's pair in
 	-- networking scheme B), set from outside before each step.
 	guests: { RopePoints.Body },
+	-- A loop every human walks in place of their own (SimWorld.walk), or
+	-- nil while they walk their seat's.
+	walk: { vector }?,
 }
 
 local SimWorld = {
@@ -101,6 +105,7 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 		solid_grid = SolidGrid.new({}),
 		bodies = {},
 		guests = {},
+		walk = nil,
 	}
 	for _ = 1, players do
 		table.insert(w.dogs, DogSim.new())
@@ -149,6 +154,38 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 		w.cross = RopeCross.new(#w.ropes)
 	end
 	return w
+end
+
+-- Every human walks the loop points round instead of their seat's own
+-- route, from its corner nearest them; nil sends each back to their own,
+-- likewise. The server and each client call it when a round wants it, so
+-- the route never travels: a snapshot names only the corner a human heads
+-- for, an index into the same list on both. Calling it again with the
+-- same list does nothing.
+function SimWorld.walk(w: SimWorld, points: { vector }?)
+	if w.walk == points then
+		return
+	end
+	w.walk = points
+	for _, h in w.humans do
+		if points then
+			h.home = h.home or h.route
+			h.route = points
+		elseif h.home then
+			h.route = h.home :: { vector }
+			h.home = nil
+		end
+		local best, nearest = math.huge, 1
+		for k, p in h.route do
+			local d = Vec.flat_distance(h.position, p)
+			if d < best then
+				best, nearest = d, k
+			end
+		end
+		h.next = nearest
+		h.loop = true
+		h.arrived = #h.route == 0
+	end
 end
 
 local function fill_bodies(w: SimWorld)

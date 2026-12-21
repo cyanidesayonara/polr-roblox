@@ -151,7 +151,7 @@ local function how_page(m: Menu)
 		UiKit.BOLD
 	)
 	intro.LayoutOrder = 0
-	for i, kind in { "F", "T", "K" } do
+	for i, kind in { "F", "T", "K", "B" } do
 		local info = RoundCard.info(kind)
 		if info == nil then
 			continue
@@ -216,7 +216,7 @@ local function goals_page(m: Menu)
 	head.LayoutOrder = 0
 	local grid = Instance.new("Frame")
 	grid.BackgroundTransparency = 1
-	grid.Size = UDim2.new(1, 0, 0, 5 * 46)
+	grid.Size = UDim2.new(1, 0, 0, math.ceil(#Goals.LIST / 2) * 46)
 	grid.LayoutOrder = 1
 	local layout = Instance.new("UIGridLayout")
 	layout.CellSize = UDim2.new(0.5, -5, 0, 40)

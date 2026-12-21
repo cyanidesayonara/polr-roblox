@@ -1,7 +1,7 @@
 --!strict
 -- The server's game, without the transport: seats players over either
--- networking scheme, rotates Fetch frenzy (1+ pairs), Tag (2+) and Tangle
--- (2+, scheme A only), and
+-- networking scheme, rotates Fetch frenzy (1+ pairs), Tag (2+), Tangle
+-- and Square football (2+, scheme A only), and
 -- tops rounds up with bot pairs (BACKLOG item 23) that give their place up
 -- to a joining player. src/server/main.server.luau carries its messages;
 -- the Lune scenarios play it whole, bots and all. Pure Luau.
@@ -16,6 +16,8 @@ local BotWhirl = require("./bot_whirl")
 local BotRoster = require("./bot_roster")
 local FetchHost = require("./fetch_host")
 local FetchRound = require("./fetch_round")
+local FootballHost = require("./football_host")
+local FootballRound = require("./football_round")
 local Funnel = require("./funnel")
 local InputFrame = require("./input_frame")
 local Layout = require("./layout")
@@ -58,6 +60,8 @@ export type Scheme = {
 	-- An input the server makes for a pair it steps; nil when it steps none.
 	feed: ((id: number, f: InputFrame.InputFrame) -> ())?,
 	world: (() -> SimWorld.SimWorld)?, -- the world it steps, if it steps one
+	-- A player's pair in that world, 0 for none.
+	index: ((id: number) -> number)?,
 }
 
 local function scheme_a(): Scheme
@@ -144,6 +148,7 @@ local function scheme_a(): Scheme
 		world = function()
 			return server.world
 		end,
+		index = index,
 	}
 end
 
@@ -207,8 +212,8 @@ local function scheme_b(): Scheme
 end
 
 export type Options = {
-	-- Lock one round for testing: Net's Round attribute, "Tag", "Fetch" or
-	-- "Tangle".
+	-- Lock one round for testing: Net's Round attribute, "Tag", "Fetch",
+	-- "Tangle" or "Football".
 	locked: string?,
 	-- Bot pairs at all (default true): Net's Bots attribute.
 	bots: boolean?,
@@ -222,6 +227,7 @@ export type Knobs = {
 	fetch_seconds: number?,
 	tag_seconds: number?,
 	tangle_seconds: number?,
+	football_seconds: number?,
 	scoreboard_seconds: number?,
 	bots: boolean?,
 	-- "easy", "normal" or "hard" pins the bots' level; "auto" lets it
@@ -234,16 +240,18 @@ PartyHost.KNOB_RANGE = table.freeze({
 	fetch_seconds = { 30, 600 },
 	tag_seconds = { 30, 600 },
 	tangle_seconds = { 30, 600 },
+	football_seconds = { 30, 600 },
 	scoreboard_seconds = { 3, 30 },
 })
 
-export type Mode = "Tag" | "Fetch" | "Tangle"
+export type Mode = "Tag" | "Fetch" | "Tangle" | "Football"
 
 export type PartyHost = {
 	scheme: Scheme,
 	tag: TagHost.TagHost,
 	fetch: FetchHost.FetchHost,
 	tangle: TangleHost.TangleHost,
+	football: FootballHost.FootballHost,
 	mode: Mode,
 	locked: string?,
 	use_bots: boolean,
@@ -288,6 +296,7 @@ local function seat(h: PartyHost, id: number): boolean
 	TagHost.join(h.tag, id)
 	FetchHost.join(h.fetch, id)
 	TangleHost.join(h.tangle, id)
+	FootballHost.join(h.football, id)
 	return true
 end
 
@@ -296,6 +305,7 @@ local function unseat(h: PartyHost, id: number)
 	TagHost.leave(h.tag, id)
 	FetchHost.leave(h.fetch, id)
 	TangleHost.leave(h.tangle, id)
+	FootballHost.leave(h.football, id)
 	if #h.tag.ids < 2 and h.locked ~= h.mode then
 		h.mode = "Fetch"
 	end
@@ -330,7 +340,9 @@ function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): Part
 		tag = TagHost.new(seed),
 		fetch = FetchHost.new(seed + 17),
 		tangle = TangleHost.new(seed + 29),
-		mode = if o.locked == "Tag" or (o.locked == "Tangle" and s.tangle_where)
+		football = FootballHost.new(seed + 41),
+		mode = if o.locked == "Tag"
+				or ((o.locked == "Tangle" or o.locked == "Football") and s.tangle_where)
 			then o.locked :: Mode
 			else "Fetch",
 		locked = o.locked,
@@ -390,8 +402,22 @@ local function bot_inputs(h: PartyHost)
 	end
 	for _, id in h.bots do
 		local b = h.brains[id]
-		local f = if h.mode == "Tangle"
-			then BotBrain.tangle(b, h.tangle, id, h.scheme.tangle_where :: any, SimClock.DT)
+		local f = if h.mode == "Football"
+			then BotBrain.football(
+				b,
+				h.football,
+				id,
+				(h.scheme.world :: any)(),
+				h.scheme.index :: any,
+				SimClock.DT
+			)
+			elseif h.mode == "Tangle" then BotBrain.tangle(
+				b,
+				h.tangle,
+				id,
+				h.scheme.tangle_where :: any,
+				SimClock.DT
+			)
 			elseif h.mode == "Tag" then BotBrain.tag(
 				b,
 				h.tag,
@@ -454,11 +480,13 @@ local function apply(h: PartyHost, k: Knobs)
 	FetchRound.LENGTH = clamp("fetch_seconds", k.fetch_seconds) or FetchRound.LENGTH
 	TagRound.LENGTH = clamp("tag_seconds", k.tag_seconds) or TagRound.LENGTH
 	TangleRound.LENGTH = clamp("tangle_seconds", k.tangle_seconds) or TangleRound.LENGTH
+	FootballRound.LENGTH = clamp("football_seconds", k.football_seconds) or FootballRound.LENGTH
 	local rest = clamp("scoreboard_seconds", k.scoreboard_seconds)
 	if rest then
 		FetchHost.REST = rest
 		TagHost.REST = rest
 		TangleHost.REST = rest
+		FootballHost.REST = rest
 	end
 	local named = if typeof(k.bot_level) == "string"
 		then table.find(BotBrain.LEVEL_NAMES, k.bot_level :: string)
@@ -515,13 +543,17 @@ end
 -- The host of the round being played.
 function PartyHost.playing(
 	h: PartyHost
-): TagHost.TagHost | FetchHost.FetchHost | TangleHost.TangleHost
-	return if h.mode == "Tag" then h.tag elseif h.mode == "Tangle" then h.tangle else h.fetch
+): TagHost.TagHost | FetchHost.FetchHost | TangleHost.TangleHost | FootballHost.FootballHost
+	return if h.mode == "Tag"
+		then h.tag
+		elseif h.mode == "Tangle" then h.tangle
+		elseif h.mode == "Football" then h.football
+		else h.fetch
 end
 
--- The round after this one: Fetch frenzy, then Tag and Tangle once two
--- pairs play, Tangle only where the server steps the plaça; a locked
--- round plays on.
+-- The round after this one: Fetch frenzy, then Tag, Tangle and Square
+-- football once two pairs play, the last two only where the server steps
+-- the plaça; a locked round plays on.
 function PartyHost.next_mode(h: PartyHost): Mode
 	if h.locked == h.mode then
 		return h.mode
@@ -531,6 +563,8 @@ function PartyHost.next_mode(h: PartyHost): Mode
 		return "Tag"
 	elseif h.mode == "Tag" and two and h.scheme.tangle_where then
 		return "Tangle"
+	elseif h.mode == "Tangle" and two then
+		return "Football"
 	end
 	return "Fetch"
 end
@@ -543,6 +577,8 @@ local function barks(h: PartyHost)
 			end
 		elseif h.mode == "Tangle" then
 			TangleHost.bark(h.tangle, id)
+		elseif h.mode == "Football" then
+			FootballHost.bark(h.football, id, (h.scheme.world :: any)(), h.scheme.index :: any)
 		else
 			FetchHost.bark(h.fetch, id, h.scheme.fetch_where)
 		end
@@ -555,6 +591,13 @@ local function step_round(h: PartyHost): boolean
 		return TagHost.step(h.tag, h.scheme.where, SimClock.DT)
 	elseif h.mode == "Tangle" then
 		return TangleHost.step(h.tangle, h.scheme.tangle_where :: any, SimClock.DT)
+	elseif h.mode == "Football" then
+		return FootballHost.step(
+			h.football,
+			(h.scheme.world :: any)(),
+			h.scheme.index :: any,
+			SimClock.DT
+		)
 	end
 	return FetchHost.step(h.fetch, h.scheme.fetch_where, SimClock.DT)
 end
@@ -564,6 +607,8 @@ local function message(h: PartyHost): string
 		return "T" .. TagHost.message(h.tag)
 	elseif h.mode == "Tangle" then
 		return "K" .. TangleHost.message(h.tangle)
+	elseif h.mode == "Football" then
+		return "B" .. FootballHost.message(h.football)
 	end
 	return "F" .. FetchHost.message(h.fetch)
 end
@@ -571,6 +616,12 @@ end
 -- One tick at SimClock.HZ. Returns the world message and the round message
 -- when either is due (nil when not).
 function PartyHost.step(h: PartyHost): (string?, string?)
+	local world = h.scheme.world
+	if world then
+		-- Square football has every human walk its wide loop; each client
+		-- does the same when its messages say Square football.
+		SimWorld.walk(world(), if h.mode == "Football" then FootballRound.PITCH else nil)
+	end
 	bot_inputs(h)
 	local out = h.scheme.step()
 	barks(h)
@@ -587,6 +638,8 @@ function PartyHost.step(h: PartyHost): (string?, string?)
 			FetchHost.reset(h.fetch)
 		elseif next_mode == "Tangle" then
 			TangleHost.reset(h.tangle)
+		elseif next_mode == "Football" then
+			FootballHost.reset(h.football)
 		end
 	end
 	if rotated and h.knobs then

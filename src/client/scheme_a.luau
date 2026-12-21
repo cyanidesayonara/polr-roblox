@@ -9,6 +9,7 @@ local HumanSim = require(Sim:WaitForChild("human_sim"))
 local InputFrame = require(Sim:WaitForChild("input_frame"))
 local Layout = require(Sim:WaitForChild("layout"))
 local NetClient = require(Sim:WaitForChild("net_client"))
+local SimWorld = require(Sim:WaitForChild("sim_world"))
 local WhirlSim = require(Sim:WaitForChild("whirl_sim"))
 
 local Scene = require("./scene")
@@ -17,8 +18,16 @@ local SchemeA = {}
 
 function SchemeA.new(id: number, layout: Layout.Layout, options: any): Scene.Scheme
 	local net = NetClient.new(id, layout, options)
+	local walk: { vector }? = nil
+	-- A snapshot can bring a fresh world (a reseat): walk it too.
+	local function walked()
+		if net.world then
+			SimWorld.walk(net.world, walk)
+		end
+	end
 	local scheme: Scene.Scheme = {
 		step = function(frame: InputFrame.InputFrame)
+			walked()
 			NetClient.step(net, frame)
 		end,
 		outbox = function()
@@ -26,6 +35,7 @@ function SchemeA.new(id: number, layout: Layout.Layout, options: any): Scene.Sch
 		end,
 		receive = function(msg: string)
 			NetClient.receive(net, msg)
+			walked()
 		end,
 		drawn = function(dt: number): { Scene.Drawn }
 			NetClient.smooth(net, dt)
@@ -59,6 +69,10 @@ function SchemeA.new(id: number, layout: Layout.Layout, options: any): Scene.Sch
 			return out
 		end,
 		stop_human = function(_seconds: number) end,
+		walk = function(points: { vector }?)
+			walk = points
+			walked()
+		end,
 	}
 	return scheme
 end

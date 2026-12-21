@@ -5,6 +5,8 @@
 -- stays in the series' palette.
 local Layout = require("../../src/sim/layout")
 local City = require("../../src/client/city/city")
+local FootballRound = require("../../src/sim/football_round")
+local Placa = require("../../src/client/city/placa")
 local Palette = require("../../src/client/city/palette")
 local Piece = require("../../src/client/city/piece")
 local placa_doc = require("../../src/sim/layouts/grey_placa")
@@ -261,6 +263,23 @@ T.test("shop signs are short capitals", function()
 		end
 	end
 	T.ok(signs >= 8, `only {signs} signs`)
+end)
+
+T.test("the painted pitch is where Square football's goals are", function()
+	local P = Placa.PITCH
+	T.eq(P.middle_x, FootballRound.MIDDLE_X, "goal middle")
+	T.eq(P.mouth, FootballRound.MOUTH, "mouth half width")
+	T.eq(P.north, FootballRound.NORTH_WALL, "north wall face")
+	T.eq(P.south, FootballRound.SOUTH_WALL, "south wall face")
+	T.eq(P.line, FootballRound.LINE, "goal line")
+	T.eq(P.kickoff, FootballRound.KICKOFF, "kick-off spot")
+	local goals = 0
+	for _, p in City.build(solids) do
+		if p.name == "goal_crossbar" then
+			goals += 1
+		end
+	end
+	T.eq(goals, 2, "two goals painted")
 end)
 
 return T

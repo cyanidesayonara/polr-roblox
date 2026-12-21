@@ -12,7 +12,10 @@ local BotWhirl = require("./bot_whirl")
 local DogSim = require("./dog_sim")
 local FetchHost = require("./fetch_host")
 local FetchRound = require("./fetch_round")
+local FootballHost = require("./football_host")
+local FootballRound = require("./football_round")
 local InputFrame = require("./input_frame")
+local SimWorld = require("./sim_world")
 local TagHost = require("./tag_host")
 local TagRound = require("./tag_round")
 local TangleHost = require("./tangle_host")
@@ -66,6 +69,16 @@ local BotBrain = {
 	CUT_TIME = 6.0, -- s
 	-- Leashes a bot weaves through before she holds her knot, by level.
 	WEAVE = { easy = 1, normal = 2, hard = 3 },
+	-- Square football: the dog of a team nearest the ball goes for it; she
+	-- lines up BEHIND m past the ball's far side from the goal she attacks,
+	-- comes round it SIDE m wide when she is on the wrong side, and runs
+	-- through it; lined up within LINED of the goal's bearing (a cosine),
+	-- she barks to kick. The others keep GUARD of the way from their own
+	-- goal to the ball.
+	BEHIND = 0.5, -- m
+	SIDE = 1.6, -- m
+	LINED = 0.8,
+	GUARD = 0.35,
 }
 
 -- How hard a bot plays (BACKLOG item 34): its handicaps. "normal" is the
@@ -563,6 +576,79 @@ local function tangle_think(
 	local l = vector.magnitude(away)
 	local goal = if l > 0.01 then m + away / l * BotBrain.CUT else m
 	return toward(b, me.dog, goal)
+end
+
+-- Square football: the nearest of her team goes round behind the ball and
+-- drives it at the other goal, kicking when lined up; the rest guard.
+local function football_think(
+	b: Brain,
+	h: FootballHost.FootballHost,
+	id: number,
+	w: SimWorld.SimWorld,
+	index: (id: number) -> number
+): InputFrame.InputFrame
+	local k = index(id)
+	local dog, human = w.dogs[k], w.humans[k]
+	if dog == nil or human == nil then
+		return b.frame
+	end
+	local me: At = { dog = dog.position, human = human.position }
+	local r = h.round
+	if h.rest > 0 or #h.ids < 2 or r.over or r.cheer > 0 then
+		return heel(b, me)
+	end
+	local team = FootballHost.team(h, id)
+	local ball = h.ball.position
+	-- Whether a teammate's dog is nearer the ball: then she guards.
+	local mine = Vec.flat_distance(me.dog, ball)
+	for i, other in h.ids do
+		if other ~= id and r.teams[i] == team then
+			local o = w.dogs[index(other)]
+			if o and Vec.flat_distance(o.position, ball) < mine then
+				local own = FootballRound.own_goal(team)
+				return toward(b, me.dog, own + (Vec.flat(ball - own)) * BotBrain.GUARD)
+			end
+		end
+	end
+	local to_goal = Vec.flat(FootballRound.target(team) - ball)
+	local l = vector.magnitude(to_goal)
+	local dir = if l > 0.01 then to_goal / l else vector.create(0, 0, if team == 1 then 1 else -1)
+	local off = Vec.flat(me.dog - ball)
+	local reach = FootballRound.BALL_RADIUS + DogSim.RADIUS
+	if vector.dot(off, dir) > -reach * 0.5 then
+		-- On the goal's side of the ball: round it, on the side she is on.
+		local side = vector.create(-dir.z, 0, dir.x)
+		if vector.dot(off, side) < 0 then
+			side = -side
+		end
+		return toward(b, me.dog, ball + side * BotBrain.SIDE - dir * BotBrain.BEHIND)
+	end
+	local spot = ball - dir * (reach + BotBrain.BEHIND)
+	local lined = vector.dot(Vec.normalized(Vec.flat(ball - me.dog)), dir)
+	if Vec.flat_distance(me.dog, spot) > BotBrain.BEHIND * 2 and lined < BotBrain.LINED then
+		return toward(b, me.dog, spot)
+	end
+	local facing = Vec.flat(dog.facing)
+	local kick = mine < reach + 0.8
+		and vector.magnitude(facing) > 0
+		and vector.dot(Vec.normalized(facing), dir) > BotBrain.LINED
+	return toward(b, me.dog, ball + dir * 2, if kick then InputFrame.BARK else nil)
+end
+
+-- Bot id's input for this tick of Square football: w is the world the
+-- server steps, index a player's pair in it.
+function BotBrain.football(
+	b: Brain,
+	h: FootballHost.FootballHost,
+	id: number,
+	w: SimWorld.SimWorld,
+	index: (id: number) -> number,
+	dt: number
+): InputFrame.InputFrame
+	if not table.find(h.ids, id) or not due(b, dt) then
+		return b.frame
+	end
+	return hold(b, football_think(b, h, id, w, index))
 end
 
 -- Bot id's input for this tick of Tangle; where, the server's tangle_where.
