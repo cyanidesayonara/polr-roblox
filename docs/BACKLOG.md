@@ -999,3 +999,29 @@ goes to feel.
     including how the away player's own screen looks while the server
     steers (their client predicts idle and is corrected every snapshot).
     `party_host.luau` is at 775 lines: split it before it grows again.
+54. **The whole game, headless.** Built 2026-12-21 while Santtu was
+    away: until now nothing ran the client or server scripts outside
+    Studio (`check_syntax` only compiles them), so every client feature
+    since item 39 was untested in play. `tests/lib/fake_roblox.luau` (with
+    `fake_roblox_types.luau`) is a fake Roblox for Lune: Roblox's value
+    types with real math where the client leans on it (CFrame, lookAt,
+    Euler angles, colors), Instances that keep their properties, children,
+    attributes and signals, the services the scripts use (in-memory data
+    stores, an optional Configs snapshot, tweens that land at once), and a
+    loader that runs `src/` files as shipped, `require(Sim:WaitForChild(..))`
+    included. A method the fake lacks fails loudly. `Fake.game` runs
+    `main.server.luau` and `main.client.luau` in one place, wired through
+    the remotes, on a fixed summer day so every run plays the same;
+    `Fake.run` steps frames, `Fake.key` presses keys.
+    `tests/scenario/client_game_test.luau` (16 tests, about 2.5 minutes):
+    a first visit (title, four pairs, the banner, the leaderboard, no
+    warnings); W runs this player's dog; each of the seven rounds plays on
+    the client with bots; a round ends with a vote and a key's vote
+    reaches the server and turns the next round; Configs' RoundsOff leaves
+    How to play; the hats and scarves only when festive; the away
+    autopilot and its line; a goal saved and restored next visit; the
+    phone's touch buttons; and a whole rotation of seven rounds with one
+    round's set in the plaça at a time. Checked that it catches bugs: a
+    broken `TioView.update` and a menu that ignored RoundsOff each failed
+    it. Nothing renders, nothing lays out and Roblox's physics does not
+    run, so looks, layout and feel still need Studio.

@@ -278,3 +278,23 @@ that plays that run again: the same seed gives the same run.
 Not carried over from PoLR 2's soak: its camera check (the camera here is
 Roblox's, outside the sim).
 
+
+## The whole game, headless (BACKLOG item 54)
+
+`tests/lib/fake_roblox.luau` runs the shipped client and server scripts
+under Lune in a fake Roblox place. In a test:
+
+```luau
+local Fake = require("../lib/fake_roblox")
+local place = Fake.game({ net_attributes = { Round = "Tio" }, configs = { RoundsOff = "Wall" } })
+Fake.key(place, "W", true) -- hold W
+Fake.run(place, 5) -- five seconds at 60 frames a second
+assert(Fake.shows(place.player_gui, "Presents!"))
+```
+
+`place.workspace`, `place.player_gui`, `place.net` and `place.player` are
+the fake Instances to read; `place.stores` the data stores (hand them to
+the next `Fake.game` for a second visit); `place.warnings` what the
+scripts warned. When a script calls something the fake lacks, the test
+fails with "attempt to call missing method": add it to `METHODS` in
+`fake_roblox.luau`, as plainly as the test needs.
