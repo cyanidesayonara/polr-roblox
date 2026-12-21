@@ -118,6 +118,12 @@ local output: AudioDeviceOutput? = nil
 local listener: AudioListener? = nil
 local templates: { [Name]: AudioPlayer } = {}
 local last_played: { [string]: number } = {}
+-- The menu's sound setting: 1 on, 0.4 quiet, 0 off.
+local gain = 1
+
+function Sounds.set_gain(g: number)
+	gain = math.clamp(g, 0, 1)
+end
 
 local function wire(from: Instance, to: Instance, parent: Instance)
 	local w = Instance.new("Wire")
@@ -173,7 +179,7 @@ end
 function Sounds.play(name: Name, at: Vector3?, source: (string | number)?)
 	local template = templates[name]
 	local out = output
-	if template == nil or out == nil then
+	if template == nil or out == nil or gain <= 0 then
 		return
 	end
 	local row = Sounds.LIBRARY[name]
@@ -184,6 +190,7 @@ function Sounds.play(name: Name, at: Vector3?, source: (string | number)?)
 	end
 	last_played[key] = now
 	local player = template:Clone()
+	player.Volume = row.volume * gain
 	local holder: Instance
 	if at and listener then
 		local spot = Instance.new("Attachment")

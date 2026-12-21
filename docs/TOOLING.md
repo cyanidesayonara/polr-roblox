@@ -64,7 +64,28 @@ the tests on every pull request.
 - `rojo build -o <file>.rbxl` builds a place from the project, a quick
   check that `default.project.json` is valid.
 
+- `lune run tools/render` draws the city (item 39) through the game's
+  camera to a PNG under `out/render/`, with sun shadows, so the look can
+  be checked without Studio. `--sheet` draws a contact sheet of six
+  views, `--demo` the hero view; `--focus=x,z --zoom=z` places the play
+  camera, `--eye= --look= --fov=` a free one; `--ss` supersamples,
+  `--no-shadows` and `--width= --height= --out=` do what they say. It
+  draws pieces, not Roblox parts: what it shows is the city's data, and
+  lighting is only roughly Roblox's.
+
 ## What does not work, or is not checked yet
+
+- **selene in a cloud session.** `selene generate-roblox-std` fails with
+  "UnknownIssuer": its TLS stack ignores the session's proxy certificate.
+  CI lints instead.
+- **Roblox facts item 39 relies on, unchecked** because the cloud session
+  that built it could not reach Roblox's documentation (2026-12-20): a
+  sphere SpecialMesh on a Block fills the block's size as an ellipsoid; a
+  WedgePart is full height at +z and slopes down to -z;
+  `CFrame.fromEulerAnglesYXZ` applies Y, then X, then Z; `Clouds` can be
+  made under Terrain at run time; `workspace:BulkMoveTo`;
+  `LocalTransparencyModifier` on plain parts; that clock 14.5 at latitude
+  41.4 puts the sun south-southwest, as the renderer assumes. Check each in Studio and write the date here.
 
 - **Studio's startup warning** "ContentId: rbxassetid://203785492 failed"
   comes from the Baseplate template, not from this project.

@@ -219,7 +219,8 @@ what done looks like.
     (DECISIONS 13), GitHub description and topics updated, `README.md`
     written and starter static website added in `site/` (with
     `.github/workflows/pages.yml` ready whenever GitHub Pages is turned on).
-16. **Plaça in the trencadís palette.** Done (2026-12-13): `src/client/placa_view.luau`
+16. **Plaça in the trencadís palette.** Done (2026-12-13; its builder,
+    `src/client/placa_view.luau`, was replaced by item 39's city):
     dressed in the POLR trencadís palette (warm stone paving, mosaic-rimmed
     fountain with spout, terracotta wall coping, glowing navy lampposts,
     trencadís-accented benches, layered trees, golden-afternoon lighting and
@@ -660,3 +661,75 @@ goes to feel.
     Its state is 21 bytes for the snapshot. Nothing in the game uses it
     yet: the round (teams, goals, kick-off, score, rotation, bots, the
     view) is the next PR.
+39. **The neighborhood, the title, the menu and goals.** Santtu,
+    2026-12-20: "really start building and polishing the visuals ... the
+    menus, cutscenes, animations, goals". Built 2026-12-20:
+    - **The city** (`src/client/city/`, pure Luau, held to the sim's
+      purity rule): the plaça's solids dressed again (panot paving with
+      grout lines, darker border and diagonal paths, a mosaic ring round
+      the fountain, a fountain with water, coping, a column and a jet,
+      modernista three-lantern lampposts, pilona bollards, plane trees in
+      iron grates, wooden benches with mosaic ends, a paperera, geraniums
+      on the wall's pilasters), the Eixample round it (one-way streets
+      with parking strips, chamfered blocks and sidewalks with granite
+      kerbs, zebra crossings, manholes, parked toy cars and scooters,
+      street trees and lamps, a newspaper kiosk and a flower stall),
+      buildings with shops, striped awnings, painted signs, fruit crates,
+      green persianes, iron balconies, laundry and roof terraces, plain
+      massing out to about 130 m, and a hazy ridge to the north. 3,653
+      parts, 2,547 casting shadows. Shop signs, all made up: FORN
+      (bakery), FRUITES (fruit), GELATS (ice cream), LLIBRES (books),
+      FERRETERIA (hardware), PERRUQUERIA CANINA (dog groomer), FLORS
+      (flowers), ORXATA (tiger nut milk), PAPERERIA (stationery),
+      BICICLETES (bikes), DIARIS (newspapers).
+    - **Checked by tests, not by eye** (`tests/client/city_test.luau`):
+      inside the wall nothing below 2.3 m stands where the sim has no
+      solid, or more than 0.4 m above one, so the leash never seems to
+      pass through a thing; from every camera position and zoom the
+      camera can take, no building or street thing hides any point a pair
+      can stand on (it moved the block south of the plaça down to one
+      floor of shops); the city is seeded and the same every run; every
+      color is in the palette; at most 4,200 parts and 3,200 shadow
+      casters. Each check has a planted case it must catch. Found on the
+      way: `tests/run.luau` counted a test file that failed to load as
+      passing; it now fails.
+    - **A headless renderer** (`lune run tools/render`, docs/TOOLING.md)
+      draws the city through the game's camera to a PNG with shadows, so
+      an agent can see the look without Studio. It showed that Roblox's
+      Ball parts are always round: the city's ellipsoids (canopies, the
+      ridge) are blocks with a sphere SpecialMesh.
+    - **Life** (`src/client/ambient.luau`): nine pigeons peck and walk on
+      open paving and fly off when a dog comes within 2.6 m
+      (`src/client/city/pigeons.luau`, tested: never under a dog, never
+      in a solid or outside the wall); laundry and pennants sway, the
+      fountain's jet bobs, and a tree canopy fades while it hides this
+      player's pair. Afternoon light: clock 14.5, navy-tinted ambient,
+      haze, a warm grade, light bloom and clouds.
+    - **The title** (`src/client/intro.luau`): the LEASH PARTY wordmark
+      (docs/SERIES.md: LEASH in its red, PARTY in the ink, cream rims,
+      brown drop, a slight upward tilt) and "Your human is on the phone.
+      The leash is yours." over a 6.5 s flyover from the rooftops that
+      lands on the play camera exactly. The dog answers the stick from the
+      first frame and any press skips home in 0.7 s, so item 24's join to
+      control is unchanged. Tested: the flyover lands exactly and never
+      enters or looks through a building.
+    - **Between rounds**: the camera turns round the winner for 3.2 s with
+      confetti and "Good dog!" (tested to stay clear of every building
+      wherever the winner stands), then a new scoreboard pops in with
+      medals for the top three and this player's row picked out. In its
+      last 3 s a countdown under the next round's name, then a card with
+      the round's name, its goal and three two-word chips, stamped GO.
+    - **The menu** (top bar, or M, or Select): Play, How to play, Goals,
+      Settings (sound on, quiet or off; camera normal, close or far; the
+      controls hint; watch the title again) and About.
+    - **Goals** (`src/sim/goals.luau`): ten for a session, from "Sniff
+      out a treasure" to "Send the pigeons flying" and "Win a round", a
+      chip with the count and a toast when one is done. Not saved between
+      sessions yet.
+    Not checked: anything in Studio. Roblox's documentation could not be
+    reached from the session that built this, so these API facts wait for
+    Santtu's Studio session: a sphere SpecialMesh fills a block's size as
+    an ellipsoid; `Clouds` can be made under Terrain at run time;
+    `BulkMoveTo` with `FireCFrameChanged`; `LocalTransparencyModifier` on
+    plain parts. The perf soak (item 26) must run again: the scene grew
+    from 122 parts to about 3,700, and its budget is draw calls.

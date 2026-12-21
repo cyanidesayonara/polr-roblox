@@ -63,8 +63,15 @@ local t0 = os.clock()
 for _, path in files do
 	print(path)
 	-- Requires resolve relative to this file, so strip the "tests/".
-	local T = (require :: any)("./" .. string.sub(path, 7, -6))
-	failed += T.run()
+	-- A file that fails to load (a syntax error, a bad require) is a failure,
+	-- not a silent skip.
+	local ok, T = pcall(require :: any, "./" .. string.sub(path, 7, -6))
+	if ok and type(T) == "table" and type(T.run) == "function" then
+		failed += T.run()
+	else
+		print(`  FAIL  could not load {path}: {T}`)
+		failed += 1
+	end
 end
 print(
 	string.format(

@@ -85,8 +85,9 @@ function FetchView.clear(view: FetchView)
 	view.bar_bg.Visible = false
 end
 
--- shown: FetchHost.read's table; own: LocalPlayer.UserId.
-function FetchView.update(view: FetchView, shown: any, own: number)
+-- shown: FetchHost.read's table; own: LocalPlayer.UserId. Returns whether
+-- a treasure glints for this player's sniff.
+function FetchView.update(view: FetchView, shown: any, own: number): boolean
 	local sniff_id = 0
 	local dig_pct = 0
 	for _, pl in shown.players do
@@ -141,6 +142,7 @@ function FetchView.update(view: FetchView, shown: any, own: number)
 			view.parts[id] = nil
 		end
 	end
+	return sniff_id ~= 0
 end
 
 return FetchView

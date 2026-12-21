@@ -4,7 +4,8 @@
 --   no_emoji   : no emoji characters in repo source or docs
 --   layers     : src/sim/ requires only sibling "./..." modules; client and
 --                server never require each other
---   sim_pure   : src/sim/ never uses Roblox globals outside comments/strings
+--   sim_pure   : src/sim/ and src/client/city/ never use Roblox globals
+--                outside comments/strings (both run headless under Lune)
 --   no_lead    : player-facing strings in src/client/ say "leash", never "lead"
 --
 -- Each check is a pure function on a { [path]: content } map returning a list
@@ -153,9 +154,11 @@ end
 function Rules.sim_pure(files: Files): { string }
 	local problems = {}
 	for _, path in sorted_paths(files) do
-		if not (is_luau(path) and has_prefix(path, "src/sim/")) then
+		local pure = has_prefix(path, "src/sim/") or has_prefix(path, "src/client/city/")
+		if not (is_luau(path) and pure) then
 			continue
 		end
+		local where = if has_prefix(path, "src/sim/") then "src/sim" else "src/client/city"
 		for i, line in split_lines(files[path]) do
 			local code = strip_prose(line)
 			local pos = 1
@@ -170,7 +173,7 @@ function Rules.sim_pure(files: Files): { string }
 					local is_key = string.match(string.sub(code, e + 1), "^%s*=") ~= nil
 					-- Skip field accesses (a.game) and table keys (wait = 0).
 					if prev ~= "." and prev ~= ":" and not is_key then
-						table.insert(problems, `{path}:{i}: Roblox global "{word}" in src/sim`)
+						table.insert(problems, `{path}:{i}: Roblox global "{word}" in {where}`)
 					end
 				end
 			end
