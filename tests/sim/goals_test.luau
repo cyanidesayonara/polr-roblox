@@ -1,4 +1,5 @@
 --!strict
+local fs = require("@lune/fs")
 local Goals = require("../../src/sim/goals")
 local T = require("../lib/t")
 
@@ -29,6 +30,62 @@ T.test("goals read as instructions to the dog", function()
 		T.ok(#g.text <= 32, `"{g.text}" fits a phone row`)
 		T.ok(string.find(string.lower(g.text), "lead", 1, true) == nil, "leash, never lead")
 		T.ok(g.need >= 1, "needs something")
+	end
+end)
+
+T.test("finished goals are saved as known ids and come back done", function()
+	local s = Goals.new()
+	Goals.note(s, "tag")
+	Goals.note(s, "dig", 3)
+	Goals.note(s, "sniff")
+	T.eq(table.concat(Goals.saved(s), ","), "sniff,dig,tag", "in the list's order")
+	local back = Goals.new()
+	T.eq(Goals.restore(back, Goals.read({ done = Goals.saved(s) })), 3, "three restored")
+	T.eq(Goals.done_count(back), 3, "done again")
+	T.eq(Goals.progress(back, "dig"), 3, "counted full")
+	T.eq(Goals.note(back, "dig"), nil, "never finished twice")
+	T.eq(Goals.restore(back, { "tag" }), 0, "nothing new the second time")
+	T.eq(table.concat(Goals.read("tag,dig"), ","), "tag,dig", "an attribute's comma list")
+end)
+
+T.test("a saved record is read warily", function()
+	T.eq(#Goals.read(nil), 0, "no record")
+	T.eq(#Goals.read(42), 0, "not a record")
+	T.eq(#Goals.read({ done = "tag" }), 0, "not a list")
+	T.eq(
+		table.concat(Goals.read({ done = { "tag", "tag", "buy_a_hat", 7, "win" } }), ","),
+		"tag,win",
+		"known ids, once each"
+	)
+	T.eq(table.concat(Goals.read(",,tag,,"), ","), "tag", "empty entries skipped")
+	local many = {}
+	for _ = 1, 500 do
+		table.insert(many, "tag")
+	end
+	T.eq(#Goals.read({ done = many }), 1, "a flood reads as one")
+	T.ok(not Goals.known(string.rep("x", 400)), "a long id is not a goal")
+	for _, g in Goals.LIST do
+		T.ok(#g.id <= Goals.ID_MAX, `{g.id} fits ID_MAX`)
+	end
+	T.ok(#Goals.LIST <= Goals.SAVE_MAX, "every goal fits a record")
+end)
+
+T.test("collars come with goals done, cosmetic and reachable", function()
+	T.eq(#Goals.earned(0), 0, "none at the start")
+	T.eq(table.concat(Goals.earned(4), ","), "Terracotta", "the first at four")
+	T.eq(#Goals.earned(#Goals.LIST), #Goals.REWARDS, "every collar with every goal")
+	local r = Goals.next_reward(0)
+	T.ok(r ~= nil and r.coat == "Terracotta", "Terracotta is next")
+	T.eq(Goals.next_reward(#Goals.LIST), nil, "nothing left")
+	local coats = fs.readFile("src/client/coats.luau")
+	local last = 0
+	for _, w in Goals.REWARDS do
+		T.ok(w.need > last and w.need <= #Goals.LIST, `{w.coat} needs {w.need}, reachable`)
+		last = w.need
+		T.ok(
+			string.find(coats, w.coat .. ' = { name = "' .. w.coat .. '"', 1, true) ~= nil,
+			`{w.coat} has a color`
+		)
 	end
 end)
 

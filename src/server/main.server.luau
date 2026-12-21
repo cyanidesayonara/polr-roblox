@@ -18,10 +18,13 @@ local Inputs = Net:WaitForChild("Inputs") :: RemoteEvent
 local Snapshot = Net:WaitForChild("Snapshot") :: RemoteEvent
 local Round = Net:WaitForChild("Round") :: RemoteEvent
 local Device = Net:WaitForChild("Device") :: RemoteEvent
+local GoalDone = Net:WaitForChild("GoalDone") :: RemoteEvent
 
 local Analytics = require(script.Parent:WaitForChild("analytics"))
 local CoPlay = require(script.Parent:WaitForChild("co_play"))
+local GoalStore = require(script.Parent:WaitForChild("goal_store"))
 local Funnel = require(Sim:WaitForChild("funnel"))
+local Goals = require(Sim:WaitForChild("goals"))
 local BotLevels = require(Sim:WaitForChild("bot_brain")).LEVEL_NAMES
 
 local MAX_MESSAGE = 1024 -- bytes; a frame's inputs are a few dozen, a pose 347
@@ -46,6 +49,7 @@ task.spawn(Analytics.watch_configs, host)
 local function join(player: Player)
 	-- The Friend coat waits on the data store: never hold the join up.
 	task.spawn(CoPlay.join, player)
+	task.spawn(GoalStore.join, player)
 	if not PartyHost.join(host, player.UserId) then
 		warn(`net: the plaça is full, {player.Name} watches`)
 		return
@@ -60,6 +64,13 @@ Players.PlayerRemoving:Connect(function(player)
 	PartyHost.leave(host, player.UserId)
 	Analytics.flush(funnel)
 	Funnel.leave(funnel, player.UserId)
+	GoalStore.leave(player)
+end)
+
+GoalDone.OnServerEvent:Connect(function(player, goal)
+	if typeof(goal) == "string" and #goal <= Goals.ID_MAX then
+		GoalStore.done(player, goal)
+	end
 end)
 
 Device.OnServerEvent:Connect(function(player, said)

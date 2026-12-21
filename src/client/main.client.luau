@@ -120,9 +120,18 @@ local hud = TagView.new(player_gui, player.UserId)
 local round_card = RoundCard.new(player_gui)
 local goals = Goals.new()
 local menu: Menu.Menu
+local GoalDone = Net:WaitForChild("GoalDone") :: RemoteEvent
 local goals_view = GoalsView.new(player_gui, goals, function()
 	Menu.open_goals(menu)
+end, function(id: string)
+	GoalDone:FireServer(id)
 end)
+-- Goals finished on earlier visits, as the server loads them.
+local function restore_goals()
+	GoalsView.restore(goals_view, Goals.read(player:GetAttribute("Goals")))
+end
+player:GetAttributeChangedSignal("Goals"):Connect(restore_goals)
+restore_goals()
 menu = Menu.new(player_gui, {
 	replay_intro = function()
 		Intro.replay(intro)

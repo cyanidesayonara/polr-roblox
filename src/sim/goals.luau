@@ -2,8 +2,10 @@
 -- Light goals for a play session (docs/kickoff.md's goal examples): short
 -- instructions to the dog, met by playing, never by chatting or buying.
 -- Each is counted from things that happen in the rounds; the client shows
--- the list and a toast when one is done. For a session only: nothing is
--- saved yet.
+-- the list and a toast when one is done. A finished goal is kept in a
+-- Roblox data store (src/server/goal_store.luau), so it stays done next
+-- visit, and finished goals earn collars (REWARDS): cosmetic, never
+-- bought, no gameplay edge.
 local Goals = {}
 
 export type Goal = { id: string, text: string, need: number }
@@ -28,6 +30,19 @@ local LIST: { Goal } = {
 Goals.LIST = LIST
 
 export type State = { counts: { [string]: number }, done: { [string]: boolean } }
+
+-- Collars earned by goals done (any goals, saved ones included). Their
+-- colors live in src/client/coats.luau, by name.
+export type Reward = { need: number, coat: string }
+Goals.REWARDS = table.freeze({
+	{ need = 4, coat = "Terracotta" },
+	{ need = 8, coat = "Sea" },
+	{ need = 12, coat = "Gold" },
+} :: { Reward })
+
+-- The most goal ids a saved record holds, and the longest id.
+Goals.SAVE_MAX = 64
+Goals.ID_MAX = 16
 
 function Goals.new(): State
 	return { counts = {}, done = {} }
@@ -67,6 +82,84 @@ function Goals.done_count(s: State): number
 		end
 	end
 	return n
+end
+
+function Goals.known(id: unknown): boolean
+	return typeof(id) == "string" and BY_ID[id] ~= nil
+end
+
+-- The ids of finished goals, in the list's order, for the data store.
+function Goals.saved(s: State): { string }
+	local out = {}
+	for _, g in Goals.LIST do
+		if s.done[g.id] then
+			table.insert(out, g.id)
+		end
+	end
+	return out
+end
+
+-- Finished goal ids read back from anything (a data store record, an
+-- attribute's comma list): known ids only, each once, at most SAVE_MAX.
+function Goals.read(saved: unknown): { string }
+	local list: { unknown } = {}
+	if typeof(saved) == "string" then
+		for id in string.gmatch(saved, "[^,]+") do
+			table.insert(list, id)
+		end
+	elseif typeof(saved) == "table" then
+		local ids = (saved :: any).done
+		if typeof(ids) == "table" then
+			list = ids
+		end
+	end
+	local out, seen = {}, {}
+	for _, id in list do
+		if #out >= Goals.SAVE_MAX then
+			break
+		end
+		if Goals.known(id) and not seen[id :: string] then
+			seen[id :: string] = true
+			table.insert(out, id :: string)
+		end
+	end
+	return out
+end
+
+-- Marks saved goals done (a returning player's); returns how many were new
+-- to this state.
+function Goals.restore(s: State, ids: { string }): number
+	local n = 0
+	for _, id in ids do
+		local g = BY_ID[id]
+		if g and not s.done[id] then
+			s.done[id] = true
+			s.counts[id] = math.max(s.counts[id] or 0, g.need)
+			n += 1
+		end
+	end
+	return n
+end
+
+-- The collars done goals have earned.
+function Goals.earned(done: number): { string }
+	local out = {}
+	for _, r in Goals.REWARDS do
+		if done >= r.need then
+			table.insert(out, r.coat)
+		end
+	end
+	return out
+end
+
+-- The next collar to earn and the goals it needs, or nil when all are.
+function Goals.next_reward(done: number): Reward?
+	for _, r in Goals.REWARDS do
+		if done < r.need then
+			return r
+		end
+	end
+	return nil
 end
 
 return Goals
