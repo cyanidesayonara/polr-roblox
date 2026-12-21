@@ -183,6 +183,24 @@ T.test("idle past AwaySeconds a bot walks the dog; a key takes her back", functi
 	T.ok(not Fake.shows(place.player_gui, "A bot is walking your dog"), "the line goes")
 end)
 
+T.test("barking in Fetch frenzy sniffs out a treasure: a goal done, sent and saved", function()
+	local place = Fake.game()
+	Fake.run(place, 2)
+	for _ = 1, 6 do
+		Fake.key(place, "E", true)
+		Fake.run(place, 0.1)
+		Fake.key(place, "E", false)
+		Fake.run(place, 2)
+	end
+	T.ok(Fake.shows(place.player_gui, "Goals 1/15"), "the chip counts it")
+	local saved = place.stores.Goals1 and place.stores.Goals1.user_1001
+	T.ok(saved ~= nil, "saved in the Goals1 store")
+	T.ok(
+		string.find(tostring(place.player:GetAttribute("Goals")), "sniff", 1, true) ~= nil,
+		"on the player"
+	)
+end)
+
 T.test("a finished goal is saved and stays done next visit", function()
 	local first = Fake.game()
 	Fake.run(first, 0.5)
