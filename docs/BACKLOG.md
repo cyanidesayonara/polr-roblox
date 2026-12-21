@@ -982,7 +982,8 @@ goes to feel.
 53. **The away autopilot.** Built 2026-12-21 while Santtu was away, for
     launch: Roblox servers fill with players who walk off, and an idle
     dog leaves a Square football team or a Tag round a dog short. Off
-    unless the `AwaySeconds` Configs key sets it (20 to 900 s; 0 off,
+    unless the `AwaySeconds` Configs key, or Net's attribute of the same
+    name for a place or a Studio test, sets it (20 to 900 s; 0 off,
     applied at once): a person whose own inputs have been idle or missing
     that long has their dog walked by an easy bot brain until their first
     stick or button, which hands the leash straight back. Scheme A only.

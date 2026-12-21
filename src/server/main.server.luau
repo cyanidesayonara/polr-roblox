@@ -41,6 +41,13 @@ local host = PartyHost.new(scheme, os.time(), {
 	bots = Net:GetAttribute("Bots") ~= false,
 	rounds_off = Net:GetAttribute("RoundsOff") :: string?,
 })
+-- Net's AwaySeconds turns the away autopilot on for this place (the
+-- Configs key of the same name overrides it live).
+local away_set = Net:GetAttribute("AwaySeconds")
+if typeof(away_set) == "number" then
+	PartyHost.tune(host, { away_seconds = away_set })
+	print(`net: away autopilot after {PartyHost.AWAY_AFTER} s`)
+end
 if #PartyHost.off_list(host) > 0 then
 	print(`net: rounds off: {table.concat(PartyHost.off_list(host), ", ")}`)
 end
