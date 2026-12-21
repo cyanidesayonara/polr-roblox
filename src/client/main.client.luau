@@ -38,6 +38,7 @@ local CityView = require("./city_view")
 local Coats = require("./coats")
 local InviteCard = require("./invite_card")
 local Controls = require("./controls")
+local FestiveCity = require("./city/festive")
 local FetchView = require("./fetch_view")
 local FootballView = require("./football_view")
 local Goals = require(Sim:WaitForChild("goals"))
@@ -100,7 +101,14 @@ local scheme: Scene.Scheme = if Net:GetAttribute("Scheme") == "B"
 	else SchemeA.new(player.UserId, layout, options)
 local clock = SimClock.new()
 
-local city = CityView.build(layout.solids, workspace)
+-- The Christmas lights are up from December to Reis; Net's Festive
+-- attribute, when set, says yes or no whatever the date.
+local festive_set = Net:GetAttribute("Festive")
+local today = os.date("*t")
+local festive = if typeof(festive_set) == "boolean"
+	then festive_set
+	else FestiveCity.in_season(today.month, today.day)
+local city = CityView.build(layout.solids, workspace, festive)
 local ambient = Ambient.new(city, layout.solids)
 local rig = CameraRig.new(workspace.CurrentCamera, PLACA_MIDDLE)
 local player_gui = player:WaitForChild("PlayerGui")

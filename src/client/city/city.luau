@@ -4,6 +4,7 @@
 -- the title flyover. Pure and seeded, so every client builds the same city
 -- and tests/client/city_test.luau checks the very pieces the game draws.
 local Buildings = require("./buildings")
+local Festive = require("./festive")
 local Grid = require("./grid")
 local Palette = require("./palette")
 local Piece = require("./piece")
@@ -180,13 +181,17 @@ local function horizon(list: List)
 	)
 end
 
--- Every piece of the dressed world. solids: the layout's sim solids.
-function City.build(solids: { Placa.SolidLike }): List
+-- Every piece of the dressed world. solids: the layout's sim solids;
+-- festive: with the Christmas lights up (Festive.in_season).
+function City.build(solids: { Placa.SolidLike }, festive: boolean?): List
 	local list: List = {}
 	append(list, Placa.build(solids))
 	append(list, Streets.build())
 	local rng = Rng.new(City.SEED)
 	append(list, StreetProps.build(City.SEED + 1))
+	if festive then
+		append(list, Festive.build(solids :: any, list))
+	end
 	local mid_lo = (Grid.ROAD_LO + Grid.ISLAND_LO) / 2
 	local mid_hi = (Grid.ISLAND_HI + Grid.ROAD_HI) / 2
 	local near = {

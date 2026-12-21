@@ -836,3 +836,19 @@ goes to feel.
       Pica paret".
     Not checked: anything in Studio, la iaia's figure included (the
     renderer draws the city only).
+44. **Christmas in the plaça.** Built 2026-12-21 while Santtu was away:
+    `src/client/city/festive.luau` puts the lights up from 1 December to
+    Reis (6 January), by the client's date; Net's `Festive` attribute
+    (true or false), when set, overrides it. Strings of warm bulbs from
+    the plaça's four lamps up to a gold star 6.8 m over the fountain (a
+    PointLight in its core), a wreath with a red bow on each lamp above
+    head height, a decorated tree on the plaça's north sidewalk in line
+    with the fountain (the camera looks straight at it), a gold star
+    under every street lamp's head and bulbs strung between the street
+    lamps along each road. 251 pieces, most of them Neon, which casts no
+    shadow; the city stays under its 4,200-piece budget. The city tests
+    now run with the lights up: everything over the plaça's paving hangs
+    above 2.3 m, and the camera still sees the pair everywhere.
+    `lune run tools/render --festive` draws it.
+    Not checked: anything in Studio, the PointLight's glow at the
+    afternoon clock included.
