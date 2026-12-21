@@ -836,3 +836,24 @@ goes to feel.
       Pica paret".
     Not checked: anything in Studio, la iaia's figure included (the
     renderer draws the city only).
+43. **Tió de Nadal, a seventh round.** Built 2026-12-21, after Santtu
+    merged items 39 to 42 to main to playtest there. The Catalan
+    Christmas log; `docs/rounds/tio-de-nadal.md` has the rules as built.
+    `src/sim/tio_round.luau` keeps the verse, the barks that count, the
+    presents he drops, who carries what and the points (three minutes);
+    `src/sim/tio_host.luau` reads each pair from the world, pushes
+    presents clear of solids and sends the round as the Round message
+    ("N"). Scheme A only. `PartyHost` plays it after Pica paret; Net's
+    `Round` attribute takes "Tio" and Configs' `TioRoundSeconds` sets its
+    length.
+    - **Family-friendly:** dogs sing to him and he brings presents. The
+      song's lines are our own; no stick, nothing scatological.
+    - **Bots** (`BotWalks.tio`): carry home, else chase a present within
+      7 m, else sing at him. Four bots: about 90 presents, 140 points.
+    - **On screen** (`src/client/tio_view.luau`): the tió (log, painted
+      face, red barretina, blanket, stick legs); his song a line at a
+      time with the presents due; gift boxes and torró on the ground and
+      on a carrying dog's back; "A PRESENT! +3" and "TORRÓ! +1" stamps.
+      A round card, How to play (rows shorter again to fit seven) and a
+      goal, "Give your human a tió present".
+    Not checked: anything in Studio, the tió's figure included.

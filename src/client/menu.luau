@@ -141,7 +141,7 @@ local function main_page(m: Menu)
 end
 
 local function how_page(m: Menu)
-	list_layout(m.body, 6)
+	list_layout(m.body, 4)
 	local intro = UiKit.text(
 		m.body,
 		"Your human walks a loop and never looks up. You do the rest.",
@@ -151,14 +151,14 @@ local function how_page(m: Menu)
 		UiKit.BOLD
 	)
 	intro.LayoutOrder = 0
-	for i, kind in { "F", "T", "K", "B", "L", "P" } do
+	for i, kind in { "F", "T", "K", "B", "L", "P", "N" } do
 		local info = RoundCard.info(kind)
 		if info == nil then
 			continue
 		end
 		local row = Instance.new("Frame")
 		row.LayoutOrder = i
-		row.Size = UDim2.new(1, 0, 0, 44)
+		row.Size = UDim2.new(1, 0, 0, 38)
 		row.BackgroundColor3 = UiKit.RAISED
 		row.BorderSizePixel = 0
 		UiKit.corner(row, 12)
@@ -166,9 +166,9 @@ local function how_page(m: Menu)
 		local name = UiKit.text(
 			row,
 			info.name,
-			UDim2.new(1, -20, 0, 20),
-			UDim2.fromOffset(10, 2),
-			18,
+			UDim2.new(1, -20, 0, 18),
+			UDim2.fromOffset(10, 1),
+			17,
 			UiKit.HEAD,
 			info.color
 		)
@@ -176,8 +176,8 @@ local function how_page(m: Menu)
 		local goal = UiKit.text(
 			row,
 			info.goal,
-			UDim2.new(1, -20, 0, 18),
-			UDim2.fromOffset(10, 23),
+			UDim2.new(1, -20, 0, 16),
+			UDim2.fromOffset(10, 20),
 			13,
 			UiKit.BODY
 		)

@@ -55,6 +55,8 @@ local SchemeB = require("./scheme_b")
 local Shots = require("./city/shots")
 local TagView = require("./tag_view")
 local TangleView = require("./tangle_view")
+local TioHost = require(Sim:WaitForChild("tio_host"))
+local TioView = require("./tio_view")
 local WallView = require("./wall_view")
 
 -- Every dog is Millie (docs/SERIES.md); a pair's collar and leash share
@@ -135,6 +137,7 @@ local tangle_view = TangleView.new(workspace)
 local football_view = FootballView.new(workspace, player_gui)
 local loop_view = LoopView.new(workspace, player_gui, 0)
 local wall_view = WallView.new(workspace, player_gui)
+local tio_view = TioView.new(workspace, player_gui)
 
 Snapshot.OnClientEvent:Connect(function(msg)
 	if typeof(msg) == "buffer" then
@@ -144,7 +147,7 @@ end)
 
 -- Round state from the server ("T" for Tag, "F" for Fetch frenzy, "K"
 -- for Tangle, "B" for Square football, "L" for The loop, "P" for Pica
--- paret).
+-- paret, "N" for Tió de Nadal).
 local shown: TagHost.Shown? = nil
 local fresh_tag: any = nil
 local fresh_fetch: any = nil
@@ -152,6 +155,8 @@ local fresh_knot: any = nil -- { bark: Bark?, splash: number } from Tangle
 local fresh_goal: any = nil -- { team: number, by: number } from Square football
 local fresh_finish: any = nil -- { id: number, place: number } from The loop
 local fresh_wall: { [number]: string } = {} -- id: "caught" or "touched", Pica paret
+local fresh_gift: { [number]: string } = {} -- id: "box" or "torro", Tió de Nadal
+local fresh_sang: { [number]: boolean } = {} -- ids whose bark the tió heard
 local was_stopped = false
 local last_phase: string? = nil
 
@@ -178,6 +183,7 @@ Round.OnClientEvent:Connect(function(msg)
 	FootballView.show(football_view, kind == "B")
 	LoopView.show(loop_view, kind == "L")
 	WallView.show(wall_view, kind == "P")
+	TioView.show(tio_view, kind == "N")
 	if scheme.lanes then
 		scheme.lanes(if kind == "P" then WallRound.LANES else nil)
 	end
@@ -192,7 +198,28 @@ Round.OnClientEvent:Connect(function(msg)
 	if kind ~= "L" and scheme.eager then
 		scheme.eager(0)
 	end
-	if kind == "P" then
+	if kind == "N" then
+		local ok, s = pcall(TioHost.read, body)
+		if ok then
+			shown = nil
+			was_stopped = false
+			FetchView.clear(fetch_view)
+			if TioView.receive(tio_view, s, player.UserId) > 0 then
+				GoalsView.note(goals_view, "tio")
+			end
+			for _, g in s.given do
+				fresh_gift[g.id] = g.kind
+			end
+			for _, id in s.sang do
+				fresh_sang[id] = true
+			end
+			phase_sound(s.phase)
+			TagView.update_tio(hud, s)
+			RoundCard.update(round_card, "N", s.phase, s.left, TagView.next_name("Fetch frenzy"))
+			InviteCard.update(invite_card, s.phase)
+			Controls.set_scoreboard(s.phase == "scores")
+		end
+	elseif kind == "P" then
 		local ok, s = pcall(WallHost.read, body)
 		if ok then
 			shown = nil
@@ -497,6 +524,18 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 				PairView.say(v.pair, "Pica!", 1.4)
 				PairView.burst(v.pair, SAFFRON, 20)
 			end
+			local gift = fresh_gift[d.id]
+			if gift then
+				PairView.say(v.pair, if gift == "box" then "A present! +3" else "Torró! +1", 1.6)
+				PairView.burst(
+					v.pair,
+					if gift == "box" then MAGENTA else SAFFRON,
+					if gift == "box" then 26 else 16
+				)
+			elseif fresh_sang[d.id] then
+				PairView.say(v.pair, "Tió!", 0.8)
+			end
+			TioView.carry(tio_view, d.id, d.pose.dog_at)
 			local finish = fresh_finish
 			if finish and finish.id == d.id then
 				PairView.say(v.pair, `{LoopView.ordinal(finish.place)}!`, 2)
@@ -555,7 +594,10 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	fresh_goal = nil
 	fresh_finish = nil
 	table.clear(fresh_wall)
+	table.clear(fresh_gift)
+	table.clear(fresh_sang)
 	WallView.update(wall_view, dt)
+	TioView.update(tio_view, dt)
 	FootballView.update(football_view, dt)
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 	camera_shots(dt)

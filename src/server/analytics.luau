@@ -24,6 +24,7 @@ local Analytics = {
 		FootballRoundSeconds = "football_seconds",
 		LoopRoundSeconds = "loop_seconds",
 		WallRoundSeconds = "wall_seconds",
+		TioRoundSeconds = "tio_seconds",
 		ScoreboardSeconds = "scoreboard_seconds",
 		Bots = "bots",
 		BotLevel = "bot_level", -- "easy", "normal", "hard" or "auto"

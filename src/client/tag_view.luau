@@ -138,6 +138,7 @@ function TagView.next_name(fallback: string): string
 		elseif next_round == "Football" then "Square football"
 		elseif next_round == "Loop" then "The loop"
 		elseif next_round == "Wall" then "Pica paret"
+		elseif next_round == "Tio" then "Tió de Nadal"
 		else fallback
 end
 
@@ -420,6 +421,37 @@ function TagView.update_wall(view: TagView, shown: any)
 			set_banner(view, `SHE'S LOOKING! Freeze!{touches}`, UiKit.MAGENTA)
 		else
 			set_banner(view, `Walk on...{touches}`, UiKit.LEAF)
+		end
+		view.clock.Text = mmss(shown.left)
+	end
+end
+
+function TagView.update_tio(view: TagView, shown: any)
+	local me = nil
+	for _, p in shown.players do
+		if p.id == view.own then
+			me = p
+		end
+	end
+	view.legend.Text = "WASD: Move   E: Bark (he sings)   H: Hide"
+	common(
+		view,
+		shown,
+		"TIÓ DE NADAL",
+		"Fetch frenzy",
+		"Everyone gave alike.",
+		if shown.phase == "scores" and me then `You barked {me.sung} times for the tió` else nil
+	)
+	if shown.phase == "waiting" then
+		set_banner(view, "Tió de Nadal: waiting for another dog", UiKit.NAVY)
+		view.clock.Text = "-:--"
+	elseif shown.phase == "playing" then
+		if me and me.carrying > 0 then
+			set_banner(view, "Take it to your human!", UiKit.LEAF)
+		elseif #shown.presents > 0 then
+			set_banner(view, "Presents! Grab one", UiKit.MAGENTA)
+		else
+			set_banner(view, "Bark by the tió so he sings", UiKit.SAFFRON)
 		end
 		view.clock.Text = mmss(shown.left)
 	end

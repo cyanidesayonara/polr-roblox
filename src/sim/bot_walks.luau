@@ -1,14 +1,17 @@
 --!strict
--- The bots of the walking rounds, The loop and Pica paret: a dog who tows
--- her human round the course, and one who walks him in and barks him still
--- before la iaia turns round. Split from bot_brain, whose Brain they share.
+-- The bots of the walking rounds: The loop's dog who tows her human round
+-- the course, Pica paret's who walks him in and barks him still before la
+-- iaia turns round, and Tió de Nadal's who sings and carries presents home. Split from bot_brain, whose Brain they share.
 -- Pure Luau, deterministic for a given seed.
 local BotBrain = require("./bot_brain")
 local InputFrame = require("./input_frame")
 local LoopHost = require("./loop_host")
 local LoopRound = require("./loop_round")
 local SimWorld = require("./sim_world")
+local TioHost = require("./tio_host")
+local TioRound = require("./tio_round")
 local TugSim = require("./tug_sim")
+local Vec = require("./vec")
 local WallHost = require("./wall_host")
 local WallRound = require("./wall_round")
 
@@ -26,6 +29,8 @@ local BotWalks = {
 	-- count from her level's range (below 0: after she turns, too late
 	-- once she has turned round).
 	AHEAD = 2.0, -- m
+	-- Tió de Nadal: a present lying this near is worth going for.
+	TIO_CHASE = 7.0, -- m
 	REACT = {
 		easy = { -0.8, 0.9 },
 		normal = { -0.45, 0.9 },
@@ -163,6 +168,40 @@ function BotWalks.loop(
 	-- leash, not a decision.
 	b.aim = 0
 	return loop_think(b, w, index(id))
+end
+
+-- Tió de Nadal: a present carried goes home to her human; else she goes
+-- for the nearest present lying within TIO_CHASE m of her; else she sings
+-- to the tió from close by, barking as often as a bark counts.
+function BotWalks.tio(
+	b: Brain,
+	h: TioHost.TioHost,
+	id: number,
+	w: SimWorld.SimWorld,
+	index: (id: number) -> number
+): InputFrame.InputFrame
+	b.aim = 0
+	local k = index(id)
+	local dog, human = w.dogs[k], w.humans[k]
+	local i = table.find(h.ids, id)
+	if not dog or not human then
+		return InputFrame.IDLE
+	end
+	if not i or not TioHost.running(h) then
+		return toward(b, dog.position, human.position + BotBrain.HEEL)
+	end
+	local r = h.round
+	if r.carrying[i] ~= 0 then
+		return toward(b, dog.position, human.position)
+	end
+	local present = TioRound.nearest(r, dog.position)
+	if present and Vec.flat_distance(present.position, dog.position) <= BotWalks.TIO_CHASE then
+		return toward(b, dog.position, present.position)
+	end
+	local near = Vec.flat_distance(dog.position, TioRound.AT) <= TioRound.SING_REACH - 0.4
+	local ready = r.sung[i] < TioRound.BARKS_MAX
+		and r.elapsed - r.last_bark[i] >= TioRound.BARK_GAP + 0.05
+	return toward(b, dog.position, TioRound.AT, if near and ready then InputFrame.BARK else nil)
 end
 
 return BotWalks
