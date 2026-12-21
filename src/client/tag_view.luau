@@ -137,6 +137,7 @@ function TagView.next_name(fallback: string): string
 		elseif next_round == "Tag" or next_round == "Tangle" then next_round
 		elseif next_round == "Football" then "Square football"
 		elseif next_round == "Loop" then "The loop"
+		elseif next_round == "Wall" then "Pica paret"
 		else fallback
 end
 
@@ -388,6 +389,37 @@ function TagView.update_loop(view: TagView, shown: any)
 			)
 		else
 			set_banner(view, "The loop", UiKit.CORAL)
+		end
+		view.clock.Text = mmss(shown.left)
+	end
+end
+
+-- shown: WallHost.read's table. The banner says whether she is looking.
+function TagView.update_wall(view: TagView, shown: any)
+	local me = nil
+	for _, p in shown.players do
+		if p.id == view.own then
+			me = p
+		end
+	end
+	view.legend.Text = "WASD: Move   E: Bark (he stops)   Space: Plant   H: Hide"
+	common(
+		view,
+		shown,
+		"PICA PARET",
+		"Fetch frenzy",
+		"Everyone touched alike.",
+		if shown.phase == "scores" and me then `You touched the wall {me.touches} times` else nil
+	)
+	if shown.phase == "waiting" then
+		set_banner(view, "Pica paret: waiting for another dog", UiKit.NAVY)
+		view.clock.Text = "-:--"
+	elseif shown.phase == "playing" then
+		local touches = if me then `   Touches: {me.touches}` else ""
+		if shown.looking then
+			set_banner(view, `SHE'S LOOKING! Freeze!{touches}`, UiKit.MAGENTA)
+		else
+			set_banner(view, `Walk on...{touches}`, UiKit.LEAF)
 		end
 		view.clock.Text = mmss(shown.left)
 	end

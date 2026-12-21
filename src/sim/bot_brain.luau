@@ -15,13 +15,10 @@ local FetchRound = require("./fetch_round")
 local FootballHost = require("./football_host")
 local FootballRound = require("./football_round")
 local InputFrame = require("./input_frame")
-local LoopHost = require("./loop_host")
-local LoopRound = require("./loop_round")
 local SimWorld = require("./sim_world")
 local TagHost = require("./tag_host")
 local TagRound = require("./tag_round")
 local TangleHost = require("./tangle_host")
-local TugSim = require("./tug_sim")
 local Vec = require("./vec")
 
 local BotBrain = {
@@ -82,12 +79,6 @@ local BotBrain = {
 	SIDE = 1.6, -- m
 	LINED = 0.8,
 	GUARD = 0.35,
-	-- The loop: a dog runs TOW m down the course ahead of her human, by
-	-- level: the leash a little past its rest, a steady pull just short
-	-- of trying his patience (LoopRound). Stopped for the conversation,
-	-- she comes back EASE m to let him walk on.
-	TOW = { easy = 5.9, normal = 6.15, hard = 6.4 },
-	EASE = 3.5,
 }
 
 -- How hard a bot plays (BACKLOG item 34): its handicaps. "normal" is the
@@ -132,6 +123,10 @@ export type Brain = {
 	mark: number,
 	mark_at: number,
 	crossed: number,
+	-- Pica paret: the count she last drew a reaction for (its length, which
+	-- tells one count from the next) and the reaction.
+	count_seen: number,
+	react: number,
 }
 
 export type At = { dog: vector, human: vector }
@@ -160,6 +155,8 @@ function BotBrain.new(seed: number, sharp: boolean?): Brain
 		mark = 0,
 		mark_at = 0,
 		crossed = 0,
+		count_seen = -1,
+		react = 0,
 	}
 end
 
@@ -181,6 +178,10 @@ local function toward(b: Brain, p: vector, goal: vector, buttons: number?): Inpu
 	local c, n = math.cos(b.aim), math.sin(b.aim)
 	return InputFrame.make((dx * c - dz * n) * s, (dx * n + dz * c) * s, buttons)
 end
+
+-- For the bots of other modules (bot_walks).
+BotBrain.next_u = next_u
+BotBrain.toward = toward
 
 local function heel(b: Brain, me: At): InputFrame.InputFrame
 	return toward(b, me.dog, me.human + BotBrain.HEEL)
@@ -658,41 +659,6 @@ function BotBrain.football(
 		return b.frame
 	end
 	return hold(b, football_think(b, h, id, w, index))
-end
-
--- The loop: the course TOW m on from her human; back to EASE while he
--- stops to have a word about the pulling.
-local function loop_think(b: Brain, w: SimWorld.SimWorld, k: number): InputFrame.InputFrame
-	local dog, human, tug = w.dogs[k], w.humans[k], w.tugs[k]
-	if not dog or not human or not tug then
-		return InputFrame.IDLE
-	end
-	local level = if b.level == BotBrain.LEVELS.easy
-		then "easy"
-		elseif b.level == BotBrain.LEVELS.hard then "hard"
-		else "normal"
-	local ahead = if tug.state == TugSim.Conv.CALM or tug.state == TugSim.Conv.GRACE
-		then BotBrain.TOW[level]
-		else BotBrain.EASE
-	local goal = LoopRound.point(LoopRound.at(human.position) + ahead)
-	return toward(b, dog.position, goal)
-end
-
--- Bot id's input for this tick of The loop: she tows her human round.
-function BotBrain.loop(
-	b: Brain,
-	h: LoopHost.LoopHost,
-	id: number,
-	w: SimWorld.SimWorld,
-	index: (id: number) -> number
-): InputFrame.InputFrame
-	if not table.find(h.ids, id) then
-		return InputFrame.IDLE
-	end
-	-- She steers every tick, unaimed: holding a pull is a feel for the
-	-- leash, not a decision.
-	b.aim = 0
-	return loop_think(b, w, index(id))
 end
 
 -- Bot id's input for this tick of Tangle; where, the server's tangle_where.

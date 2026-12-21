@@ -805,3 +805,34 @@ goes to feel.
     Not built: the bark ("Come on!"), which needs the bark in each
     client's sim; snagging rivals, which waits on leash-on-leash (6b).
     Not checked: anything in Studio.
+42. **Pica paret, a sixth round.** Item 41's next PR, built 2026-12-21:
+    Santtu picked a sixth round over finishing The loop or release work.
+    Un, dos, tres, pica paret (One, two, three, touch the wall), the
+    Catalan red light, green light; `docs/rounds/pica-paret.md` has the
+    rules as built. `src/sim/wall_round.luau` keeps la iaia's count and
+    look, catches, touches, points and the end (three minutes);
+    `src/sim/wall_host.luau` watches each pair in the world, turns a
+    caught human back and sends the round as the Round message ("P").
+    Scheme A only. `PartyHost` plays it after The loop; Net's `Round`
+    attribute takes "Wall" and Configs' `WallRoundSeconds` sets its
+    length. In this round a bark stands your own human for 3.2 s.
+    - **A lane each** (`SimWorld.lanes`): like `SimWorld.walk`, applied on
+      server and client alike, but pair i walks lane i. Eight lanes,
+      tested a meter clear of every solid.
+    - **Bots** (`src/sim/bot_walks.luau`, The loop's bot moved there too:
+      `bot_brain.luau` was near 800 lines): walk in, bark just before
+      she turns by level, stand still, walk back out on the wall side.
+      The first bot game found two rules worth having: a human who turns
+      at the start line, or whose time turned back ends, while she looks
+      is not judged until her next look (he was caught the instant he set
+      off); and a bark cooldown long enough to matter left bots unable to
+      bark, so it is 1 s, and barking early is its own penalty.
+    - **On screen** (`src/client/wall_view.luau`): la iaia (cardigan,
+      shawl, silver bun, glasses, cane) turning round as she calls; her
+      words in a bubble, carried on between messages; dashed start and
+      wall lines on every lane; "CAUGHT! BACK YOU GO" and "PICA!"; the
+      banner says "SHE'S LOOKING! Freeze!". A round card, How to play
+      (rows made shorter again to fit six) and a goal, "Touch the wall in
+      Pica paret".
+    Not checked: anything in Studio, la iaia's figure included (the
+    renderer draws the city only).

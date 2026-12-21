@@ -20,10 +20,12 @@ function SchemeA.new(id: number, layout: Layout.Layout, options: any): Scene.Sch
 	local net = NetClient.new(id, layout, options)
 	local walk: { vector }? = nil
 	local eager = 0
+	local lanes: { { vector } }? = nil
 	-- A snapshot can bring a fresh world (a reseat): walk it too.
 	local function walked()
 		if net.world then
 			SimWorld.walk(net.world, walk)
+			SimWorld.lanes(net.world, lanes)
 			net.world.eager = eager
 		end
 	end
@@ -73,6 +75,10 @@ function SchemeA.new(id: number, layout: Layout.Layout, options: any): Scene.Sch
 		stop_human = function(_seconds: number) end,
 		walk = function(points: { vector }?)
 			walk = points
+			walked()
+		end,
+		lanes = function(list: { { vector } }?)
+			lanes = list
 			walked()
 		end,
 		eager = function(amount: number)

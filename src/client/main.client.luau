@@ -22,6 +22,8 @@ local SimClock = require(Sim:WaitForChild("sim_clock"))
 local TagHost = require(Sim:WaitForChild("tag_host"))
 local TagRound = require(Sim:WaitForChild("tag_round"))
 local TangleHost = require(Sim:WaitForChild("tangle_host"))
+local WallHost = require(Sim:WaitForChild("wall_host"))
+local WallRound = require(Sim:WaitForChild("wall_round"))
 local placa_doc = require(Sim:WaitForChild("layouts"):WaitForChild("grey_placa"))
 
 local Net = ReplicatedStorage:WaitForChild("Net")
@@ -53,6 +55,7 @@ local SchemeB = require("./scheme_b")
 local Shots = require("./city/shots")
 local TagView = require("./tag_view")
 local TangleView = require("./tangle_view")
+local WallView = require("./wall_view")
 
 -- Every dog is Millie (docs/SERIES.md); a pair's collar and leash share
 -- its color. This player picks theirs (Coats); everyone else's comes from
@@ -131,6 +134,7 @@ local invite_card = InviteCard.new(player_gui)
 local tangle_view = TangleView.new(workspace)
 local football_view = FootballView.new(workspace, player_gui)
 local loop_view = LoopView.new(workspace, player_gui, 0)
+local wall_view = WallView.new(workspace, player_gui)
 
 Snapshot.OnClientEvent:Connect(function(msg)
 	if typeof(msg) == "buffer" then
@@ -139,13 +143,15 @@ Snapshot.OnClientEvent:Connect(function(msg)
 end)
 
 -- Round state from the server ("T" for Tag, "F" for Fetch frenzy, "K"
--- for Tangle, "B" for Square football, "L" for The loop).
+-- for Tangle, "B" for Square football, "L" for The loop, "P" for Pica
+-- paret).
 local shown: TagHost.Shown? = nil
 local fresh_tag: any = nil
 local fresh_fetch: any = nil
 local fresh_knot: any = nil -- { bark: Bark?, splash: number } from Tangle
 local fresh_goal: any = nil -- { team: number, by: number } from Square football
 local fresh_finish: any = nil -- { id: number, place: number } from The loop
+local fresh_wall: { [number]: string } = {} -- id: "caught" or "touched", Pica paret
 local was_stopped = false
 local last_phase: string? = nil
 
@@ -171,6 +177,10 @@ Round.OnClientEvent:Connect(function(msg)
 	TangleView.show(tangle_view, kind == "K")
 	FootballView.show(football_view, kind == "B")
 	LoopView.show(loop_view, kind == "L")
+	WallView.show(wall_view, kind == "P")
+	if scheme.lanes then
+		scheme.lanes(if kind == "P" then WallRound.LANES else nil)
+	end
 	-- Square football walks every human round its wide loop and The loop
 	-- round its course, here as on the server, so this client's prediction
 	-- keeps step.
@@ -182,7 +192,29 @@ Round.OnClientEvent:Connect(function(msg)
 	if kind ~= "L" and scheme.eager then
 		scheme.eager(0)
 	end
-	if kind == "L" then
+	if kind == "P" then
+		local ok, s = pcall(WallHost.read, body)
+		if ok then
+			shown = nil
+			was_stopped = false
+			FetchView.clear(fetch_view)
+			if WallView.receive(wall_view, s, player.UserId) then
+				GoalsView.note(goals_view, "paret")
+			end
+			for _, p in s.players do
+				if p.caught then
+					fresh_wall[p.id] = "caught"
+				elseif p.touched then
+					fresh_wall[p.id] = "touched"
+				end
+			end
+			phase_sound(s.phase)
+			TagView.update_wall(hud, s)
+			RoundCard.update(round_card, "P", s.phase, s.left, TagView.next_name("Fetch frenzy"))
+			InviteCard.update(invite_card, s.phase)
+			Controls.set_scoreboard(s.phase == "scores")
+		end
+	elseif kind == "L" then
 		local ok, s = pcall(LoopHost.read, body)
 		if ok then
 			shown = nil
@@ -457,6 +489,14 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 				PairView.say(v.pair, "GOL!", 1.8)
 				PairView.burst(v.pair, TagView.TEAM_COLORS[goal.team] or SAFFRON, 30)
 			end
+			local said = fresh_wall[d.id]
+			if said == "caught" then
+				PairView.say(v.pair, "Caught!", 1.6)
+				PairView.burst(v.pair, MAGENTA, 18)
+			elseif said == "touched" then
+				PairView.say(v.pair, "Pica!", 1.4)
+				PairView.burst(v.pair, SAFFRON, 20)
+			end
 			local finish = fresh_finish
 			if finish and finish.id == d.id then
 				PairView.say(v.pair, `{LoopView.ordinal(finish.place)}!`, 2)
@@ -514,6 +554,8 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	fresh_knot = nil
 	fresh_goal = nil
 	fresh_finish = nil
+	table.clear(fresh_wall)
+	WallView.update(wall_view, dt)
 	FootballView.update(football_view, dt)
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 	camera_shots(dt)

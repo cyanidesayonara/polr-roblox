@@ -30,6 +30,9 @@ export type Scheme = {
 	-- How much every human steps out for a pull (SimWorld.eager); nil
 	-- where this client's world does not step every human.
 	eager: ((amount: number) -> ())?,
+	-- Has each human walk a lane of his own (SimWorld.lanes), nil his own
+	-- route; nil where this client's world does not step every human.
+	lanes: ((lanes: { { vector } }?) -> ())?,
 }
 
 return {}

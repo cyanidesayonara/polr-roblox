@@ -43,6 +43,8 @@ export type SimWorld = {
 	-- A loop every human walks in place of their own (SimWorld.walk), or
 	-- nil while they walk their seat's.
 	walk: { vector }?,
+	-- A lane each (SimWorld.lanes), or nil.
+	lanes: { { vector } }?,
 	-- How much faster a human steps out for a leash pulling him on, at
 	-- most (SimWorld.pace); 0 outside The loop. Set on server and client
 	-- alike, as walk is.
@@ -113,6 +115,7 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 		bodies = {},
 		guests = {},
 		walk = nil,
+		lanes = nil,
 		eager = 0,
 	}
 	for _ = 1, players do
@@ -164,21 +167,15 @@ function SimWorld.new(players: number, layout: Layout.Layout?, options: Options?
 	return w
 end
 
--- Every human walks the loop points round instead of their seat's own
--- route, from its corner nearest them; nil sends each back to their own,
--- likewise. The server and each client call it when a round wants it, so
--- the route never travels: a snapshot names only the corner a human heads
--- for, an index into the same list on both. Calling it again with the
--- same list does nothing.
-function SimWorld.walk(w: SimWorld, points: { vector }?)
-	if w.walk == points then
-		return
-	end
-	w.walk = points
-	for _, h in w.humans do
-		if points then
+-- Sends each human on route_of(i), or back to their own route where
+-- route_of is nil or gives nil; heading for the start of it with
+-- from_start, else for its corner nearest them.
+local function send(w: SimWorld, route_of: ((i: number) -> { vector }?)?, from_start: boolean)
+	for i, h in w.humans do
+		local route = if route_of then route_of(i) else nil
+		if route then
 			h.home = h.home or h.route
-			h.route = points
+			h.route = route
 		elseif h.home then
 			h.route = h.home :: { vector }
 			h.home = nil
@@ -190,10 +187,51 @@ function SimWorld.walk(w: SimWorld, points: { vector }?)
 				best, nearest = d, k
 			end
 		end
-		h.next = nearest
+		h.next = if from_start and route then 1 else nearest
 		h.loop = true
 		h.arrived = #h.route == 0
 	end
+end
+
+-- Every human walks the loop points round instead of their seat's own
+-- route, from its corner nearest them; nil sends each back to their own,
+-- likewise. The server and each client call it when a round wants it, so
+-- the route never travels: a snapshot names only the corner a human heads
+-- for, an index into the same list on both. Calling it again with the
+-- same list does nothing.
+function SimWorld.walk(w: SimWorld, points: { vector }?)
+	if w.walk == points then
+		return
+	end
+	w.walk = points
+	send(
+		w,
+		if points
+			then function()
+				return points
+			end
+			else nil,
+		false
+	)
+end
+
+-- Like walk, but pair i walks lanes[(i - 1) % #lanes + 1] back and forth
+-- from its first point: a lane of its own. A round uses walk or lanes,
+-- never both at once.
+function SimWorld.lanes(w: SimWorld, lanes: { { vector } }?)
+	if w.lanes == lanes then
+		return
+	end
+	w.lanes = lanes
+	send(
+		w,
+		if lanes
+			then function(i: number)
+				return lanes[(i - 1) % #lanes + 1]
+			end
+			else nil,
+		true
+	)
 end
 
 local function fill_bodies(w: SimWorld)
