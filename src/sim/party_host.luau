@@ -118,6 +118,9 @@ export type PartyHost = {
 	-- How the level moved when the last round ended, for the scoreboard.
 	level_move: "up" | "down" | "same",
 	rounds_ended: number,
+	-- The round that ended last: who played it and their scores, for the
+	-- player list's leaderboard (src/server/stats_store.luau).
+	last_result: { ids: { number }, scores: { number } }?,
 	-- The scoreboard's vote for the next round (src/sim/round_vote.luau).
 	vote: RoundVote.Vote,
 }
@@ -591,6 +594,8 @@ function PartyHost.step(h: PartyHost): (string?, string?)
 	local rotated = step_round(h)
 	if not was_resting and playing.rest > 0 then
 		adapt(h, playing.ids, playing.round.scores)
+		h.last_result =
+			{ ids = table.clone(playing.ids), scores = table.clone(playing.round.scores) }
 		if h.locked ~= h.mode then
 			RoundVote.start(h.vote, rotation(h), playable(h), h.mode)
 		end

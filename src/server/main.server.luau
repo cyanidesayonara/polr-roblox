@@ -24,6 +24,7 @@ local Vote = Net:WaitForChild("Vote") :: RemoteEvent
 local Analytics = require(script.Parent:WaitForChild("analytics"))
 local CoPlay = require(script.Parent:WaitForChild("co_play"))
 local GoalStore = require(script.Parent:WaitForChild("goal_store"))
+local StatsStore = require(script.Parent:WaitForChild("stats_store"))
 local Funnel = require(Sim:WaitForChild("funnel"))
 local Goals = require(Sim:WaitForChild("goals"))
 local RoundVote = require(Sim:WaitForChild("round_vote"))
@@ -52,6 +53,7 @@ local function join(player: Player)
 	-- The Friend coat waits on the data store: never hold the join up.
 	task.spawn(CoPlay.join, player)
 	task.spawn(GoalStore.join, player)
+	task.spawn(StatsStore.join, player)
 	if not PartyHost.join(host, player.UserId) then
 		warn(`net: the plaça is full, {player.Name} watches`)
 		return
@@ -111,6 +113,9 @@ RunService.Heartbeat:Connect(function(dt)
 			Net:SetAttribute("Vote", RoundVote.describe(host.vote))
 			if host.rounds_ended ~= rounds_ended then
 				rounds_ended = host.rounds_ended
+				if host.last_result then
+					task.spawn(StatsStore.round_ended, host.last_result)
+				end
 				Net:SetAttribute("BotLevel", BotLevels[host.level])
 				Net:SetAttribute("BotLevelMove", host.level_move)
 			end

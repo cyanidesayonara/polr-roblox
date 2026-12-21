@@ -916,3 +916,14 @@ goes to feel.
     "BARK come on!" (it was the whirl). Bots bark it whenever it would
     work.
     Not checked: anything in Studio.
+48. **The player list's leaderboard.** Built 2026-12-21 while Santtu was
+    away. Roblox's player list shows two columns for each player: Wins,
+    rounds won outright (the one top score among two or more, as the
+    scoreboard's "wins!" reads it), kept between visits in the `Stats1`
+    data store under `user_<id>` (inside Roblox), and Points, every whole
+    point scored this visit. `src/sim/stats.luau` holds the rules,
+    `src/server/stats_store.luau` the leaderstats and the record; the
+    party keeps the last round's players and scores (`last_result`) for
+    it. Bots are not players, so they never show; a bot that wins a round
+    takes nobody's win. Studio without API access starts Wins at 0.
+    Not checked: anything in Studio.
