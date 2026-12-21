@@ -17,7 +17,7 @@ Checked on Windows 11, 2026-12-12. Versions are pinned in `rokit.toml`.
 
 | What | Command |
 |---|---|
-| Tests | `lune run tests/run` (`--fast`, `--tier=scenario`, `--tier=soak`, `--only=<name>`) |
+| Tests | `lune run tests/run` (`--fast`, `--tier=scenario`, `--tier=soak`, `--only=<name>`, `--jobs=4` for four processes) |
 | Rule checks | `lune run tools/check_rules` (also runs in CI) |
 | Golden moments | `lune run tools/golden [list|check|bless]` (`tests/goldens/`, `tests/replays/`) |
 | Format | `stylua src tests tools` (CI runs `--check`) |
@@ -298,3 +298,31 @@ the next `Fake.game` for a second visit); `place.warnings` what the
 scripts warned. When a script calls something the fake lacks, the test
 fails with "attempt to call missing method": add it to `METHODS` in
 `fake_roblox.luau`, as plainly as the test needs.
+
+### Photographs and screen checks (BACKLOG item 55)
+
+`lune run tools/photo` plays the headless game for a while and draws what
+the client shows, as an HTML page (open it in any browser) over a picture
+of the world:
+
+```bash
+lune run tools/photo --round=Tio --at=14 --festive
+```
+
+```bash
+lune run tools/photo --device=a06 --keys=M --press=Goals
+```
+
+`--scores` stops on the scoreboard, `--device=` takes a name from
+`Gui.DEVICES` in `tests/lib/fake_gui.luau`, and `--chrome=<path>` writes a
+PNG too. The dark discs stand for Roblox's own top bar buttons. The world is
+drawn by `tools/lib/raster.luau`, not Roblox: trust the layout, not the
+light. Particles are not drawn and tweens land at once.
+
+`tests/scenario/client_screens_test.luau` looks the same screens over on
+every device: words that do not fit or are under 10 px, buttons under 40 px
+on a touch screen, boxes off the edge, controls lying over each other,
+outlines left behind by faded words.
+
+A script that uses a class or enum the fake does not know fails with
+"not in roblox_api.luau": run `tools/roblox_api.py` (its header says how).

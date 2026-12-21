@@ -1013,7 +1013,7 @@ goes to feel.
     `main.server.luau` and `main.client.luau` in one place, wired through
     the remotes, on a fixed summer day so every run plays the same;
     `Fake.run` steps frames, `Fake.key` presses keys.
-    `tests/scenario/client_game_test.luau` (17 tests, about 2.5 minutes):
+    `tests/scenario/client_game_test.luau` (18 tests, about 2.5 minutes):
     a first visit (title, four pairs, the banner, the leaderboard, no
     warnings); W runs this player's dog; each of the seven rounds plays on
     the client with bots; a round ends with a vote and a key's vote
@@ -1026,3 +1026,40 @@ goes to feel.
     broken `TioView.update` and a menu that ignored RoundsOff each failed
     it. Nothing renders, nothing lays out and Roblox's physics does not
     run, so looks, layout and feel still need Studio.
+55. **The screens, seen and checked without Studio.** Built 2026-12-21
+    while Santtu was away, on `claude/screens-checked`. The headless game
+    (item 54) now holds the scripts to Roblox's real API
+    (`tests/lib/roblox_api.luau`, written by `tools/roblox_api.py` from
+    the public typings): a misspelled property, a wrong type, a missing
+    enum item or a NaN fails a test. `src/` had none of these.
+    `tests/lib/fake_gui.luau` lays the interface out on five screens (a
+    computer, a Galaxy A06, two iPhones, a tablet),
+    `tests/scenario/client_screens_test.luau` looks it over
+    (`tests/lib/gui_check.luau`) and `lune run tools/photo` draws what the
+    client shows (docs/TOOLING.md). Found and fixed:
+    - The title's tagline faded but its outline did not: a navy smear
+      stayed over every round, the scoreboard and the round cards.
+    - The title lay over the round's banner, with speech bubbles on the
+      wordmark. The round's signs, name tags and touch buttons now wait
+      for it.
+    - On phones the menu shrank to about half: buttons 23 px tall, goals
+      in 7 px words. Held sideways, every page now lays out wide at full
+      size, and so does the scoreboard with its vote (it hides the banner,
+      the goals chip and the touch buttons, and skips the countdown strip:
+      the board says "Next: Tag in 3" itself). The invite is a strip along
+      the bottom there.
+    - On a notched phone the parked goal toast showed a sliver at the
+      right edge. It now slides in on the left, under the goals chip,
+      where Roblox's leaderboard on computers does not cover it.
+    - The menu's dim stopped in a hard line under the top bar.
+    - Speech bubbles and name tags kept their computer size on phones, and
+      "Hm?" filled its bubble at 40 px. Speech stops at 26 px and both
+      shrink with the screen.
+    - A player's first round never showed its card. It does now, as the
+      flyover lands.
+    Text widths are Montserrat's, near Roblox's Gotham but not checked
+    against it; the top bar and notch margins are as published or as
+    measured on the A06. Looks, tween timing and particles still need
+    Studio, and the phone check (item 26) still needs a phone.
+    `lune run tests/run --jobs=4` runs the suite on four processes; CI
+    does.
