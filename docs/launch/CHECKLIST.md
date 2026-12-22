@@ -32,9 +32,9 @@ something that takes a day.
 ## Day 1 (Dec 22): decide and playtest
 
 1. **Decision 7.** `docs/DECISIONS.md` says nothing is published before
-   POLR 1 1.83 is on CrazyGames and Santtu says go. On 2026-12-22 CrazyGames
-   was still reviewing it, so this early access needs a new decision that
-   amends 7. Nothing below starts without it.
+   POLR 1 1.83 is on CrazyGames and Santtu says go. The first half is met:
+   it has been live there since 2026-12-21, and `polr-series` has the release
+   as 1.86. Left: Santtu's go. Nothing below starts without it.
 2. **The title (decision 8).** Searched 2026-12-22, nothing with the name:
    - USPTO (all marks, live and dead): none with both "leash" and "party";
    - EUIPO: none for "leash party" (245 for "leash");
