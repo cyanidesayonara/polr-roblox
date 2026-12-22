@@ -20,7 +20,7 @@ local pieces = City.build(solids, true)
 -- The game camera (src/client/camera_rig.luau): OFFSET times a zoom from
 -- ZOOM_MIN to ZOOM_MAX plus the spread pullback's SPREAD_MAX.
 local CAMERA_OFFSET = vector.create(0, 13, 10)
-local ZOOMS = { 0.72, 1, 1.3, 1.55, 1.8 }
+local ZOOMS = { 0.62, 0.8, 1, 1.3, 1.55, 1.8 }
 -- What a part may add to a sim solid's footprint and height before the
 -- leash would seem to pass through it.
 local SLACK = 0.12

@@ -151,7 +151,7 @@ menu = Menu.new(player_gui, {
 		Intro.replay(intro)
 	end,
 	set_zoom = function(z: number)
-		rig.zoom_want = z
+		CameraRig.set_zoom(rig, z)
 	end,
 	show_legend = function(on: boolean)
 		TagView.show_legend(hud, on)

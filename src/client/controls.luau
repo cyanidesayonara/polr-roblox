@@ -20,6 +20,8 @@ local MAGENTA = Color3.fromHex("#e5487a")
 local touch_move = Vector2.zero
 local stick_input: InputObject? = nil
 local stick_origin = Vector2.zero
+local stick_held = false -- a pinch has the fingers
+local hide_stick: (() -> ())? = nil
 local plant_touches: { [InputObject]: boolean } = {}
 local barked = false
 local buttons: { TextButton } = {}
@@ -85,8 +87,14 @@ local function build_touch(parent: Instance)
 	knob.Visible = false
 	round(knob)
 	knob.Parent = gui
+	hide_stick = function()
+		stick_input = nil
+		touch_move = Vector2.zero
+		ring.Visible = false
+		knob.Visible = false
+	end
 	zone.InputBegan:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.Touch or stick_input then
+		if input.UserInputType ~= Enum.UserInputType.Touch or stick_input or stick_held then
 			return
 		end
 		stick_input = input
@@ -109,10 +117,7 @@ local function build_touch(parent: Instance)
 	end)
 	UserInputService.TouchEnded:Connect(function(input)
 		if input == stick_input then
-			stick_input = nil
-			touch_move = Vector2.zero
-			ring.Visible = false
-			knob.Visible = false
+			(hide_stick :: () -> ())()
 		end
 		plant_touches[input] = nil
 	end)
@@ -150,6 +155,14 @@ function Controls.init(player_gui: Instance)
 			barked = true
 		end
 	end)
+end
+
+-- While two fingers pinch (camera_rig.luau), neither steers.
+function Controls.hold_stick(on: boolean)
+	stick_held = on
+	if on and hide_stick then
+		hide_stick()
+	end
 end
 
 local function show_buttons()
