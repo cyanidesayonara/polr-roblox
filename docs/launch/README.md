@@ -108,10 +108,6 @@ picture). A capture of people playing, from a 1920x1080 Studio or client
 window, is still worth adding. Leave each thumbnail live at least 7 days
 before judging it, as the personalization needs that long.
 
-`thumb-1-crossed-leashes.jpg`, `thumb-2-fountain-tug.jpg` and
-`thumb-3-placa.jpg` are Studio captures from before the city and the new
-Millie. Do not upload them.
-
 ## Gameplay video
 
 `out/launch/gameplay-draft.mp4` (30 s, 1920x1080, no sound, not in git):

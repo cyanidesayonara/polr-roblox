@@ -1153,5 +1153,11 @@ goes to feel.
     draws three posed scenes from the game's own figures and city (the
     whirl, crossed leashes, all nine dogs), each plain and for Christmas,
     into `docs/launch/`. `tools/lib/staging.luau` poses pairs and leashes
-    for them and for the icon. Santtu's look pending; the three old Studio
-    captures can go on Santtu's word.
+    for them and for the icon. The three old Studio
+    captures are gone, at Santtu's word.
+60. **Lighter pairs.** Built 2026-12-22: a dog and her human (60 to 72
+    parts in winter clothes) move in one `BulkMoveTo` a frame, as the city
+    already did, not one engine call a part; Tofu too. Parts under 14 cm
+    cast no shadow: about 37 of 65 a pair still do. Places are unchanged
+    to 0.01 mm over 15 s of play. `tests/client/bulk_move_test.luau` keeps
+    it so. What it saves on a phone is unmeasured until the soak (item 26).
