@@ -10,7 +10,8 @@
 -- name in tests/lib/fake_gui.luau), --festive, --skip (past the title),
 -- --keys=A,B (tapped at the end, a second before the picture), --press=
 -- (a button's words, tapped after the keys), --hold=W, --scores (stop on the
--- scoreboard, --at seconds into it), --ss (sharper), --out= (default
+-- scoreboard, --at seconds into it), --ss (sharper), --zoom=0.8 (the play
+-- camera that much of its distance away), --out= (default
 -- out/photo/<round>.html).
 -- Writes the HTML page and its world picture; with a Chrome at --chrome=, a
 -- PNG of the page too.
@@ -93,6 +94,14 @@ if flags.press then
 	end
 	assert(found, `no button says {flags.press}`)
 	Fake.run(place, 0.5)
+end
+
+if flags.zoom then
+	-- Along its own line of sight to the paving, as the wheel moves it.
+	local camera = place.workspace.CurrentCamera
+	local eye, look = camera.CFrame.Position, camera.CFrame.LookVector
+	local back = eye.Y / -look.Y * (1 - (tonumber(flags.zoom) or 1))
+	camera.CFrame += look * back
 end
 
 local out = flags.out or `out/photo/{string.lower(round)}.html`

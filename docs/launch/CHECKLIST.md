@@ -92,7 +92,8 @@ something that takes a day.
     - icon: 512 by 512, needed before going public. Drafts:
       `icon-christmas.png` (hat, scarf and lights) until Reis, then
       `icon.png`. Upload one and set a reminder for 7 January to swap;
-    - thumbnails: `thumb-1-crossed-leashes.jpg` at least. Each upload is
+    - thumbnails: `thumb-1-crossed-leashes.jpg` at least. All three
+      show the old Millie: take new ones in Studio first. Each upload is
       moderated, usually within minutes.
 14. **Go public.** Creator Hub, the experience, Settings or the
     privacy toggle: Public. Then play it once from a phone that is not
