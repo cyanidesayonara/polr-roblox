@@ -1117,3 +1117,18 @@ goes to feel.
     and need a Studio session. `docs/SERIES.md` still describes PoLR 1's
     Millie; the PoLR 2 sheet is newer. The parts' cost on a
     phone needs the soak (item 26).
+57. **Nine dogs.** Built 2026-12-22, at Santtu's ask (decision 16):
+    `src/client/breeds.luau` has Pipa, Mochi, Bruna, Tito, Perla and Duna
+    from PoLR 1 and the corgi and bichon from PoLR 2's sheet, 31 to 43 parts
+    each and no uploaded assets. Looks alone: the sim knows one dog. Goals earn
+    them (`Goals.REWARDS`: something for every goal from the 2nd to the
+    12th, collars included). The menu's Dogs page (`dogs_page.luau`,
+    `dog_portrait.luau`) shows each in a ViewportFrame. The client asks over
+    Net's `PickDog`; the server checks the goals, sets the player's `Dog`
+    attribute for everyone to see, and saves the pick beside the goals when
+    they leave. Net's `EveryDog` attribute opens all of them in Studio only.
+    The leash is now drawn to each dog's own collar; the sim's clip has not
+    moved. Bots are still Millie, and the bot called Bruna is now Boira.
+    `lune run tools/photo --goals=6 --dog=Bruna` photographs them.
+    Still open: names for the corgi and the bichon (Santtu's to give), barks
+    of their own, and a look in Studio at the portraits' light.
