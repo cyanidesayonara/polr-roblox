@@ -70,7 +70,7 @@ something that takes a day.
 9. **Publish privately.** File, Publish to Roblox, a new experience,
    named after the title from step 2. Leave it Private.
    Created 2026-12-22 (place 128697640891383), private, with its page text.
-   Left: the build with the new name, and the server size, still 50.
+   Server size set to 8 on 2026-12-23. Left: the build with the new name.
    Then in the Creator Hub, the place's settings: server size 8 (the
    plaça seats eight pairs; bots fill to four).
 10. **Phone check** (BACKLOG item 26), on the OnePlus 7T Pro through the
