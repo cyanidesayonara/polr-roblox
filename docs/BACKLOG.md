@@ -1161,3 +1161,14 @@ goes to feel.
     cast no shadow: about 37 of 65 a pair still do. Places are unchanged
     to 0.01 mm over 15 s of play. `tests/client/bulk_move_test.luau` keeps
     it so. What it saves on a phone is unmeasured until the soak (item 26).
+61. **Safe saves, and no flicker.** Built 2026-12-22, from a look at what a
+    hostile or unlucky client can do to the server before strangers join.
+    Inputs, votes and broken messages were already made safe. Changed:
+    `src/server/store.luau` holds every data store call, tries a failed one
+    twice more (after 1 and 3 s) and has a closing server wait for writes
+    under way. A goal the store never took goes with the next goal, on
+    leaving or on closing. A dog changes at most once a second
+    (`PICK_GAP` in `goal_store.luau`), to the last one asked
+    for: each change makes every client build her afresh. Tested in
+    `tests/scenario/saves_test.luau`. Goals stay the client's word, as they
+    earn looks alone.
