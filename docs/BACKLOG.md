@@ -1063,3 +1063,38 @@ goes to feel.
     Studio, and the phone check (item 26) still needs a phone.
     `lune run tests/run --jobs=4` runs the suite on four processes; CI
     does.
+56. **Real people together, and Millie herself.** Built 2026-12-21, on
+    `claude/people-and-millie`. `tests/lib/fake_party.luau` runs the
+    server as shipped and a machine for every guest, each with a screen,
+    frame rate, ping and jitter; until now every headless test had one
+    person and bots. `tests/scenario/people_test.luau` (6 tests): two
+    unlike machines agree on where everyone is; joining mid-round and
+    leaving; a full plaça of eight; a ninth person; a two-second stall;
+    one scoreboard and one vote on both screens. Found and fixed:
+    - A ninth person got no dog and no word why, and never got a seat even
+      after someone left. They now wait in line (`PartyHost.leave` seats
+      whoever waited longest) and read "The square is full. You play when
+      someone leaves."
+    - Eight people cost each of them 97 to 100 KB/s. Past four pairs
+      snapshots go out less often (`NetServer.snapshot_every`; 10 a second
+      at eight), so it stays at about 49. A player's own dog moves as
+      before; other dogs' sharpest turns catch up faster (13.6 m/s at most
+      in place of 8.8, for a dog on a 250 ms ping).
+    - The fountain's water lay level with the block under it and
+      flickered. `lune run tools/film` showed it: the same camera as
+      tools/photo, as a video, with two screens side by side if asked.
+    Millie (`src/client/millie.luau`) is redrawn in blocks after Path of
+    Leash Resistance 2's character sheet (Santtu, 2026-12-22): lean and
+    long-legged, her neck up and the collar showing, a grey face down a
+    long muzzle to a sandy beard, amber eyes, one ear tip forward and one
+    out, a tail carried high. She looks about when she stands, and turns
+    round when she doubles back, where she used to flip in one frame. A rounded
+    version with tufts of fur was tried and dropped: Santtu prefers
+    blocks, and the tufts read as anything but fur. The human is unchanged.
+    She is 39 parts, up from 28, still no uploaded assets.
+    Still open: bots stand and push at a taut leash for up to 6 s, 3% of
+    their time in Square football and 1% in Tag (measured over 3 seeds of
+    90 s). `docs/SERIES.md` still describes PoLR 1's
+    Millie; the PoLR 2 sheet is newer.
+    `tools/icon.luau` draws the old stand-in figure. The parts' cost on a
+    phone needs the soak (item 26).

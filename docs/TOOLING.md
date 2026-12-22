@@ -326,3 +326,20 @@ outlines left behind by faded words.
 
 A script that uses a class or enum the fake does not know fails with
 "not in roblox_api.luau": run `tools/roblox_api.py` (its header says how).
+
+### Films, and several people at once (BACKLOG item 56)
+
+`lune run tools/film` makes an MP4 the same way, every dog walked by the
+game's bots; it needs ffmpeg and node with Playwright:
+
+```bash
+lune run tools/film --round=Tag --friend=a06 --seconds=5
+```
+
+`--friend=` films a second person's screen beside the first, in the same
+game. These are for us to look at: our renderer is not Roblox, so never
+publish one as footage of the game.
+
+`tests/lib/fake_party.luau` is the way to test several people:
+`Party.new`, `Party.join` with a name, device, `ping`, `jitter` and `fps`,
+`Party.leave` and `Party.run`.
