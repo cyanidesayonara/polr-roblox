@@ -1102,9 +1102,13 @@ goes to feel.
     on. Stuck time over 3 seeds of 90 s fell from 3.1% to 0.3% in Square
     football, 0.9% to 0.0% in Tag and 0.3% to 0.0% in Tangle; tags over 4
     seeds of 75 s rose from 13 to 21, so bots play Tag a little harder.
-    Still open: the play camera on a phone draws Millie about 25 px tall and
-    a phone cannot zoom; `lune run tools/photo --zoom=0.8` shows it closer,
-    for Santtu to pick. The launch thumbnails and video show the old Millie
+    The play camera starts 20% closer on a phone (Santtu picked it from
+    pictures, 2026-12-22; `lune run tools/photo --zoom=` makes them): Millie
+    was about 25 px tall. Two fingers put down together pinch to zoom; a
+    thumb on the stick and one on a button never do. The menu's Camera
+    setting still offers Normal, Close and Far, from the phone's own normal.
+    Untried on a real phone.
+    Still open: the launch thumbnails and video show the old Millie
     and need a Studio session. `docs/SERIES.md` still describes PoLR 1's
     Millie; the PoLR 2 sheet is newer. The parts' cost on a
     phone needs the soak (item 26).
