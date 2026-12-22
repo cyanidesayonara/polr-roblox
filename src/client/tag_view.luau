@@ -145,6 +145,11 @@ function TagView.set_away(view: TagView, away: boolean, watching: boolean)
 	view.away.Visible = away or watching
 end
 
+-- A round is on and the line under the banner is free (first_steps.luau).
+function TagView.calm(view: TagView): boolean
+	return view.phase == "playing" and view.chips and not view.away.Visible
+end
+
 function TagView.show_legend(view: TagView, on: boolean)
 	view.legend_hidden = not on
 	view.legend.Visible = on

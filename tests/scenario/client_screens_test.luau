@@ -64,6 +64,51 @@ for _, device in DEVICES do
 	end)
 end
 
+-- The first minute's line, and what a phone's screen points at.
+local function first_steps(place: any): (any, any, any)
+	local controls = place.player_gui:FindFirstChild("LeashControls")
+	local plant
+	for _, b in controls and controls:GetChildren() or {} do
+		if b.ClassName == "TextButton" and b.Text == "PLANT" then
+			plant = b
+		end
+	end
+	return place.player_gui:FindFirstChild("FirstSteps"):FindFirstChildOfClass("TextLabel"),
+		controls and controls:FindFirstChild("Ghost"),
+		plant
+end
+
+T.test("a new player on a phone is shown the stick, then Plant", function()
+	local place = Fake.game({ device = "a06" })
+	local label, ghost, plant = first_steps(place)
+	Fake.run(place, 7.5)
+	T.eq(label.Visible, false, "the round's card first")
+	Fake.run(place, 4)
+	T.eq(label.Text, "Slide your left thumb to run")
+	T.eq(label.Position.Y.Offset, 6, "just under the top bar, off their dog")
+	T.eq(ghost.Visible, true, "the stick shows itself")
+	clean(place, "the first line")
+	Fake.key(place, "W", true) -- the fake has no thumbs
+	Fake.run(place, 1.2)
+	Fake.key(place, "W", false)
+	Fake.run(place, 1)
+	T.eq(label.Text, "Hold PLANT to plant your paws")
+	T.eq(ghost.Visible, false)
+	T.eq(plant:FindFirstChildOfClass("UIStroke").Enabled, true, "Plant has a rim")
+	clean(place, "the second line")
+end)
+
+T.test("someone with goals done before is shown nothing", function()
+	local place = Fake.game({ device = "a06" })
+	place.player:SetAttribute("Goals", "tag")
+	local label, ghost = first_steps(place)
+	local seen = false
+	Fake.run(place, 14, function()
+		seen = seen or label.Visible or ghost.Visible
+	end)
+	T.eq(seen, false)
+end)
+
 T.test("on a phone the invite takes a strip and the scoreboard makes room", function()
 	local place = Fake.game({
 		device = "a06",

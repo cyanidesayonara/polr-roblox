@@ -25,6 +25,11 @@ local hide_stick: (() -> ())? = nil
 local plant_touches: { [InputObject]: boolean } = {}
 local barked = false
 local buttons: { TextButton } = {}
+-- What a new player is shown (Controls.point): a stick working by itself,
+-- and a rim that pulses round a button.
+local ghost: Frame? = nil
+local ghost_knob: Frame? = nil
+local rims: { [string]: UIStroke } = {}
 local scoreboard_up, title_up = false, false
 
 local function round(frame: GuiObject)
@@ -137,7 +142,38 @@ local function build_touch(parent: Instance)
 			barked = true
 		end
 	end)
+	for name, b in { plant = plant, bark = bark } do
+		local rim = Instance.new("UIStroke")
+		rim.Color = INK
+		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rim.Enabled = false
+		rim.Parent = b
+		rims[name] = rim
+	end
+	local base = ring:Clone()
+	base.Name = "Ghost"
+	base.AnchorPoint = Vector2.new(0, 1)
+	base.Position = UDim2.new(0, 60, 1, -36)
+	base.Parent = gui
+	local thumb = knob:Clone()
+	thumb.Visible = true
+	thumb.Parent = base
+	ghost, ghost_knob = base, thumb
 	gui.Parent = parent
+end
+
+-- Points at the stick ("run"), a button ("plant", "bark") or nothing, on a
+-- touch screen. Call every frame while it should.
+function Controls.point(at: string?)
+	local t = os.clock()
+	if ghost and ghost_knob then
+		ghost.Visible = at == "run" and stick_input == nil
+		ghost_knob.Position = UDim2.fromScale(0.5 + 0.35 * math.sin(t * 3), 0.5)
+	end
+	for name, rim in rims do
+		rim.Enabled = name == at
+		rim.Thickness = 5 + 2 * math.sin(t * 6)
+	end
 end
 
 -- Keyboard and gamepad hints live in the round HUD's legend

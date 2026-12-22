@@ -41,6 +41,7 @@ local Controls = require("./controls")
 local FestiveCity = require("./city/festive")
 local WinterWear = require("./winter_wear")
 local FetchView = require("./fetch_view")
+local FirstSteps = require("./first_steps")
 local FootballView = require("./football_view")
 local Goals = require(Sim:WaitForChild("goals"))
 local GoalsView = require("./goals_view")
@@ -132,6 +133,7 @@ local intro = Intro.new(player_gui)
 Controls.init(player_gui)
 local hud = TagView.new(player_gui, player.UserId)
 local round_card = RoundCard.new(player_gui)
+local first_steps = FirstSteps.new(player_gui)
 local goals = Goals.new()
 local menu: Menu.Menu
 local GoalDone = Net:WaitForChild("GoalDone") :: RemoteEvent
@@ -142,8 +144,10 @@ end, function(id: string)
 	GoalDone:FireServer(id)
 end)
 -- Goals finished on earlier visits, as the server loads them.
+local goals_saved: { string } = {}
 local function restore_goals()
-	GoalsView.restore(goals_view, Goals.read(player:GetAttribute("Goals")))
+	goals_saved = Goals.read(player:GetAttribute("Goals"))
+	GoalsView.restore(goals_view, goals_saved)
 end
 player:GetAttributeChangedSignal("Goals"):Connect(restore_goals)
 local function say_away()
@@ -520,6 +524,15 @@ end
 
 RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local x, z, plant, bark = Controls.read()
+	FirstSteps.update(
+		first_steps,
+		dt,
+		math.sqrt(x * x + z * z),
+		plant,
+		bark,
+		hud.gui.Enabled and TagView.calm(hud) and not round_card.card.Visible and not menu.open,
+		#goals_saved > 0
+	)
 	if bark then
 		bark_pending = true
 	end
