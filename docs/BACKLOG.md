@@ -1107,6 +1107,11 @@ goes to feel.
     was about 25 px tall. Two fingers put down together pinch to zoom; a
     thumb on the stick and one on a button never do. The menu's Camera
     setting still offers Normal, Close and Far, from the phone's own normal.
+    A phone's round now sits in the top bar (`src/client/phone_bar.luau`):
+    the time, what to do and your points between Menu and the collar, which
+    is its color alone. The big banner comes up for 2.2 s when its color
+    changes (a new round, your turn at being it, la iaia looking), and the
+    goals chip is gone from phones; the menu has the count.
     Untried on a real phone.
     Still open: the launch thumbnails and video show the old Millie
     and need a Studio session. `docs/SERIES.md` still describes PoLR 1's
