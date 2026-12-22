@@ -12,33 +12,45 @@ checks for creators (two-step verification, and sometimes an ID or age
 check). Check the Creator Hub's dashboard on day 1 in case it asks for
 something that takes a day.
 
+**Who can play, from Roblox's own pages** (read 2026-12-22:
+[Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select),
+[Publishing](https://create.roblox.com/docs/production/publishing/publish-games-and-places)):
+
+- **Before release:** up to 10 invited friends can preview it (Studio, File,
+  Invite early testers), with a watermark.
+- **At release:** age-checked players of 16 and over, and trusted friends.
+  Needs an account at least two days old, an age check and one question of
+  the questionnaire. Manage Audience has a Friends switch: on, only friends
+  can play. Advanced Settings can keep the game out of recommendations.
+- **Under 16:** needs a government ID check, two-step verification, the
+  whole questionnaire, a refundable one-time fee of 1,000 Robux (or two
+  months of Plus or Premium), a safety review and 100 different plays by
+  highly engaged players of 16 and over within 60 days. Such a player has,
+  among other things, bought something on Roblox in the last 60 days, so
+  friends new to Roblox will not count.
+
 ## Day 1 (Dec 22): decide and playtest
 
-1. **Decision 7.** `docs/DECISIONS.md` says nothing is published before
-   POLR 1 1.83 is on CrazyGames and Santtu says go. Either that has
-   happened, or this early access needs a new decision that amends 7.
-   Nothing below starts without one of the two.
-2. **The title (decision 8).** "Leash Party" waits on a trademark search
-   and a check for Roblox games with the name. Fifteen minutes:
-   - search Roblox's Discover for "Leash Party" and "Leash";
-   - search the EUIPO's eSearch and the USPTO's trademark search for
-     "Leash Party" in classes 9, 28 and 41 (games, toys, entertainment).
-   A clash means a new title, which changes the wordmark
-   (`src/client/intro.luau`) and the description: tell the agent.
-3. **Playtest** the combined branch `claude/festive-edison-ohuozs` with
-   `docs/playtest-2026-12-21.md`, in Studio and with the phone
-   simulator. Send back a verdict per section: works, broken or "off for
-   launch".
+1. **Decision 7.** Done: Santtu said go on 2026-12-22 (decision 17).
+2. **The title (decision 18).** Done: "Leash Fiesta: A Path of Leash
+   Resistance Game", saved on Roblox 2026-12-23. Searched the day before:
+   - USPTO (all marks, live and dead): none with both "leash" and "fiesta";
+   - EUIPO: none for "leash fiesta";
+   - Roblox's game search: none.
+   These are searches for the words, not a lawyer's opinion, and national
+   registers outside the US were not searched. The series' name has a near
+   match: THE PATH OF LEASHED RESISTANCE, US serial 90257607, live, class
+   41, for physical fitness instruction, not games.
+3. **Playtest.** Done (Santtu, 2026-12-22: fun). Section by section it is
+   still in `docs/playtest-2026-12-21.md`, for `main`.
 4. **Rounds that fail** do not hold up the launch: they go off with the
    launch-day switch (below). Fetch frenzy can never go off; it is the
    round a lone player plays.
 
 ## Day 2 (Dec 23): merge, publish privately, phone
 
-5. **Merge.** The agent opens one pull request per feature that passed,
-   each with its feel card; Santtu's playtest is its verdict. Merge them
-   to `main` in the order the playtest guide lists them.
-6. **Build the place** from `main`: `rojo build -o leash-party.rbxl`,
+5. **Merge.** Done 2026-12-22, pull request 66.
+6. **Build the place** from `main`: `rojo build -o leash-fiesta.rbxl`,
    then open it in Studio.
 7. **Set Net's attributes** (ReplicatedStorage, Net, Properties,
    Attributes):
@@ -57,6 +69,8 @@ something that takes a day.
      products (`Coats.PASS_ID` stays 0).
 9. **Publish privately.** File, Publish to Roblox, a new experience,
    named after the title from step 2. Leave it Private.
+   Created 2026-12-22 (place 128697640891383), private, with its page text.
+   Server size set to 8 on 2026-12-23. Left: the build with the new name.
    Then in the Creator Hub, the place's settings: server size 8 (the
    plaça seats eight pairs; bots fill to four).
 10. **Phone check** (BACKLOG item 26), on the OnePlus 7T Pro through the

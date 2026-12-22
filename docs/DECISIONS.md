@@ -25,7 +25,7 @@ Each says who decided and when.
 7. **Publishing waits for POLR 1.** Kickoff: nothing is published and no ad
    money spent before POLR 1 1.83 is on CrazyGames and Santtu says go. It
    does not block the spike.
-8. **Working title: Leash Party.** Santtu, 2026-12-12. Subtitle "a Path
+8. **Working title: Leash Party (replaced by 18).** Santtu, 2026-12-12. Subtitle "a Path
    of Leash Resistance game". Short and easy for kids to search and spell;
    "Fiesta" was set aside as Spanish in a Catalan plaça. Pending a
    trademark search and a check for Roblox games already using the name;
@@ -108,3 +108,14 @@ Each says who decided and when.
     lineup (corgi, galgo, bichon, podenco). Finished goals earn PoLR 1's
     six other dogs, with their names and coats, and Pep the corgi and
     Lola the bichon of PoLR 2, names both games share. Cosmetic: never bought, no gameplay edge.
+17. **Early access before Christmas (7 is met).** Santtu, 2026-12-22. POLR 1
+    is on CrazyGames and Santtu said go: Leash Party is published privately
+    on 23 December and publicly on 24 December if the phone test passes. No
+    ads, nothing for sale and nothing paid to Roblox: 16 and over needs no
+    fee. The step to under 16, with its refundable fee, is decided later.
+18. **The name is Leash Fiesta (replaces 8).** Santtu, 2026-12-23. Roblox
+    refused to save "Leash Party" as a game's name; it gives no reason. It
+    accepted "Leash Fiesta: A Path of Leash Resistance Game", which is the
+    title on the page. The logo says LEASH FIESTA. Names inside the game
+    stay Catalan. The repo, and this game's file name and label in
+    polr-series, keep their names.

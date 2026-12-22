@@ -1,11 +1,11 @@
 --!strict
 -- A dog and her human as a handful of Studio parts, posed each frame from
 -- the sim. The dog is Millie (src/client/millie.luau) or another the player
--- earned (src/client/breeds.luau), her collar in the pair's color; she squats when she plants, and looks about when she
--- stands. The human is the series' default "him" (brown hair, blue shirt,
--- slate trousers, off-white sneakers), eyes on the phone, the leash reel
--- where the sim holds it. Bubbles over their heads say what the leash
--- conversation is doing.
+-- earned (src/client/breeds.luau), her collar in the pair's color; she
+-- squats when she plants, and looks about when she stands. The human is the
+-- series' default "him" (brown hair, blue shirt, slate trousers, off-white
+-- sneakers), eyes on the phone, the leash reel where the sim holds it.
+-- Bubbles over their heads say what the leash conversation is doing.
 local Breeds = require("./breeds")
 local DogCharacter = require("./dog_character")
 local Millie = require("./millie")

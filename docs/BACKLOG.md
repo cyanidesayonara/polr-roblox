@@ -705,7 +705,7 @@ goes to feel.
       fountain's jet bobs, and a tree canopy fades while it hides this
       player's pair. Afternoon light: clock 14.5, navy-tinted ambient,
       haze, a warm grade, light bloom and clouds.
-    - **The title** (`src/client/intro.luau`): the LEASH PARTY wordmark
+    - **The title** (`src/client/intro.luau`): the LEASH FIESTA wordmark
       (docs/SERIES.md: LEASH in its red, PARTY in the ink, cream rims,
       brown drop, a slight upward tilt) and "Your human is on the phone.
       The leash is yours." over a 6.5 s flyover from the rooftops that
@@ -962,7 +962,7 @@ goes to feel.
     `icon-christmas.png`. `tools/icon.luau` draws the scene with the
     headless renderer from the game's own figures (redrawn 2026-12-22):
     Millie with the sun on her face, her leash up to your human, Tofu on
-    the fountain's rim and the plaça behind. `tools/icon_wordmark.py` sets LEASH PARTY over
+    the fountain's rim and the plaça behind. `tools/icon_wordmark.py` sets LEASH FIESTA over
     it in Bricolage Grotesque (OFL, fetched, not in the repo). Checked by
     eye at 512, 150, 100 and 50 px. Open: the series line is left off at
     icon size (docs/SERIES.md asks for it near the title); nothing is
@@ -1114,8 +1114,7 @@ goes to feel.
     goals chip is gone from phones; the menu has the count.
     Untried on a real phone.
     Still open: the launch video shows the old Millie and needs a Studio
-    session (the thumbnails: item 59). `docs/SERIES.md` still describes PoLR 1's
-    Millie; the PoLR 2 sheet is newer. The parts' cost on a
+    session (the thumbnails: item 59). The parts' cost on a
     phone needs the soak (item 26).
 57. **Nine dogs.** Built 2026-12-22, at Santtu's ask (decision 16):
     `src/client/breeds.luau` has Pipa, Mochi, Bruna, Tito, Perla and Duna
@@ -1172,3 +1171,10 @@ goes to feel.
     for: each change makes every client build her afresh. Tested in
     `tests/scenario/saves_test.luau`. Goals stay the client's word, as they
     earn looks alone.
+62. **The shared rules.** Taken on 2026-12-22 (`RULES.md` and `PLAN.md` in
+    `polr-series`, issue 8 there): `AGENTS.md` keeps only what is this
+    game's own, and CI refuses a commit that credits a tool.
+    Still open, small: Tofu's harness is `#d6408f` and the series' pink is
+    `#ed3385`; Millie's collar is `#c8291f` and the series' red `#b82924`.
+    Compare them in the game's light before changing either, then redraw the
+    icon and thumbnails with them.

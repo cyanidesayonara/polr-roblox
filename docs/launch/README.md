@@ -12,9 +12,8 @@ describes only what is in the game. Updated 2026-12-21 for the Christmas
 early access (`CHECKLIST.md`): the round list must match the rounds left
 on, so drop the line of any round in `RoundsOff`.
 
-**Title (working):** Leash Party. The title is still an open question in
-docs/PLAN.md (a trademark search and how it names its link to POLR), so
-settle it before publishing (`CHECKLIST.md`, step 2).
+**Title:** Leash Fiesta: A Path of Leash Resistance Game (decision 18;
+Roblox accepted it on 2026-12-23).
 
 **Short description (first lines, which show on the game page):**
 
@@ -22,37 +21,30 @@ settle it before publishing (`CHECKLIST.md`, step 2).
 > your paws and whirl round lampposts in a sunny Barcelona plaça, in quick
 > party rounds that change every few minutes. Early access.
 
-**Full description:**
+**Full description** (under 900 characters: the page is said to take about
+1,000):
 
-> You are a dog on a leash, and your human is on the other end. Every pair
-> in the plaça is tied together by a real rope: pull and your human
-> stumbles after you, plant your paws and they swing round you, circle a
-> lamppost and the leash wraps it.
+> You are a dog on a leash, and your human is on the other end. Run,
+> plant your paws and whirl round lampposts in a sunny Barcelona plaça
+> (square). The leash is a real rope: it wraps, tangles and pulls.
 >
-> Rounds change every few minutes, and the scoreboard lets you vote for
-> the next one:
+> Quick rounds, and you vote for the next one:
 >
-> - Fetch frenzy: dig up bones and balls and bring them back to your human.
-> - Tag: one dog is it. Touch another dog, or wrap your leash round their
->   human, to pass it on.
-> - Tangle: score while your leash crosses the others'. The more knots,
->   the more points.
-> - Square football: two teams, one big ball, two goals.
-> - The loop: walk your human three laps round the plaça before the
->   others. Bark "Come on!" to hurry them along.
-> - Pica paret: get your human to la iaia's wall while her back is
->   turned, and bark to freeze them when she looks.
-> - Tió de Nadal: sing to the Christmas log and carry his presents home.
+> - Fetch frenzy: dig up bones and bring them home
+> - Tag: touch a dog, or wrap your leash round their human
+> - Tangle: more knots, more points
+> - Square football: two teams, one big ball
+> - The loop: three laps, human in tow
+> - Pica paret: freeze when la iaia looks
+> - Tió de Nadal: bark by the Christmas log, then grab his presents
 >
-> Whirl round a lamppost and let go to fling your human across the square.
-> Bot dogs fill the plaça when it is quiet, and they get better as you do.
-> Win rounds for the leaderboard, finish goals for new dogs and collars, and
-> through Reis (6 January) the plaça has its Christmas lights up.
+> Finish goals to earn new dogs and collars. Bot dogs fill the plaça
+> when it is quiet. Invite a friend and you both get the Friend coat.
 >
-> Controls: WASD or the stick to run, Space or Plant to plant and dig, E
-> or Bark to bark. Works on phones, tablets and computers.
+> WASD or stick to run, Space or PLANT to plant, E or BARK to bark.
+> Phone, tablet and computer.
 >
-> Invite a friend and you both get the Friend coat.
+> Early access. A Path of Leash Resistance game.
 
 **Genre:** Party and casual, with minigames as the subgenre if the
 Creator Hub list offers it. Check the current list when publishing, as the
@@ -76,7 +68,7 @@ says where to get the font):
 
 | File | Shows | When |
 |---|---|---|
-| `icon.png` | Millie planted on the plaça's paving, her red leash up to your human on the phone; LEASH PARTY above | All year |
+| `icon.png` | Millie planted on the plaça's paving, her red leash up to your human on the phone; LEASH FIESTA above | All year |
 | `icon-christmas.png` | The same with her hat, his beanie and scarf and the plaça's lights | Until Reis (6 January) |
 
 Both read at 100 px. The figures are stand-ins built from

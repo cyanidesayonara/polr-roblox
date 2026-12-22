@@ -6,6 +6,26 @@ on:
     branches: [main]
 
 jobs:
+  # RULES.md in polr-series: commits are Santtu's alone. A pull request is
+  # checked at its own head, not at GitHub's merge of it.
+  attribution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: No co-author or tool attribution in any commit
+        run: |
+          pattern='^(co-authored-by|generated-by|assisted-by|made-with|claude-session):|generated with \[|noreply@anthropic|cursoragent@'
+          found="$(git log --format='%h %s' -i -E --grep="$pattern" HEAD)"
+          if [ -n "$found" ]; then
+            echo "Commits that credit a tool:"
+            echo "$found"
+            exit 1
+          fi
+
   checks:
     runs-on: ubuntu-latest
     steps:

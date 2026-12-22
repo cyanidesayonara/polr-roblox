@@ -1,7 +1,7 @@
 --!strict
 -- The game's look on screen, in one place: the trencadís palette
 -- (docs/SERIES.md), fonts, panels, buttons that press and lift and the
--- LEASH PARTY wordmark built from text: LEASH in the leash red, PARTY in
+-- LEASH FIESTA wordmark built from text: LEASH in the leash red, FIESTA in
 -- the ink, every letter rimmed in cream over a warm brown drop, tilted
 -- slightly up toward the leash's pull.
 local TweenService = game:GetService("TweenService")
@@ -248,7 +248,7 @@ local function logo_word(parent: Instance, word: string, color: Color3, y: numbe
 	UiKit.stroke(face, UiKit.LOGO_RIM, 4)
 end
 
--- The LEASH PARTY wordmark, about width px wide, with the series line
+-- The LEASH FIESTA wordmark, about width px wide, with the series line
 -- above it (docs/SERIES.md).
 function UiKit.logo(parent: Instance, width: number): Frame
 	local f = Instance.new("Frame")
@@ -268,7 +268,7 @@ function UiKit.logo(parent: Instance, width: number): Frame
 	line.Name = "Series"
 	UiKit.stroke(line, UiKit.LOGO_RIM, 2.5)
 	logo_word(f, "LEASH", UiKit.LOGO_RED, 0.13, 0.5)
-	logo_word(f, "PARTY", UiKit.LOGO_INK, 0.6, 0.38)
+	logo_word(f, "FIESTA", UiKit.LOGO_INK, 0.6, 0.38)
 	f.Parent = parent
 	return f
 end
