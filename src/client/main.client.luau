@@ -681,9 +681,12 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	camera_shots(dt)
 	title_screen()
 	local cam = workspace.CurrentCamera.CFrame.Position
-	local scared = Ambient.update(ambient, dt, cam, dogs, { focus_dog, focus_human })
+	local scared, herder = Ambient.update(ambient, dt, cam, dogs, { focus_dog, focus_human })
 	if own_dog_index > 0 and (scared[own_dog_index] or 0) > 0 then
 		GoalsView.note(goals_view, "pigeons")
+	end
+	if own_dog_index > 0 and herder == own_dog_index then
+		GoalsView.note(goals_view, "tofu")
 	end
 	if hud.phase == "scores" and hud.winner == player.UserId and hud.scores_since ~= won_at then
 		won_at = hud.scores_since

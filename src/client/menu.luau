@@ -301,7 +301,7 @@ local function goals_page(m: Menu)
 	collars.LayoutOrder = 1
 	-- Wide, Back takes the cell after the last goal.
 	local cells = if m.wide
-		then grid(m.body, 2, 4, 48, math.ceil((#Goals.LIST + 1) / 4))
+		then grid(m.body, 2, 5, 48, math.ceil((#Goals.LIST + 1) / 5))
 		else grid(m.body, 2, 2, 35, math.ceil(#Goals.LIST / 2))
 	local on = m.hooks.rounds_on()
 	for i, g in Goals.LIST do

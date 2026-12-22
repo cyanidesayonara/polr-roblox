@@ -204,7 +204,7 @@ T.test("barking in Fetch frenzy sniffs out a treasure: a goal done, sent and sav
 		Fake.key(place, "E", false)
 		Fake.run(place, 2)
 	end
-	T.ok(Fake.shows(place.player_gui, "Goals 1/15"), "the chip counts it")
+	T.ok(Fake.shows(place.player_gui, "Goals 1/16"), "the chip counts it")
 	local saved = place.stores.Goals1 and place.stores.Goals1.user_1001
 	T.ok(saved ~= nil, "saved in the Goals1 store")
 	T.ok(
@@ -222,7 +222,7 @@ T.test("a finished goal is saved and stays done next visit", function()
 	Fake.run(second, TITLE_OVER)
 	local saved = tostring(second.player:GetAttribute("Goals"))
 	T.ok(string.find(saved, "tio", 1, true) ~= nil, `restored ({saved})`)
-	T.ok(Fake.shows(second.player_gui, "Goals 1/15"), "the chip counts it")
+	T.ok(Fake.shows(second.player_gui, "Goals 1/16"), "the chip counts it")
 end)
 
 T.test("a whole rotation of seven rounds on one client, each view handing on", function()

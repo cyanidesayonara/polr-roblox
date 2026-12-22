@@ -1,10 +1,11 @@
 --!strict
 -- The city's small life, on this client only: pigeons that scatter from
--- dogs, laundry and pennants in the breeze, the fountain's jet and tree
+-- dogs, Tofu the cat out for a walk, laundry and pennants in the breeze, the fountain's jet and tree
 -- canopies that fade while they hide this player's pair. Nothing here
 -- touches the sim.
 local CityView = require("./city_view")
 local Pigeons = require("./city/pigeons")
+local TofuView = require("./tofu_view")
 
 local Ambient = {}
 
@@ -23,6 +24,8 @@ export type Ambient = {
 	built: CityView.Built,
 	flock: Pigeons.Flock,
 	birds: { BirdView },
+	tofu: TofuView.TofuView,
+	tofu_by: number?, -- the dog that last sent her on
 	clock: number,
 	sway_left: number,
 	fade: { [BasePart]: number },
@@ -85,7 +88,16 @@ function Ambient.new(built: CityView.Built, solids: { any }): Ambient
 		}
 		table.insert(birds, { body = body, head = head, wings = wings })
 	end
-	return { built = built, flock = flock, birds = birds, clock = 0, sway_left = 0, fade = {} }
+	return {
+		built = built,
+		flock = flock,
+		birds = birds,
+		tofu = TofuView.new(built.folder),
+		tofu_by = nil,
+		clock = 0,
+		sway_left = 0,
+		fade = {},
+	}
 end
 
 local function draw_birds(a: Ambient)
@@ -171,14 +183,14 @@ end
 
 -- dogs: every dog's place (the pigeons fear them all); own: this player's
 -- dog and human, for the canopies. Returns how many pigeons each dog sent
--- up, by its index in dogs.
+-- up, by its index in dogs, and the dog that just saw Tofu home.
 function Ambient.update(
 	a: Ambient,
 	dt: number,
 	camera: Vector3,
 	dogs: { Vector3 },
 	own: { Vector3 }
-): { [number]: number }
+): ({ [number]: number }, number?)
 	a.clock += dt
 	local threats = {}
 	for _, d in dogs do
@@ -186,13 +198,15 @@ function Ambient.update(
 	end
 	local scared = Pigeons.step(a.flock, dt, threats)
 	draw_birds(a)
+	local by, home = TofuView.update(a.tofu, dt, threats)
+	a.tofu_by = by or a.tofu_by
 	a.sway_left -= dt
 	if a.sway_left <= 0 then
 		a.sway_left = SWAY_EVERY
 		sway(a, camera)
 	end
 	fade(a, dt, camera, own)
-	return scared
+	return scared, if home then a.tofu_by else nil
 end
 
 return Ambient

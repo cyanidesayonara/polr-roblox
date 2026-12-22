@@ -20,6 +20,7 @@ local LIST: { Goal } = {
 	{ id = "knot", text = "Cross two leashes at once", need = 1 },
 	{ id = "splash", text = "Splash a human in the fountain", need = 1 },
 	{ id = "pigeons", text = "Send the pigeons flying", need = 1 },
+	{ id = "tofu", text = "Herd Tofu the cat home", need = 1 },
 	{ id = "goal", text = "Score a goal in Square football", need = 1 },
 	{ id = "match", text = "Win a Square football match", need = 1 },
 	{ id = "race", text = "Win a race in The loop", need = 1 },
