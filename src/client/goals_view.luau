@@ -106,6 +106,11 @@ function GoalsView.refresh(view: GoalsView)
 	view.chip.Text = `Goals {Goals.done_count(view.state)}/{#Goals.LIST}`
 end
 
+-- A phone keeps the goals in the menu; the toasts still come.
+function GoalsView.fit(view: GoalsView)
+	view.chip.Visible = not UiKit.is_short(view.gui)
+end
+
 local function next_toast(view: GoalsView)
 	local item = table.remove(view.queue, 1)
 	if item == nil then

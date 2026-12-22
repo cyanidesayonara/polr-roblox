@@ -2,7 +2,9 @@
 -- The round on screen for every round kind: a banner saying what to do, the
 -- time left and your points, the controls strip, and between rounds the
 -- winner's moment (the camera turns round them, main.client.luau) then the
--- scoreboard. Names are players' display names and bots' dog names.
+-- scoreboard. On a phone the banner, time and points sit in the top bar
+-- (phone_bar.luau), and the big banner comes up only when the news is big.
+-- Names are players' display names and bots' dog names.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -10,11 +12,16 @@ local UserInputService = game:GetService("UserInputService")
 local BotRoster = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("bot_roster"))
 local LoopRound = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("loop_round"))
 local RoundVote = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("round_vote"))
+local PhoneBar = require("./phone_bar")
 local Scoreboard = require("./scoreboard")
 local Shots = require("./city/shots")
 local UiKit = require("./ui_kit")
 
 local TagView = {}
+
+-- s the big banner stays on a phone after it changes color: a new round, a
+-- turn at being it, la iaia looking.
+local BIG_SECONDS = 2.2
 
 export type TagView = {
 	own: number,
@@ -31,6 +38,10 @@ export type TagView = {
 	shown_points: number,
 	my_vote: number, -- this player's pick on the scoreboard's vote, or 0
 	away: TextLabel, -- shows while you do not walk your dog, and why
+	bar: PhoneBar.PhoneBar,
+	chips: boolean, -- the banner, clock and points are wanted
+	news: Color3?, -- the banner color last announced on a phone, and when
+	news_at: number,
 }
 
 local function chip(parent: Instance, size: UDim2, pos: UDim2, px: number): TextLabel
@@ -95,6 +106,10 @@ function TagView.new(player_gui: Instance, own: number): TagView
 		shown_points = 0,
 		my_vote = 0,
 		away = away,
+		bar = PhoneBar.new(player_gui),
+		chips = true,
+		news = nil,
+		news_at = 0,
 	}
 	local net = ReplicatedStorage:WaitForChild("Net")
 	local remote = net:WaitForChild("Vote") :: RemoteEvent
@@ -209,9 +224,29 @@ local function set_banner(view: TagView, text: string, color: Color3)
 end
 
 local function set_chips(view: TagView, on: boolean)
-	view.banner.Visible = on
-	view.clock.Visible = on
-	view.points.Visible = on
+	view.chips = on
+end
+
+-- Every frame, after the round's update: the chips where this screen has
+-- room for them.
+function TagView.fit(view: TagView)
+	local on, short = view.chips, UiKit.is_short(view.gui)
+	local big = on
+	if short and on then
+		if view.news ~= view.banner.BackgroundColor3 then
+			view.news, view.news_at = view.banner.BackgroundColor3, os.clock()
+		end
+		big = os.clock() - view.news_at < BIG_SECONDS
+	end
+	view.banner.Visible = big
+	view.banner.Position = UDim2.new(0.5, 0, 0, if short then 6 else 12)
+	view.away.Position = UDim2.new(0.5, 0, 0, if short then 62 else 70)
+	view.clock.Visible = on and not short
+	view.points.Visible = on and not short
+	view.bar.gui.Enabled = on and short and view.gui.Enabled
+	if view.bar.gui.Enabled then
+		PhoneBar.show(view.bar, view.clock, view.banner, view.points, big)
+	end
 end
 
 -- Keeps px at the bottom of the screen clear of the scoreboard (the invite

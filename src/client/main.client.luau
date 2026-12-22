@@ -59,7 +59,6 @@ local TagView = require("./tag_view")
 local TangleView = require("./tangle_view")
 local TioHost = require(Sim:WaitForChild("tio_host"))
 local TioView = require("./tio_view")
-local UiKit = require("./ui_kit")
 local WallView = require("./wall_view")
 
 -- Every dog is Millie (docs/SERIES.md); a pair's collar and leash share
@@ -213,8 +212,6 @@ local function between_rounds(phase: string)
 	InviteCard.update(invite_card, phase)
 	TagView.keep_clear(hud, InviteCard.room(invite_card))
 	Controls.set_scoreboard(phase == "scores")
-	-- On a phone the board needs the chip's corner too.
-	goals_view.chip.Visible = phase ~= "scores" or not UiKit.is_short(goals_view.gui)
 end
 Round.OnClientEvent:Connect(function(msg)
 	if typeof(msg) ~= "buffer" then
@@ -680,6 +677,8 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 	camera_shots(dt)
 	title_screen()
+	TagView.fit(hud)
+	GoalsView.fit(goals_view)
 	local cam = workspace.CurrentCamera.CFrame.Position
 	local scared, herder = Ambient.update(ambient, dt, cam, dogs, { focus_dog, focus_human })
 	if own_dog_index > 0 and (scared[own_dog_index] or 0) > 0 then

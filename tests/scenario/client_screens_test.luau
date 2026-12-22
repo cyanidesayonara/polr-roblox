@@ -82,6 +82,29 @@ T.test("on a phone the invite takes a strip and the scoreboard makes room", func
 	clean(place, "the scoreboard")
 end)
 
+T.test("a phone's round sits in the top bar, and the big banner only for big news", function()
+	for _, device in { "a06", "desktop" } do
+		local phone = device == "a06"
+		local place = Fake.game({ device = device, net_attributes = { Round = "Tag" } })
+		local gui = place.player_gui
+		local hud, bar = gui:FindFirstChild("TagHud"), gui:FindFirstChild("PhoneBar")
+		local big = hud:FindFirstChildOfClass("TextLabel")
+		local chip = gui:FindFirstChild("Goals"):FindFirstChildOfClass("TextButton")
+		Fake.run(place, 9)
+		local quiet = 0
+		Fake.run(place, 40, function()
+			quiet += if big.Visible then 0 else 1
+		end)
+		T.eq(bar.Enabled, phone, `{device}: the bar`)
+		T.eq(chip.Visible, not phone, `{device}: the goals chip`)
+		if phone then
+			T.ok(quiet > 40 * 60 / 2, `the big banner is down most of the time ({quiet} frames)`)
+		else
+			T.eq(quiet, 0, "a computer keeps its banner")
+		end
+	end
+end)
+
 -- A full server: eight long names, more than the bots here can fill.
 for _, device in DEVICES do
 	T.test(`{device}: eight on the scoreboard`, function()

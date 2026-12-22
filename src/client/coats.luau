@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Goals = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("goals"))
+local UiKit = require("./ui_kit")
 
 local Coats = {
 	-- Set to the Roblox Game Pass ID once created; 0 keeps pass coats off.
@@ -134,9 +135,18 @@ function Coats.new(
 		on_change = on_change,
 	}
 
+	-- A phone has room for the color alone.
+	local function fit()
+		local short = workspace.CurrentCamera.ViewportSize.Y < UiKit.SHORT
+		btn.Size = UDim2.fromOffset(if short then UiKit.TOUCH else 152, UiKit.TOUCH)
+		swatch.Position = UDim2.new(0, if short then -20 else -22, 0.5, 0)
+		btn.Text = if short then "" else `Collar: {list[picker.index].name}`
+	end
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+
 	local function refresh()
 		local c = picker.list[picker.index]
-		picker.button.Text = `Collar: {c.name}`
+		fit()
 		picker.swatch.BackgroundColor3 = c.color
 		picker.on_change(c.color)
 	end
