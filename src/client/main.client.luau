@@ -118,9 +118,12 @@ local ambient = Ambient.new(city, layout.solids)
 local rig = CameraRig.new(workspace.CurrentCamera, PLACA_MIDDLE)
 local player_gui = player:WaitForChild("PlayerGui")
 -- The dog a pair walks as (Goals.DOGS): what the server says the player
--- picked, and Millie for a bot.
+-- picked, or the bot's own.
 local function dog_of(uid: number): string
-	local who = if BotRoster.is_bot(uid) then nil else Players:GetPlayerByUserId(uid)
+	if BotRoster.is_bot(uid) then
+		return BotRoster.dog(uid) or Goals.FIRST_DOG
+	end
+	local who = Players:GetPlayerByUserId(uid)
 	local name = if who then who:GetAttribute("Dog") else nil
 	return if typeof(name) == "string" then name else Goals.FIRST_DOG
 end

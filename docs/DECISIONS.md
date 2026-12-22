@@ -104,6 +104,7 @@ Each says who decided and when.
     or designs taken from PoLR 2; the character is shared, not the assets.
     The file is a copy; PoLR 1's repo holds the master.
 16. **Other dogs can be earned (amends 15).** Santtu, 2026-12-22. Everyone
-    starts as Millie and bots stay Millie, but finished goals earn PoLR 1's
+    starts as Millie, and the bots walk the other four dogs of PoLR 2's
+    lineup (corgi, galgo, bichon, podenco). Finished goals earn PoLR 1's
     six other dogs, with their names and coats, and the corgi and bichon of
     PoLR 2's sheet. Cosmetic: never bought, no gameplay edge.

@@ -1128,7 +1128,9 @@ goes to feel.
     attribute for everyone to see, and saves the pick beside the goals when
     they leave. Net's `EveryDog` attribute opens all of them in Studio only.
     The leash is now drawn to each dog's own collar; the sim's clip has not
-    moved. Bots are still Millie, and the bot called Bruna is now Boira.
+    moved. The
+    four bots walk the other dogs of PoLR 2's lineup (`bot_roster.luau`):
+    Pep the corgi, Pipa, Lola the bichon and Duna.
     `lune run tools/photo --goals=6 --dog=Bruna` photographs them.
     Still open: names for the corgi and the bichon (Santtu's to give), barks
     of their own, and a look in Studio at the portraits' light.

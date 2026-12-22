@@ -85,6 +85,21 @@ T.test("the winter hat sits on every dog's crown", function()
 	end
 end)
 
+T.test("a player starts as the only Millie, among the bots' own dogs", function()
+	local place = Fake.game({ net_attributes = { Round = "Fetch" } })
+	Fake.run(place, 3)
+	local coats: { [string]: number } = {}
+	for _, pair in place.workspace:GetChildren() do
+		if pair.Name == "Pair" then
+			local coat = "#" .. pair:FindFirstChild("dog_body").Color:ToHex()
+			coats[coat] = (coats[coat] or 0) + 1
+		end
+	end
+	for _, name in { "Millie", "Corgi", "Pipa", "Bichon" } do
+		T.eq(coats[Breeds.build(name, nil).body[1].color], 1, `one {name}`)
+	end
+end)
+
 T.test("each dog's leash is drawn to her own collar, and its human end is left alone", function()
 	for _, name in { "Pipa", "Tito" } do
 		local place = Fake.game({ net_attributes = { Round = "Fetch", EveryDog = true } })
