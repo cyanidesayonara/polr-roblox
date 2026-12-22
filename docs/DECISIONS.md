@@ -106,5 +106,5 @@ Each says who decided and when.
 16. **Other dogs can be earned (amends 15).** Santtu, 2026-12-22. Everyone
     starts as Millie, and the bots walk the other four dogs of PoLR 2's
     lineup (corgi, galgo, bichon, podenco). Finished goals earn PoLR 1's
-    six other dogs, with their names and coats, and the corgi and bichon of
-    PoLR 2's sheet. Cosmetic: never bought, no gameplay edge.
+    six other dogs, with their names and coats, and Pep the corgi and
+    Lola the bichon of PoLR 2, names both games share. Cosmetic: never bought, no gameplay edge.

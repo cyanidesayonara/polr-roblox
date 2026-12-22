@@ -66,8 +66,8 @@ Goals.REWARDS = table.freeze({
 	{ need = 7, kind = "dog", name = "Perla" },
 	{ need = 8, kind = "coat", name = "Sea" },
 	{ need = 9, kind = "dog", name = "Duna" },
-	{ need = 10, kind = "dog", name = "Corgi" },
-	{ need = 11, kind = "dog", name = "Bichon" },
+	{ need = 10, kind = "dog", name = "Pep" },
+	{ need = 11, kind = "dog", name = "Lola" },
 	{ need = 12, kind = "coat", name = "Gold" },
 } :: { Reward })
 
@@ -81,8 +81,8 @@ Goals.DOGS = table.freeze({
 	{ name = "Tito", breed = "Chihuahua" },
 	{ name = "Perla", breed = "Ratonero" },
 	{ name = "Duna", breed = "Podenco" },
-	{ name = "Corgi", breed = "Low and long" },
-	{ name = "Bichon", breed = "All fluff" },
+	{ name = "Pep", breed = "Corgi" },
+	{ name = "Lola", breed = "Bichon" },
 } :: { { name: string, breed: string } })
 Goals.FIRST_DOG = "Millie"
 

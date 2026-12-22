@@ -10,9 +10,9 @@ local BotRoster = {
 	-- for each bot there can be: a player who starts as Millie is the only
 	-- one, and sees dogs to earn.
 	BOTS = {
-		{ name = "Pep", dog = "Corgi" },
+		{ name = "Pep", dog = "Pep" },
 		{ name = "Pipa", dog = "Pipa" },
-		{ name = "Lola", dog = "Bichon" },
+		{ name = "Lola", dog = "Lola" },
 		{ name = "Duna", dog = "Duna" },
 	},
 }

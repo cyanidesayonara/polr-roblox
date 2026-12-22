@@ -1119,7 +1119,7 @@ goes to feel.
     phone needs the soak (item 26).
 57. **Nine dogs.** Built 2026-12-22, at Santtu's ask (decision 16):
     `src/client/breeds.luau` has Pipa, Mochi, Bruna, Tito, Perla and Duna
-    from PoLR 1 and the corgi and bichon from PoLR 2's sheet, 31 to 43 parts
+    from PoLR 1 and Pep the corgi and Lola the bichon from PoLR 2's sheet, 31 to 43 parts
     each and no uploaded assets. Looks alone: the sim knows one dog. Goals earn
     them (`Goals.REWARDS`: something for every goal from the 2nd to the
     12th, collars included). The menu's Dogs page (`dogs_page.luau`,
@@ -1132,5 +1132,5 @@ goes to feel.
     four bots walk the other dogs of PoLR 2's lineup (`bot_roster.luau`):
     Pep the corgi, Pipa, Lola the bichon and Duna.
     `lune run tools/photo --goals=6 --dog=Bruna` photographs them.
-    Still open: names for the corgi and the bichon (Santtu's to give), barks
-    of their own, and a look in Studio at the portraits' light.
+    Santtu kept all nine; PoLR 2 has taken the names Pep and Lola too.
+    Still open: barks of their own, and a look in Studio at the portraits' light.

@@ -4,8 +4,8 @@
 -- names and coats (docs/SERIES.md): Pipa the galgo (a Spanish greyhound),
 -- Mochi the French bulldog, Bruna the gos d'atura (a Catalan sheepdog),
 -- Tito the chihuahua, Perla the ratonero (an Andalusian ratter) and Duna
--- the podenco (an island hound). The corgi and the bichon come from the
--- sequel's character sheet. Looks alone: all run, plant and bark the same,
+-- the podenco (an island hound). Pep the corgi and Lola the bichon
+-- come from the sequel's character sheet. Looks alone: all run, plant and bark the same,
 -- for the sim knows only one dog. Each is a Millie.Millie, so
 -- src/client/pair_view.luau poses them all, and they share her eyes and
 -- her blocks. Pure Luau: pieces placed from her feet, -z forward.
@@ -21,9 +21,9 @@ Breeds.MOCHI = { fur = "#5f3d2b", dark = "#3a241a", white = "#f4f1ea" }
 Breeds.BRUNA = { fur = "#66707f", dark = "#434b59", pale = "#a9b0bc", white = "#f4f1ea" }
 Breeds.TITO = { fur = "#dcb96f", pale = "#f0dcae", white = "#f4f1ea" }
 Breeds.PERLA = { white = "#f4f1ea", black = "#2a282d", tan = "#c27a3c" }
-Breeds.CORGI = { fur = "#d9742b", white = "#f5ebd8" }
+Breeds.PEP = { fur = "#d9742b", white = "#f5ebd8" }
 Breeds.PIPA = { fur = "#c8ad84", stripe = "#7d684a", pale = "#dcc7a2", ear = "#8a734f" }
-Breeds.BICHON = { fur = "#f4f1ea", shade = "#d9d3c7", ear = "#e4dfd5" }
+Breeds.LOLA = { fur = "#f4f1ea", shade = "#d9d3c7", ear = "#e4dfd5" }
 Breeds.DUNA = { fur = "#b8542e", white = "#f4f1ea" }
 
 local function v(x: number, y: number, z: number): vector
@@ -140,8 +140,8 @@ local function tail(segments: { { any } })
 	return out
 end
 
-local function corgi(tint: string?): Millie.Millie
-	local fur, white = Breeds.CORGI.fur, Breeds.CORGI.white
+local function pep(tint: string?): Millie.Millie
+	local fur, white = Breeds.PEP.fur, Breeds.PEP.white
 	local body: List = {}
 	block(body, "dog_body", fur, v(0.26, 0.23, 0.3), v(0, 0.3, -0.13))
 	block(body, "dog_waist", fur, v(0.235, 0.205, 0.26), v(0, 0.305, 0.12))
@@ -250,8 +250,8 @@ local function pipa(tint: string?): Millie.Millie
 	}
 end
 
-local function bichon(tint: string?): Millie.Millie
-	local c = Breeds.BICHON
+local function lola(tint: string?): Millie.Millie
+	local c = Breeds.LOLA
 	local body: List = {}
 	-- All puff: a round body on short thick legs, a big square head.
 	block(body, "dog_body", c.fur, v(0.29, 0.26, 0.28), v(0, 0.36, -0.12))
@@ -552,8 +552,8 @@ local BUILD: { [string]: (string?) -> Millie.Millie } = {
 	Tito = tito,
 	Perla = perla,
 	Duna = duna,
-	Corgi = corgi,
-	Bichon = bichon,
+	Pep = pep,
+	Lola = lola,
 }
 
 -- The dog of this name (Goals.DOGS), Millie for one it does not know, with

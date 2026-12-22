@@ -95,7 +95,7 @@ T.test("a player starts as the only Millie, among the bots' own dogs", function(
 			coats[coat] = (coats[coat] or 0) + 1
 		end
 	end
-	for _, name in { "Millie", "Corgi", "Pipa", "Bichon" } do
+	for _, name in { "Millie", "Pep", "Pipa", "Lola" } do
 		T.eq(coats[Breeds.build(name, nil).body[1].color], 1, `one {name}`)
 	end
 end)
