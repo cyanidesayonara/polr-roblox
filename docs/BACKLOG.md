@@ -1140,3 +1140,12 @@ goes to feel.
     scrabbles, Duna listens); Pep wiggles and Lola tilts her head. On each
     screen alone: the sim never knows.
     Still open: recorded barks, and a look in Studio at the portraits' light.
+58. **The first minute.** Built 2026-12-22: `src/client/first_steps.luau`
+    shows a new player one line at a time under the round's signs: run,
+    plant, bark, then that goals earn dogs. Each goes once it is done, and
+    what they do unasked is never asked. In the words of the device in
+    hand; a phone also shows a stick working by itself, then a pulsing rim
+    round PLANT or BARK (`Controls.point`). It waits for the round card,
+    the scores and the menu. Someone with a saved goal sees none of it.
+    Watch the onboarding funnel's step 2 (FirstTug) after launch.
+    Untried on a real phone.
