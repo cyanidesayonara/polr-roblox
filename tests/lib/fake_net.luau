@@ -110,7 +110,7 @@ function FakeNet.run(s: Session, seconds: number, watch_from: number?)
 		end
 		for _ = 1, 2 do
 			NetServer.step(s.server)
-			if s.server.world.tick % NetServer.SNAPSHOT_EVERY == 0 then
+			if NetServer.snapshot_due(s.server) then
 				local snap = NetServer.snapshot(s.server)
 				for _, p in s.players do
 					send(s, p, p.down, snap)

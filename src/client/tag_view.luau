@@ -30,7 +30,7 @@ export type TagView = {
 	winner: number?, -- who won the round just ended, nil on a tie
 	shown_points: number,
 	my_vote: number, -- this player's pick on the scoreboard's vote, or 0
-	away: TextLabel, -- shows while the away autopilot walks your dog
+	away: TextLabel, -- shows while you do not walk your dog, and why
 }
 
 local function chip(parent: Instance, size: UDim2, pos: UDim2, px: number): TextLabel
@@ -61,7 +61,6 @@ function TagView.new(player_gui: Instance, own: number): TagView
 	points.TextColor3 = UiKit.SAFFRON
 	local board = Scoreboard.new(gui)
 	local away = chip(gui, UDim2.fromOffset(420, 40), UDim2.new(0.5, 0, 0, 70), 20)
-	away.Text = "A bot is walking your dog. Move to take the leash back."
 	away.TextColor3 = UiKit.SAFFRON
 	away.Visible = false
 
@@ -122,9 +121,13 @@ function TagView.new(player_gui: Instance, own: number): TagView
 	return view
 end
 
--- The player's Away attribute (the server's away autopilot, PartyHost).
-function TagView.set_away(view: TagView, on: boolean)
-	view.away.Visible = on
+-- The player's Away attribute (the server's away autopilot, PartyHost) and
+-- their Watching attribute (every seat in the plaça is taken).
+function TagView.set_away(view: TagView, away: boolean, watching: boolean)
+	view.away.Text = if watching
+		then "The square is full. You play when someone leaves."
+		else "A bot is walking your dog. Move to take the leash back."
+	view.away.Visible = away or watching
 end
 
 function TagView.show_legend(view: TagView, on: boolean)

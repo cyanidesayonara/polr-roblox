@@ -426,18 +426,36 @@ local function remote_log(i)
 end
 -- One place holds the server and the one client, so a remote carries
 -- straight across: FireServer reaches OnServerEvent with the local player.
+-- With a _link (fake_party.luau, where every machine is its own place) the
+-- link carries it: _link(to_player, args), to_player nil for everyone.
+local function linked(i, to, ...): boolean
+	local link = rawget(i, "_link")
+	if link then
+		link(to, table.pack(...))
+	end
+	return link ~= nil
+end
 function METHODS.FireServer(i, ...)
+	if linked(i, nil, ...) then
+		return
+	end
 	table.insert(remote_log(i), table.pack(...))
 	local player = rawget(i, "_player")
 	i.OnServerEvent:Fire(player, ...)
 end
 function METHODS.FireClient(i, player, ...)
+	if linked(i, player, ...) then
+		return
+	end
 	table.insert(remote_log(i), table.pack(...))
 	if player == rawget(i, "_player") then
 		i.OnClientEvent:Fire(...)
 	end
 end
 function METHODS.FireAllClients(i, ...)
+	if linked(i, nil, ...) then
+		return
+	end
 	table.insert(remote_log(i), table.pack(...))
 	i.OnClientEvent:Fire(...)
 end

@@ -127,6 +127,7 @@ export type PartyHost = {
 	use_bots: boolean,
 	bots_alone: boolean,
 	people: { number }, -- ids of seated persons
+	waiting: { number }, -- persons watching a full plaça, first come first
 	bots: { number }, -- ids of seated bots
 	brains: { [number]: BotBrain.Brain },
 	-- The lampposts a bot can whirl round, from the world it steps.
@@ -249,6 +250,7 @@ function PartyHost.new(scheme: "A" | "B", seed: number, options: Options?): Part
 		use_bots = o.bots ~= false,
 		bots_alone = o.bots_alone == true,
 		people = {},
+		waiting = {},
 		bots = {},
 		brains = {},
 		pilots = {},
@@ -279,17 +281,31 @@ function PartyHost.join(h: PartyHost, id: number): boolean
 	end
 	table.remove(h.people, table.find(h.people, id) :: number)
 	fill(h)
+	if not table.find(h.waiting, id) then
+		table.insert(h.waiting, id)
+	end
 	return false
 end
 
-function PartyHost.leave(h: PartyHost, id: number)
+-- Takes a person out; whoever waited longest gets the seat, and their id
+-- is returned.
+function PartyHost.leave(h: PartyHost, id: number): number?
+	local w = table.find(h.waiting, id)
+	if w then
+		table.remove(h.waiting, w)
+	end
 	local k = table.find(h.people, id)
 	if not k then
-		return
+		return nil
 	end
 	table.remove(h.people, k)
 	unseat(h, id)
+	local next_up = table.remove(h.waiting, 1)
+	if next_up and PartyHost.join(h, next_up) then
+		return next_up
+	end
 	fill(h)
+	return nil
 end
 
 function PartyHost.receive(h: PartyHost, id: number, msg: string)

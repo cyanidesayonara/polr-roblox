@@ -17,6 +17,7 @@ local NetServer = {
 	-- Inputs a player may have waiting (100 ms) before the oldest are dropped.
 	MAX_QUEUE = 12,
 	SNAPSHOT_EVERY = 6, -- ticks: 20 a second
+	FULL_RATE_PAIRS = 4, -- past these, snapshots go out less often
 	-- Buttons a player may send; sprint is not in the two-button game.
 	BUTTONS = bit32.bor(InputFrame.PLANT, InputFrame.BARK),
 }
@@ -46,6 +47,7 @@ export type NetServer = {
 	slots: { Slot },
 	layout: Layout.Layout,
 	options: SimWorld.Options?,
+	joined: boolean, -- since the last snapshot
 }
 
 function NetServer.new(layout: Layout.Layout, options: SimWorld.Options?): NetServer
@@ -54,6 +56,7 @@ function NetServer.new(layout: Layout.Layout, options: SimWorld.Options?): NetSe
 		slots = {},
 		layout = layout,
 		options = options,
+		joined = false,
 	}
 end
 
@@ -124,6 +127,7 @@ function NetServer.join(s: NetServer, id: number): boolean
 	})
 	keep[#s.slots] = 0
 	reseat(s, keep)
+	s.joined = true
 	return true
 end
 
@@ -245,10 +249,24 @@ function NetServer.stop_human(s: NetServer, id: number, seconds: number)
 	end
 end
 
+-- Ticks between snapshots with this many pairs. A snapshot grows with
+-- every pair, so past FULL_RATE_PAIRS they thin out to keep what a phone
+-- downloads level (about 48 KB/s; BACKLOG item 56).
+function NetServer.snapshot_every(n: number): number
+	return math.ceil(NetServer.SNAPSHOT_EVERY * math.max(1, n / NetServer.FULL_RATE_PAIRS))
+end
+
+-- Whether a snapshot goes out this tick: in its turn, or at once for
+-- someone who just joined.
+function NetServer.snapshot_due(s: NetServer): boolean
+	return s.joined or s.world.tick % NetServer.snapshot_every(#s.slots) == 0
+end
+
 -- The snapshot every client gets: "<B" pairs; per pair "<dI4" (player id,
 -- last input taken), that input, "<BB" barked and seat; then
 -- SimWorld.state.
 function NetServer.snapshot(s: NetServer): string
+	s.joined = false
 	local parts = { string.pack("<B", #s.slots) }
 	for _, slot in s.slots do
 		table.insert(parts, string.pack("<dI4", slot.id, slot.ack))

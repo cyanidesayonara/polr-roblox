@@ -41,7 +41,12 @@ end
 -- with Sim (every src/sim module, as ModuleScripts) and Net (the remotes
 -- of default.project.json).
 -- device names a screen in Gui.DEVICES; touch alone picks a phone.
-function Fake.place(options: { user_id: number?, touch: boolean?, device: string? }?)
+function Fake.place(options: {
+	user_id: number?,
+	name: string?,
+	touch: boolean?,
+	device: string?,
+}?)
 	local o = options or {}
 	local device = Gui.DEVICES[o.device or (if o.touch then "iphone" else "desktop")]
 	assert(device, `no device {o.device} in fake_gui.luau`)
@@ -66,8 +71,8 @@ function Fake.place(options: { user_id: number?, touch: boolean?, device: string
 	workspace.Gravity = 196.2
 	local players = add("Players")
 	local player = new_instance("Player", {
-		Name = "Tester",
-		DisplayName = "Tester",
+		Name = o.name or "Tester",
+		DisplayName = o.name or "Tester",
 		UserId = o.user_id or 1001,
 	})
 	player.Parent = players
@@ -377,12 +382,20 @@ function Fake.game(options: {
 	for k, v in o.net_attributes or {} do
 		place.net:SetAttribute(k, v)
 	end
-	local server_script = place.game.ServerScriptService:FindFirstChild("main.server")
-	Fake.load(place, "src/server/main.server.luau", server_script)
-	local client_script = new_instance("LocalScript", { Name = "main" })
-	client_script.Parent = place.player.PlayerScripts
-	Fake.load(place, "src/client/main.client.luau", client_script)
+	Fake.start_server(place)
+	Fake.start_client(place)
 	return place
+end
+
+function Fake.start_server(place)
+	local script = place.game.ServerScriptService:FindFirstChild("main.server")
+	Fake.load(place, "src/server/main.server.luau", script)
+end
+
+function Fake.start_client(place)
+	local script = new_instance("LocalScript", { Name = "main" })
+	script.Parent = place.player.PlayerScripts
+	Fake.load(place, "src/client/main.client.luau", script)
 end
 
 -- One frame of dt seconds: the client's render step, then the server's

@@ -69,7 +69,7 @@ function PartySchemes.a(options: SimWorld.Options): Scheme
 		end,
 		step = function()
 			NetServer.step(server)
-			if server.world.tick % NetServer.SNAPSHOT_EVERY == 0 then
+			if NetServer.snapshot_due(server) then
 				return NetServer.snapshot(server)
 			end
 			return nil

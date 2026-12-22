@@ -67,7 +67,8 @@ local function join(player: Player)
 	task.spawn(GoalStore.join, player)
 	task.spawn(StatsStore.join, player)
 	if not PartyHost.join(host, player.UserId) then
-		warn(`net: the plaça is full, {player.Name} watches`)
+		print("net: the plaça is full, a player watches until a seat is free")
+		player:SetAttribute("Watching", true)
 		return
 	end
 	Funnel.join(funnel, player.UserId, os.clock())
@@ -77,7 +78,12 @@ for _, player in Players:GetPlayers() do
 	join(player)
 end
 Players.PlayerRemoving:Connect(function(player)
-	PartyHost.leave(host, player.UserId)
+	local seated = PartyHost.leave(host, player.UserId)
+	local next_up = if seated then Players:GetPlayerByUserId(seated) else nil
+	if next_up then
+		next_up:SetAttribute("Watching", false)
+		Funnel.join(funnel, next_up.UserId, os.clock())
+	end
 	Analytics.flush(funnel)
 	Funnel.leave(funnel, player.UserId)
 	GoalStore.leave(player)
