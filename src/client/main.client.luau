@@ -62,8 +62,7 @@ local TioHost = require(Sim:WaitForChild("tio_host"))
 local TioView = require("./tio_view")
 local WallView = require("./wall_view")
 
--- Every dog is Millie (docs/SERIES.md); a pair's collar and leash share
--- its color. This player picks theirs (Coats); everyone else's comes from
+-- A pair's collar and leash share its color, whichever dog she is. This player picks theirs (Coats); everyone else's comes from
 -- their seat, from the free colors this player has not picked.
 local MAGENTA = Color3.fromHex("#e5487a")
 local SAFFRON = Color3.fromHex("#ffb020")

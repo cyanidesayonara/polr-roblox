@@ -1114,8 +1114,7 @@ goes to feel.
     goals chip is gone from phones; the menu has the count.
     Untried on a real phone.
     Still open: the launch video shows the old Millie and needs a Studio
-    session (the thumbnails: item 59). `docs/SERIES.md` still describes PoLR 1's
-    Millie; the PoLR 2 sheet is newer. The parts' cost on a
+    session (the thumbnails: item 59). The parts' cost on a
     phone needs the soak (item 26).
 57. **Nine dogs.** Built 2026-12-22, at Santtu's ask (decision 16):
     `src/client/breeds.luau` has Pipa, Mochi, Bruna, Tito, Perla and Duna
@@ -1172,3 +1171,10 @@ goes to feel.
     for: each change makes every client build her afresh. Tested in
     `tests/scenario/saves_test.luau`. Goals stay the client's word, as they
     earn looks alone.
+62. **The shared rules.** Taken on 2026-12-22 (`RULES.md` and `PLAN.md` in
+    `polr-series`, issue 8 there): `AGENTS.md` keeps only what is this
+    game's own, and CI refuses a commit that credits a tool.
+    Still open, small: Tofu's harness is `#d6408f` and the series' pink is
+    `#ed3385`; Millie's collar is `#c8291f` and the series' red `#b82924`.
+    Compare them in the game's light before changing either, then redraw the
+    icon and thumbnails with them.

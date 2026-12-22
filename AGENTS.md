@@ -3,12 +3,12 @@
 A round-based leashed party game on Roblox, spun off from Path of Leash
 Resistance (POLR). You are a dog, your human walks on autopilot with their
 phone, and the leash is a real rope. Rounds of minigames in one plaça.
-Working name `polr-roblox`; the title is not chosen yet.
+Working title Leash Party (decision 8: a name search is still to do); the
+repo is `polr-roblox`.
 
-**Status: prototype underway.** The rope spike passed (`docs/SPIKE_REPORT.md`),
-Tag is playable in Studio on scheme B and the repo is public (`README.md`, `site/`).
-`docs/BACKLOG.md` says what is next. `CLAUDE.md` only points here. Read in
-this order:
+**Status: seven rounds, not published.** `docs/BACKLOG.md` says what is next
+and `docs/launch/CHECKLIST.md` what publishing takes. `CLAUDE.md` only points
+here. Read in this order:
 
 1. `docs/PLAN.md`: what the game is, the order of work, the open questions
 2. `docs/DECISIONS.md`: what is settled; never re-argue an entry, propose a
@@ -17,9 +17,11 @@ this order:
    money rules, the content brief); `docs/PLAN.md` wins where they differ
 4. `docs/TOOLING.md`: the tools, how to run them, what does not work
 5. `docs/BACKLOG.md`: take the top item you can
-6. `SERIES.md` in the private repo `cyanidesayonara/polr-series` (the only
-   copy): what the series shares (the logo, Millie, your human,
-   the palette, the fonts, the voice) before anything a player sees
+6. In the private repo `cyanidesayonara/polr-series`, the only copies:
+   `RULES.md` (how all the games are made; it wins over this file),
+   `PLAN.md` (what each game is for and what comes next) and `SERIES.md`
+   (the logo, Millie, your human, the palette, the voice) before anything a
+   player sees
 
 ## Sister projects (read only)
 
@@ -68,37 +70,29 @@ open place.
 
 ## Rules
 
-- Commits are authored by Santtu Nykänen only:
-  `git -c user.name="Santtu Nykänen" -c user.email=<his address>`, the
-  address read from `git log` of this repo, never written into a file. No
-  Co-authored-by trailers, no "Generated with" lines, no AI or tool
-  acknowledgement anywhere: commits, pull requests or files.
-- Never push to `main`. A branch per change; a pull request with a
-  `## Feel card` section (setup lines, then 3 to 5 numbered items, each
-  "Do: ... Expect: ...", one a line, with real keys and phone gestures:
-  `lune run tools/play` reads it that way); merge when checks pass and
-  the playtest verdict is `playtested`. Do not poll CI.
-- A feel card holds only what a person must judge: fun, feel, look,
-  readability and comfort on a real phone. Anything a command, test or
-  tool can check is automated instead (a test, a rule check, a CI step).
-  A leftover "Do: run `<command>`" item is run by `tools/play` itself,
-  never by Santtu. A change with nothing to feel says so in one line and
-  asks for no session.
+`RULES.md` in `polr-series` holds for commits, pull requests, testing,
+privacy and writing. This is what is this game's own.
+
+- Commit with `git -c user.name="Santtu Nykänen" -c user.email=<his address>`,
+  the address read from `git log` of this repo, never written into a file.
+  CI refuses a commit that credits a tool.
+- A pull request merges when checks pass and the playtest verdict is
+  `playtested`. Its `## Feel card` section has setup lines, then 3 to 5
+  numbered items, each "Do: ... Expect: ...", one a line, with real keys and
+  phone gestures: `lune run tools/play` reads it that way. A leftover "Do:
+  run `<command>`" item is run by `tools/play` itself, never by Santtu. A
+  change with nothing to feel says so in one line and asks for no session.
 - Nothing is created on GitHub or Roblox, nothing published, no money
   spent and no asset uploaded without Santtu's yes.
 - Simulation stays apart from presentation. Any number of pairs: dogs,
   humans and ropes are arrays, never "the player". Each world object kind
   has one record saying what it does to the rope, to bodies and to people
   (PoLR 2's `data/registry.json` is the model).
-- Tuning knobs are named constants at the top of each module, in meters
-  and seconds. Feel is decided by playing, not by argument.
-- Files under about 800 lines. Plain comments that state constraints, not
-  narration.
-- American English, no emoji anywhere, no serial comma. The voice is dry
-  and fond, from the dog's side, short, written for ages 9 to 15. Say
+- Tuning knobs sit at the top of each module, in meters and seconds.
+- Files under about 800 lines.
+- Written for ages 9 to 15: short, dry and fond, from the dog's side. Say
   "leash" (never "lead") and "your human". Catalan place names with an
-  English gloss. Real places, parody businesses; nothing may identify
-  Santtu's home.
+  English gloss.
 - Build to the content brief in `docs/kickoff.md` from the start: no
   bodily-function gags, no theft or scams, slapstick without harm, no
   chat-centered play, fixed-price cosmetics only.
@@ -106,9 +100,4 @@ open place.
   mailing lists.
 - Check a Roblox fact against Roblox's own documentation before work
   depends on it, and write down the date checked.
-- Santtu plays for feel and fun, never to find bugs. His play time is
-  shared with PoLR 2 (about 15 minutes a day across all his games): ask for
-  as few sessions as you can, each short, each with a feel card. When he
-  finds a bug, the first fix is the test that would have caught it.
-- `docs/BACKLOG.md` carries state. Update it in the pull request that
-  finishes or finds work. No handover files.
+- `docs/BACKLOG.md` carries state.

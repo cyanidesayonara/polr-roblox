@@ -9,8 +9,7 @@ thumbstick and two buttons: **Plant** and **Bark**.
 
 A spin-off of [Path of Leash Resistance](https://github.com/cyanidesayonara/path-of-leash-resistance)
 (and built from the 3D rope specification of [Path of Leash Resistance 2](https://github.com/cyanidesayonara/path-of-leash-resistance-2)).
-Nothing is published on Roblox yet; the rope spike passed and the prototype is
-underway.
+Nothing is published on Roblox yet.
 
 ## What you do
 
@@ -28,22 +27,23 @@ way a dog does:
 
 ## The rounds
 
-Five three-to-five-minute minigames designed for the same plaça (see
-[`docs/rounds/`](docs/rounds/README.md)):
+Seven three-to-five-minute minigames in the same plaça (see
+[`docs/rounds/`](docs/rounds/README.md)), all playable in Studio, with bots to
+fill the places:
 
-- **Tag** *(playable in Studio)* — One pair is it. Tag another dog by touch or
-  wind your leash all the way round their human for a 5-point wrap bonus. Bark
-  when it to freeze nearby humans for a second.
-- **Fetch frenzy** *(in progress)* — Dig up buried bones and lost balls (hold
-  Plant), haul 1.5 m big sticks past lampposts and bring them back to your
-  human's feet.
-- **Futbol a la plaça (Square football)** — Two teams, one big ball, two goals.
-  Sweep the ball with your leash, park your human in the goalmouth and fling
-  humans across the square.
-- **Embolic (Tangle)** — Free-for-all knots: cross leashes with other pairs and
-  fling humans into the fountain splash zone.
-- **La volta (The loop)** — A race round the plaça's loop while other dogs snag
-  you on lampposts.
+- **Fetch frenzy:** dig up buried bones and lost balls (hold Plant), haul big
+  sticks past lampposts and bring them back to your human's feet.
+- **Tag:** one pair is it. Tag another dog by touch or wind your leash all the
+  way round their human for a 5-point wrap bonus.
+- **Embolic (Tangle):** cross leashes with other pairs and fling humans into
+  the fountain's splash zone.
+- **Futbol a la plaça (Square football):** two teams, one big ball, two goals.
+- **La volta (The loop):** a race round the plaça while other dogs snag you on
+  lampposts.
+- **Pica paret (Red light, green light):** walk your human to the wall and bark
+  him still before la iaia turns round.
+- **Tió de Nadal (the Christmas log):** bark by the log so he sings, then carry
+  the presents he drops to your human.
 
 ## How it is built
 
