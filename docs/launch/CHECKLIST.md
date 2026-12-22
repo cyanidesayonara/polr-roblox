@@ -51,8 +51,8 @@ something that takes a day.
      "Wall, Tio"; unset for none. The Configs key below overrides it
      live, so this is only the starting point.
 8. **Game settings** in Studio (File, Game Settings):
-   - Security: Enable Studio Access to API Services, so Wins, goals and
-     collars save while testing in Studio.
+   - Security: Enable Studio Access to API Services, so Wins, goals,
+     collars and dogs save while testing in Studio.
    - Leave everything that sells off: no game passes, no developer
      products (`Coats.PASS_ID` stays 0).
 9. **Publish privately.** File, Publish to Roblox, a new experience,
@@ -65,7 +65,7 @@ something that takes a day.
       heat throttling, no crash, memory flat;
     - the title, a round of each round still on, the menu and the
       scoreboard on a phone screen;
-    - leave and rejoin: Wins, goals and collars are still there.
+    - leave and rejoin: Wins, goals, collars and dogs are still there.
     A crash or a frame rate under 30 is the one finding that should move
     the date.
 
@@ -92,9 +92,10 @@ something that takes a day.
     - icon: 512 by 512, needed before going public. Drafts:
       `icon-christmas.png` (hat, scarf and lights) until Reis, then
       `icon.png`. Upload one and set a reminder for 7 January to swap;
-    - thumbnails: `thumb-1-crossed-leashes.jpg` at least. All three
-      show the old Millie: take new ones in Studio first. Each upload is
-      moderated, usually within minutes.
+    - thumbnails: `thumb-whirl-christmas.jpg`, `thumb-cross-christmas.jpg`
+      and `thumb-dogs-christmas.jpg`, in that order; the same three without
+      `-christmas` from 7 January. Each upload is moderated, usually
+      within minutes.
 14. **Go public.** Creator Hub, the experience, Settings or the
     privacy toggle: Public. Then play it once from a phone that is not
     logged in to Studio.

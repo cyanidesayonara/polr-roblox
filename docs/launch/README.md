@@ -89,25 +89,28 @@ that is allowed.
 
 ## Thumbnails
 
-Three captures from bots-only play in Studio, 1920x1080, with the HUD
-hidden and a camera that follows the pairs closest to each other. They
-show the game as it is; nothing is painted over or staged.
+Three scenes, 1920x1080, posed with the game's own dogs, humans and plaça
+and drawn by the headless renderer (`lune run tools/thumbnails
+--scene=whirl`, with `--festive` for the Christmas one):
 
-| File | Shows | Verdict |
+| File | Shows | Order |
 |---|---|---|
-| `thumb-1-crossed-leashes.jpg` | Two leashes crossed between four dogs by the fountain | Strong: what the game is about |
-| `thumb-2-fountain-tug.jpg` | A dog tugging her human past the fountain, others close by | Fair: one leash reads well, little tangling |
-| `thumb-3-placa.jpg` | The plaça from above: tree, lampposts, two pairs mid-round | Fair: shows the place more than the play |
+| `thumb-whirl.jpg` | Millie stands, her leash round the lamppost, your human in the air; Lola tilts her head at it | 1: what no other game has |
+| `thumb-cross.jpg` | Millie and Pipa run at you, their leashes crossed, Pep behind | 2: the party |
+| `thumb-dogs.jpg` | All nine dogs on one human's leashes | 3: what there is to earn |
 
-Bots rarely tangle for long, so thumbnails 2 and 3 are stand-ins. The best
-material will come from a session with people (Santtu and friends, or a
-two-client Studio test) wrapping leashes round each other and the
-lampposts. Replace 2 and 3 from that, and leave each thumbnail live at
-least 7 days before judging it, as the personalization needs that long.
+Each has a `-christmas` twin (hats, scarves and lights) to use until Reis (6
+January).
 
-They are upscaled from Studio's 1536x992 window (cropped to 16:9), so they
-are a little soft at full size. A capture from a 1920x1080 window would be
-sharper.
+They are posed, and the renderer is not Roblox's lighting: they show what is
+in the game, in moments that happen in it (the ninefold dog walk is a group
+picture). A capture of people playing, from a 1920x1080 Studio or client
+window, is still worth adding. Leave each thumbnail live at least 7 days
+before judging it, as the personalization needs that long.
+
+`thumb-1-crossed-leashes.jpg`, `thumb-2-fountain-tug.jpg` and
+`thumb-3-placa.jpg` are Studio captures from before the city and the new
+Millie. Do not upload them.
 
 ## Gameplay video
 
@@ -119,7 +122,7 @@ way players do. For the real one, record a session with people at full
 frame rate, for example with the Roblox client's own recorder, and keep it
 to what a player sees.
 
-## How these were made
+## How the old captures and the video were made
 
 1. `rojo build` a place, Play solo in Studio (three bots join).
 2. Hide the HUD and Roblox's core UI from the client.

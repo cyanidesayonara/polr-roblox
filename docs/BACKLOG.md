@@ -1113,8 +1113,8 @@ goes to feel.
     changes (a new round, your turn at being it, la iaia looking), and the
     goals chip is gone from phones; the menu has the count.
     Untried on a real phone.
-    Still open: the launch thumbnails and video show the old Millie
-    and need a Studio session. `docs/SERIES.md` still describes PoLR 1's
+    Still open: the launch video shows the old Millie and needs a Studio
+    session (the thumbnails: item 59). `docs/SERIES.md` still describes PoLR 1's
     Millie; the PoLR 2 sheet is newer. The parts' cost on a
     phone needs the soak (item 26).
 57. **Nine dogs.** Built 2026-12-22, at Santtu's ask (decision 16):
@@ -1149,3 +1149,9 @@ goes to feel.
     the scores and the menu. Someone with a saved goal sees none of it.
     Watch the onboarding funnel's step 2 (FirstTug) after launch.
     Untried on a real phone.
+59. **Launch thumbnails.** Built 2026-12-22: `lune run tools/thumbnails`
+    draws three posed scenes from the game's own figures and city (the
+    whirl, crossed leashes, all nine dogs), each plain and for Christmas,
+    into `docs/launch/`. `tools/lib/staging.luau` poses pairs and leashes
+    for them and for the icon. Santtu's look pending; the three old Studio
+    captures can go on Santtu's word.
