@@ -1133,4 +1133,10 @@ goes to feel.
     Pep the corgi, Pipa, Lola the bichon and Duna.
     `lune run tools/photo --goals=6 --dog=Bruna` photographs them.
     Santtu kept all nine; PoLR 2 has taken the names Pep and Lola too.
-    Still open: barks of their own, and a look in Studio at the portraits' light.
+    Each has a character (`src/client/dog_character.luau`): the shared bark
+    at a pitch of its own, a word of its own in the bubble, and a habit
+    after 2.5 s of standing still, PoLR 1's for its seven (Millie sniffs,
+    Pipa stretches, Mochi sits, Bruna lies down, Tito trembles, Perla
+    scrabbles, Duna listens); Pep wiggles and Lola tilts her head. On each
+    screen alone: the sim never knows.
+    Still open: recorded barks, and a look in Studio at the portraits' light.

@@ -46,7 +46,7 @@ settle it before publishing (`CHECKLIST.md`, step 2).
 >
 > Whirl round a lamppost and let go to fling your human across the square.
 > Bot dogs fill the plaça when it is quiet, and they get better as you do.
-> Win rounds for the leaderboard, finish goals for new collar colors, and
+> Win rounds for the leaderboard, finish goals for new dogs and collars, and
 > through Reis (6 January) the plaça has its Christmas lights up.
 >
 > Controls: WASD or the stick to run, Space or Plant to plant and dig, E
