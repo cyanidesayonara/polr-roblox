@@ -2,18 +2,26 @@
 -- The round on screen for every round kind: a banner saying what to do, the
 -- time left and your points, the controls strip, and between rounds the
 -- winner's moment (the camera turns round them, main.client.luau) then the
--- scoreboard. Names are players' display names and bots' dog names.
+-- scoreboard. On a phone the banner, time and points sit in the top bar
+-- (phone_bar.luau), and the big banner comes up only when the news is big.
+-- Names are players' display names and bots' dog names.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local BotRoster = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("bot_roster"))
 local LoopRound = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("loop_round"))
+local RoundVote = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("round_vote"))
+local PhoneBar = require("./phone_bar")
 local Scoreboard = require("./scoreboard")
 local Shots = require("./city/shots")
 local UiKit = require("./ui_kit")
 
 local TagView = {}
+
+-- s the big banner stays on a phone after it changes color: a new round, a
+-- turn at being it, la iaia looking.
+local BIG_SECONDS = 2.2
 
 export type TagView = {
 	own: number,
@@ -28,6 +36,12 @@ export type TagView = {
 	scores_since: number, -- os.clock() when the scoreboard phase began
 	winner: number?, -- who won the round just ended, nil on a tie
 	shown_points: number,
+	my_vote: number, -- this player's pick on the scoreboard's vote, or 0
+	away: TextLabel, -- shows while you do not walk your dog, and why
+	bar: PhoneBar.PhoneBar,
+	chips: boolean, -- the banner, clock and points are wanted
+	news: Color3?, -- the banner color last announced on a phone, and when
+	news_at: number,
 }
 
 local function chip(parent: Instance, size: UDim2, pos: UDim2, px: number): TextLabel
@@ -57,6 +71,9 @@ function TagView.new(player_gui: Instance, own: number): TagView
 	local points = chip(gui, UDim2.fromOffset(124, 38), UDim2.new(0.5, 246, 0, 18), 22)
 	points.TextColor3 = UiKit.SAFFRON
 	local board = Scoreboard.new(gui)
+	local away = chip(gui, UDim2.fromOffset(420, 40), UDim2.new(0.5, 0, 0, 70), 20)
+	away.TextColor3 = UiKit.SAFFRON
+	away.Visible = false
 
 	local legend = UiKit.text(
 		gui,
@@ -87,13 +104,50 @@ function TagView.new(player_gui: Instance, own: number): TagView
 		scores_since = 0,
 		winner = nil,
 		shown_points = 0,
+		my_vote = 0,
+		away = away,
+		bar = PhoneBar.new(player_gui),
+		chips = true,
+		news = nil,
+		news_at = 0,
 	}
+	local net = ReplicatedStorage:WaitForChild("Net")
+	local remote = net:WaitForChild("Vote") :: RemoteEvent
+	local function vote(k: number)
+		if view.phase == "scores" and RoundVote.read(net:GetAttribute("Vote")) then
+			view.my_vote = k
+			remote:FireServer(k)
+		end
+	end
+	board.on_vote = vote
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.H then
+		if processed then
+			return
+		end
+		local key = input.KeyCode
+		if key == Enum.KeyCode.H then
 			TagView.show_legend(view, view.legend_hidden)
+		elseif key == Enum.KeyCode.One or key == Enum.KeyCode.DPadLeft then
+			vote(1)
+		elseif key == Enum.KeyCode.Two or key == Enum.KeyCode.DPadRight then
+			vote(2)
 		end
 	end)
 	return view
+end
+
+-- The player's Away attribute (the server's away autopilot, PartyHost) and
+-- their Watching attribute (every seat in the plaça is taken).
+function TagView.set_away(view: TagView, away: boolean, watching: boolean)
+	view.away.Text = if watching
+		then "The square is full. You play when someone leaves."
+		else "A bot is walking your dog. Move to take the leash back."
+	view.away.Visible = away or watching
+end
+
+-- A round is on and the line under the banner is free (first_steps.luau).
+function TagView.calm(view: TagView): boolean
+	return view.phase == "playing" and view.chips and not view.away.Visible
 end
 
 function TagView.show_legend(view: TagView, on: boolean)
@@ -128,17 +182,25 @@ local function bots_line(players: { any }): string?
 		else `Bots next round: {named}`
 end
 
--- The round after this scoreboard, as the server keeps it in Net's
--- NextRound attribute; fallback when it has not said.
-function TagView.next_name(fallback: string): string
-	local next_round = ReplicatedStorage:WaitForChild("Net"):GetAttribute("NextRound")
+-- A round's name for players, from the server's name for it; nil for
+-- none.
+function TagView.round_name(next_round: unknown): string?
 	return if next_round == "Fetch"
 		then "Fetch frenzy"
-		elseif next_round == "Tag" or next_round == "Tangle" then next_round
+		elseif next_round == "Tag" or next_round == "Tangle" then next_round :: string
 		elseif next_round == "Football" then "Square football"
 		elseif next_round == "Loop" then "The loop"
 		elseif next_round == "Wall" then "Pica paret"
-		else fallback
+		elseif next_round == "Tio" then "Tió de Nadal"
+		else nil
+end
+
+-- The round after this scoreboard, as the server keeps it in Net's
+-- NextRound attribute (the vote's pick while one is open); fallback when
+-- it has not said.
+function TagView.next_name(fallback: string): string
+	return TagView.round_name(ReplicatedStorage:WaitForChild("Net"):GetAttribute("NextRound"))
+		or fallback
 end
 
 local function mmss(s: number): string
@@ -148,7 +210,7 @@ end
 
 -- Your points, with a pop when they go up.
 local function set_points(view: TagView, mine: number)
-	view.points.Text = `{mine} pts`
+	view.points.Text = if mine == 1 then "1 pt" else `{mine} pts`
 	if mine > view.shown_points then
 		view.points.Rotation = -6
 		UiKit.tween(view.points, 0.35, { Rotation = 0 }, Enum.EasingStyle.Back)
@@ -164,6 +226,38 @@ local function set_banner(view: TagView, text: string, color: Color3)
 			then UiKit.NAVY
 			else UiKit.CREAM
 	end
+end
+
+local function set_chips(view: TagView, on: boolean)
+	view.chips = on
+end
+
+-- Every frame, after the round's update: the chips where this screen has
+-- room for them.
+function TagView.fit(view: TagView)
+	local on, short = view.chips, UiKit.is_short(view.gui)
+	local big = on
+	if short and on then
+		if view.news ~= view.banner.BackgroundColor3 then
+			view.news, view.news_at = view.banner.BackgroundColor3, os.clock()
+		end
+		big = os.clock() - view.news_at < BIG_SECONDS
+	end
+	view.banner.Visible = big
+	view.banner.Position = UDim2.new(0.5, 0, 0, if short then 6 else 12)
+	view.away.Position = UDim2.new(0.5, 0, 0, if short then 62 else 70)
+	view.clock.Visible = on and not short
+	view.points.Visible = on and not short
+	view.bar.gui.Enabled = on and short and view.gui.Enabled
+	if view.bar.gui.Enabled then
+		PhoneBar.show(view.bar, view.clock, view.banner, view.points, big)
+	end
+end
+
+-- Keeps px at the bottom of the screen clear of the scoreboard (the invite
+-- card's strip on a phone).
+function TagView.keep_clear(view: TagView, px: number)
+	view.board.keep_clear = px
 end
 
 -- Common to every round kind: phase changes, the clock, the winner's
@@ -196,11 +290,14 @@ local function common(
 		else
 			view.shown_points = mine
 		end
+		view.my_vote = 0
 		view.phase = shown.phase
 	end
-	view.legend.Visible = not view.legend_hidden
+	-- The countdown to the next round needs the legend's corner.
+	view.legend.Visible = not view.legend_hidden and shown.phase ~= "scores"
 	if shown.phase ~= "scores" then
 		Scoreboard.set_visible(view.board, false)
+		set_chips(view, true)
 		return
 	end
 	view.clock.Text = "0:00"
@@ -221,11 +318,30 @@ local function common(
 	if bots then
 		table.insert(footer, bots)
 	end
-	Scoreboard.show(
-		view.board,
-		{ title = title, heading = heading, sub = board_extra, rows = rows, footer = footer }
-	)
+	-- The vote for the next round, while the server holds one.
+	local open = RoundVote.read(ReplicatedStorage:WaitForChild("Net"):GetAttribute("Vote"))
+	local vote: Scoreboard.VoteData? = nil
+	if open then
+		vote = {
+			names = {
+				TagView.round_name(open.options[1]) or open.options[1],
+				TagView.round_name(open.options[2]) or open.options[2],
+			},
+			counts = open.counts,
+			mine = view.my_vote,
+		}
+	end
+	Scoreboard.show(view.board, {
+		title = title,
+		heading = heading,
+		sub = board_extra,
+		rows = rows,
+		footer = footer,
+		vote = vote,
+	})
 	Scoreboard.set_visible(view.board, not holding)
+	-- On a phone the board needs their room, and says all they do.
+	set_chips(view, holding or not UiKit.is_short(view.gui))
 end
 
 -- The id of the dog the camera should turn round, while the winner's
@@ -361,7 +477,7 @@ function TagView.update_loop(view: TagView, shown: any)
 			me = p
 		end
 	end
-	view.legend.Text = "WASD: Move   Space: Plant   Pull steady, not hard   H: Hide"
+	view.legend.Text = "WASD: Move   E: Come on! (he hurries)   Pull steady, not hard   H: Hide"
 	local result = if me and me.place > 0
 		then `You came in {ordinal(me.place)}`
 		elseif me then "You did not finish"
@@ -420,6 +536,37 @@ function TagView.update_wall(view: TagView, shown: any)
 			set_banner(view, `SHE'S LOOKING! Freeze!{touches}`, UiKit.MAGENTA)
 		else
 			set_banner(view, `Walk on...{touches}`, UiKit.LEAF)
+		end
+		view.clock.Text = mmss(shown.left)
+	end
+end
+
+function TagView.update_tio(view: TagView, shown: any)
+	local me = nil
+	for _, p in shown.players do
+		if p.id == view.own then
+			me = p
+		end
+	end
+	view.legend.Text = "WASD: Move   E: Bark (he sings)   H: Hide"
+	common(
+		view,
+		shown,
+		"TIÓ DE NADAL",
+		"Fetch frenzy",
+		"Everyone gave alike.",
+		if shown.phase == "scores" and me then `You barked {me.sung} times for the tió` else nil
+	)
+	if shown.phase == "waiting" then
+		set_banner(view, "Tió de Nadal: waiting for another dog", UiKit.NAVY)
+		view.clock.Text = "-:--"
+	elseif shown.phase == "playing" then
+		if me and me.carrying > 0 then
+			set_banner(view, "Take it to your human!", UiKit.LEAF)
+		elseif #shown.presents > 0 then
+			set_banner(view, "Presents! Grab one", UiKit.MAGENTA)
+		else
+			set_banner(view, "Bark by the tió so he sings", UiKit.SAFFRON)
 		end
 		view.clock.Text = mmss(shown.left)
 	end

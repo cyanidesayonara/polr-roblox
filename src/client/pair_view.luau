@@ -1,26 +1,22 @@
 --!strict
 -- A dog and her human as a handful of Studio parts, posed each frame from
--- the sim. The dog is Millie (docs/SERIES.md): black, ears set high and
--- folded forward, a grey muzzle and grizzled crown, a white blaze and white
--- toes, and her collar with its yellow tag, in the pair's color; she
--- squats when she plants. The human is the series' default "him" (brown
--- hair, blue shirt, slate trousers, off-white sneakers), eyes on the
--- phone, the leash reel where the sim holds it. Bubbles over their heads
--- say what the leash conversation is doing.
+-- the sim. The dog is Millie (src/client/millie.luau) or another the player
+-- earned (src/client/breeds.luau), her collar in the pair's color; she squats when she plants, and looks about when she
+-- stands. The human is the series' default "him" (brown hair, blue shirt,
+-- slate trousers, off-white sneakers), eyes on the phone, the leash reel
+-- where the sim holds it. Bubbles over their heads say what the leash
+-- conversation is doing.
+local Breeds = require("./breeds")
+local DogCharacter = require("./dog_character")
+local Millie = require("./millie")
+local CityPiece = require("./city/piece")
+local WinterWear = require("./winter_wear")
+
+local UiKit = require("./ui_kit")
+
 local PairView = {}
 
 local SAFFRON = Color3.fromHex("#ffb020")
--- Millie (docs/SERIES.md).
-local FUR = Color3.fromHex("#242124")
-local UNDER = Color3.fromHex("#171517")
-local MUZZLE = Color3.fromHex("#9e9994")
-local GRIZZLE = Color3.fromHex("#bdb8b1")
-local FACE = Color3.fromHex("#6e665e") -- grey-brown
-local WHITE = Color3.fromHex("#f4f1ea")
-local EYE = Color3.fromHex("#120f10")
-local TAG = Color3.fromHex("#f2c230")
--- Her collar's own red, the default for a pair's collar and leash.
-local COLLAR = Color3.fromHex("#b82924")
 -- Your human, the default him.
 local SKIN = Color3.fromHex("#e9bf98")
 local HAIR = Color3.fromHex("#6b4026")
@@ -34,16 +30,33 @@ local CREAM = Color3.fromHex("#fff1d6")
 local INK = Color3.fromHex("#f4f1ea")
 local MAGENTA = Color3.fromHex("#e5487a")
 
+-- Looking about (rad, and how fast) and the nod of a run.
+local LOOK, LOOK_RATE = math.rad(16), 0.9
+local NOD = math.rad(4)
+-- The sim faces her along her velocity, which flips when she doubles
+-- back; on screen she comes round at this rate (1/s).
+local TURN_RATE = 14
+local SHADOW_LEAST = 0.14 -- m along its longest side, for a part to cast one
+local STILL = 0.05 -- the share of a run under which she stands
+local HABIT_RATE = 12 -- 1/s, how fast she drops her habit to move
+
 type Piece = { part: BasePart, offset: CFrame }
 
 export type PairView = {
 	folder: Folder,
+	breed: string, -- Goals.DOGS
+	character: DogCharacter.Character,
+	still: number, -- s she has stood, for her habit
+	habit: number, -- how deep in it she is drawn, 0 to 1
+	neck: CFrame, -- her head turns about it
+	tail_at: CFrame, -- the root of her tail, raised
 	dog: { Piece },
 	collar: { BasePart }, -- the collar's parts, in the pair's color
-	dog_head: BasePart,
-	dog_legs: { { part: BasePart, toe: BasePart, hip: Vector3, phase: number } },
-	dog_ears: { { part: BasePart, offset: CFrame } },
-	dog_tail: BasePart,
+	-- Her head and all on it, and her ears, from her neck.
+	dog_head: { Piece },
+	dog_legs: { { part: Piece, toe: Piece, hip: CFrame, phase: number } },
+	dog_ears: { { pieces: { Piece }, hinge: CFrame } },
+	dog_tail: { { part: BasePart, long: number, curl: number } },
 	human: { Piece },
 	human_head: BasePart,
 	human_legs: { { part: BasePart, shoe: BasePart, hip: Vector3, sign: number } },
@@ -59,6 +72,7 @@ export type PairView = {
 	shirt: { BasePart }, -- the human's shirt, in a team's color
 	glow: BasePart, -- shows round a pair that cannot be tagged
 	clock: number,
+	dog_yaw: number?, -- where she is drawn facing
 	dog_phase: number,
 	human_phase: number,
 	last_dog: Vector3?,
@@ -92,9 +106,30 @@ local function part(
 	return p
 end
 
+-- A ball stretched to its size: a Roblox Ball part is always round.
+local function round(folder: Instance, name: string, color: Color3, size: Vector3): Part
+	local p = part(folder, name, color, size)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	return p
+end
+
+-- Speech is as big as it fits, up to this: a two-letter word filled its
+-- bubble at 40 px and hid the play.
+local SPEECH_PX = 26
+local NAME_PX, NAME_LEAST = 13, 10
+
+local function speech_size(label: TextLabel, k: number)
+	local fit = Instance.new("UITextSizeConstraint")
+	fit.MaxTextSize = math.floor(SPEECH_PX * k)
+	fit.Parent = label
+end
+
 local function bubble(head: BasePart, height: number): TextLabel
+	local k = UiKit.tag_scale()
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(110, 44)
+	gui.Size = UDim2.fromOffset(110 * k, 36 * k)
 	gui.StudsOffset = Vector3.new(0, height, 0)
 	gui.AlwaysOnTop = true
 	gui.Adornee = head
@@ -104,6 +139,7 @@ local function bubble(head: BasePart, height: number): TextLabel
 	label.TextColor3 = NAVY
 	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
+	speech_size(label, k)
 	label.Visible = false
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.4, 0)
@@ -116,8 +152,9 @@ end
 -- Single BillboardGui over the human's head stacking the speech bubble above
 -- the display name so they never overlap or Z-fight at high camera angles.
 local function human_overhead(head: BasePart, text: string): (TextLabel, TextLabel)
+	local k = UiKit.tag_scale()
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(120, 70)
+	gui.Size = UDim2.fromOffset(120 * k, 64 * k)
 	-- Bottom-anchor the billboard above the head so the name tag clears the
 	-- skull cleanly at every camera distance.
 	gui.StudsOffset = Vector3.new(0, 0.55, 0)
@@ -126,13 +163,14 @@ local function human_overhead(head: BasePart, text: string): (TextLabel, TextLab
 	gui.Adornee = head
 
 	local speech = Instance.new("TextLabel")
-	speech.Size = UDim2.fromOffset(110, 40)
-	speech.Position = UDim2.fromOffset(5, 0)
+	speech.Size = UDim2.fromOffset(110 * k, 36 * k)
+	speech.Position = UDim2.fromOffset(5 * k, 0)
 	speech.ZIndex = 2
 	speech.BackgroundColor3 = INK
 	speech.TextColor3 = NAVY
 	speech.Font = Enum.Font.GothamBold
 	speech.TextScaled = true
+	speech_size(speech, k)
 	speech.Visible = false
 	local speech_corner = Instance.new("UICorner")
 	speech_corner.CornerRadius = UDim.new(0.4, 0)
@@ -140,14 +178,14 @@ local function human_overhead(head: BasePart, text: string): (TextLabel, TextLab
 	speech.Parent = gui
 
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromOffset(120, 22)
-	label.Position = UDim2.fromOffset(0, 46)
+	label.Size = UDim2.fromOffset(120 * k, 22 * k)
+	label.Position = UDim2.fromOffset(0, 40 * k)
 	label.ZIndex = 1
 	label.BackgroundColor3 = DEEP
 	label.BackgroundTransparency = 0.45
 	label.TextColor3 = INK
 	label.Font = Enum.Font.GothamMedium
-	label.TextSize = 13
+	label.TextSize = math.max(NAME_LEAST, math.floor(NAME_PX * k))
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.Text = text
 	label.Visible = #text > 0
@@ -196,101 +234,103 @@ local function frame(at: Vector3, facing: Vector3): CFrame
 	return CFrame.lookAt(at, at + f)
 end
 
-function PairView.new(parent: Instance, collar: Color3?, display_name: string?): PairView
+-- A pure piece (Millie, WinterWear) as a part and its place on the figure.
+function PairView.piece_on(folder: Folder, w: CityPiece.Piece): Piece
+	local size = Vector3.new(w.size.x, w.size.y, w.size.z)
+	local color = Color3.fromHex(w.color)
+	local p = if w.shape == "ball"
+		then round(folder, w.name, color, size)
+		elseif w.shape == "cylinder" then part(
+			folder,
+			w.name,
+			color,
+			size,
+			Enum.PartType.Cylinder
+		)
+		else part(folder, w.name, color, size)
+	-- An eye's or a nose's shadow is lost in the head's.
+	p.CastShadow = math.max(w.size.x, w.size.y, w.size.z) >= SHADOW_LEAST
+	if w.material then
+		p.Material = (Enum.Material :: any)[w.material]
+	end
+	local rot = w.rot or vector.zero
+	return {
+		part = p,
+		offset = CFrame.new(w.at.x, w.at.y, w.at.z)
+			* CFrame.fromEulerAnglesYXZ(rot.x, rot.y, rot.z),
+	}
+end
+
+local piece_on = PairView.piece_on
+
+-- from: where the pieces are measured from, if not her feet.
+local function wear_on(folder: Folder, list: { Piece }, pieces: { CityPiece.Piece }, from: CFrame?)
+	for _, w in pieces do
+		local p = piece_on(folder, w)
+		if from then
+			p.offset = from:Inverse() * p.offset
+		end
+		table.insert(list, p)
+	end
+end
+
+local function at(v: vector): CFrame
+	return CFrame.new(v.x, v.y, v.z)
+end
+-- The bandana hangs here from her neck.
+local BANDANA = CFrame.new(0, -0.03, 0.03) * CFrame.Angles(-0.4, 0, 0)
+
+-- wear: the pair's winter clothes while the Christmas lights are up.
+-- breed: which dog (Goals.DOGS), Millie when nil.
+function PairView.new(
+	parent: Instance,
+	collar: Color3?,
+	display_name: string?,
+	wear: WinterWear.Wear?,
+	breed: string?
+): PairView
 	local folder = Instance.new("Folder")
 	folder.Name = "Pair"
-	local tint = collar or COLLAR
-	-- Offsets from the feet; -z is forward (CFrame.lookAt's look vector).
-	local dog_head = part(folder, "dog_head", FUR, Vector3.new(0.26, 0.26, 0.3))
-	local dog_tail = part(folder, "dog_tail", FUR, Vector3.new(0.06, 0.06, 0.26))
-	local dog_body = part(folder, "dog_body", FUR, Vector3.new(0.34, 0.28, 0.62))
-	-- Wider than her body, so it shows round her neck from every side.
-	local collar_band = part(folder, "dog_collar", tint, Vector3.new(0.37, 0.08, 0.12))
-	local dog = {
-		{ part = dog_body, offset = CFrame.new(0, 0.34, 0) },
-		{
-			part = part(folder, "dog_belly", UNDER, Vector3.new(0.28, 0.04, 0.5)),
-			offset = CFrame.new(0, 0.2, 0),
-		},
-		{
-			part = part(folder, "dog_blaze", WHITE, Vector3.new(0.14, 0.14, 0.03)),
-			offset = CFrame.new(0, 0.3, -0.31),
-		},
-		{ part = dog_head, offset = CFrame.new(0, 0.52, -0.36) },
-		{
-			part = part(folder, "dog_face", FACE, Vector3.new(0.22, 0.1, 0.04)),
-			offset = CFrame.new(0, 0.5, -0.5),
-		},
-		{
-			part = part(folder, "dog_crown", GRIZZLE, Vector3.new(0.2, 0.03, 0.2)),
-			offset = CFrame.new(0, 0.66, -0.37),
-		},
-		{
-			part = part(folder, "dog_muzzle", MUZZLE, Vector3.new(0.15, 0.13, 0.16)),
-			offset = CFrame.new(0, 0.46, -0.57),
-		},
-		{
-			part = part(folder, "dog_beard", MUZZLE, Vector3.new(0.12, 0.06, 0.1)),
-			offset = CFrame.new(0, 0.38, -0.58),
-		},
-		{
-			part = part(folder, "dog_nose", EYE, Vector3.new(0.08, 0.06, 0.04)),
-			offset = CFrame.new(0, 0.5, -0.66),
-		},
-		{ part = collar_band, offset = CFrame.new(0, 0.47, -0.25) },
-		{
-			part = part(folder, "dog_tag", TAG, Vector3.new(0.07, 0.07, 0.07), Enum.PartType.Ball),
-			offset = CFrame.new(0, 0.42, -0.34),
-		},
-	}
-	-- Big round eyes with a catchlight, from above and from behind too.
-	for _, side in { -1, 1 } do
-		table.insert(dog, {
-			part = part(folder, "dog_eye", EYE, Vector3.new(0.07, 0.07, 0.07), Enum.PartType.Ball),
-			offset = CFrame.new(side * 0.075, 0.56, -0.5),
-		})
-		table.insert(dog, {
-			part = part(
-				folder,
-				"dog_catchlight",
-				WHITE,
-				Vector3.new(0.025, 0.025, 0.025),
-				Enum.PartType.Ball
-			),
-			offset = CFrame.new(side * 0.085, 0.575, -0.53),
-		})
+	local shape = Breeds.build(breed, nil)
+	local neck = at(shape.neck)
+	local dog: { Piece } = {}
+	wear_on(folder, dog, shape.body)
+	local dog_body = folder:FindFirstChild("dog_body") :: BasePart
+	local collar_band = folder:FindFirstChild("dog_collar") :: BasePart
+	if collar then
+		collar_band.Color = collar
 	end
-	-- Ears set high and folded over, the tips falling forward.
+	local dog_head: { Piece } = {}
+	wear_on(folder, dog_head, shape.head, neck)
 	local dog_ears = {}
-	for _, side in { -1, 1 } do
-		table.insert(dog_ears, {
-			part = part(folder, "dog_ear", FUR, Vector3.new(0.07, 0.09, 0.07)),
-			offset = CFrame.new(side * 0.1, 0.69, -0.34),
-		})
-		table.insert(dog_ears, {
-			part = part(folder, "dog_ear_tip", FUR, Vector3.new(0.08, 0.03, 0.12)),
-			offset = CFrame.new(side * 0.1, 0.71, -0.42) * CFrame.Angles(math.rad(-40), 0, 0),
+	for _, ear in shape.ears do
+		local pieces: { Piece } = {}
+		wear_on(folder, pieces, ear.pieces, at(ear.hinge))
+		table.insert(dog_ears, { pieces = pieces, hinge = neck:Inverse() * at(ear.hinge) })
+	end
+	-- Diagonal trot phases: front left with back right, and the other two.
+	local dog_legs = {}
+	for i, hip in shape.hips do
+		table.insert(dog_legs, {
+			part = piece_on(folder, shape.leg),
+			toe = piece_on(folder, shape.toe),
+			hip = at(hip),
+			phase = if i == 1 or i == 4 then 0 else math.pi,
 		})
 	end
-	-- Four long legs with diagonal trot phases (FL/BR together, FR/BL
-	-- opposite), dark with white toes.
-	local function leg(name: string, x: number, z: number, phase: number)
-		return {
-			part = part(folder, name, FUR, Vector3.new(0.08, 0.24, 0.08)),
-			toe = part(folder, name .. "_toe", WHITE, Vector3.new(0.085, 0.03, 0.1)),
-			hip = Vector3.new(x, 0.24, z),
-			phase = phase,
-		}
+	local dog_tail = {}
+	for _, t in shape.tail do
+		table.insert(
+			dog_tail,
+			{ part = piece_on(folder, t.piece).part, long = t.long, curl = t.curl }
+		)
 	end
-	local dog_legs = {
-		leg("dog_leg_fl", -0.11, -0.2, 0),
-		leg("dog_leg_fr", 0.11, -0.2, math.pi),
-		leg("dog_leg_bl", -0.11, 0.2, math.pi),
-		leg("dog_leg_br", 0.11, 0.2, 0),
-	}
-	local bandana = part(folder, "dog_bandana", MAGENTA, Vector3.new(0.4, 0.1, 0.22))
+	local bandana = part(folder, "dog_bandana", MAGENTA, Vector3.new(0.22, 0.13, 0.22))
 	bandana.Transparency = 1
-	table.insert(dog, { part = bandana, offset = CFrame.new(0, 0.46, -0.2) })
+	table.insert(dog, {
+		part = bandana,
+		offset = neck * BANDANA,
+	})
 	local glow =
 		part(folder, "dog_glow", CREAM, Vector3.new(0.04, 1.2, 1.2), Enum.PartType.Cylinder)
 	glow.Material = Enum.Material.Neon
@@ -360,10 +400,22 @@ function PairView.new(parent: Instance, collar: Color3?, display_name: string?):
 		NumberRange.new(1.0, 2.5),
 		NumberRange.new(0.25, 0.45)
 	)
+	if wear then
+		-- Her hat is cut for Millie: moved to this dog's crown.
+		local up = vector.create(0, shape.crown - Millie.CROWN, shape.head_z - Millie.HEAD_Z)
+		wear_on(folder, dog_head, wear.dog, neck * at(-up))
+		wear_on(folder, human, wear.human)
+	end
 	local human_bubble, name_label = human_overhead(head, display_name or "")
 	folder.Parent = parent
 	return {
 		folder = folder,
+		breed = breed or "Millie",
+		character = DogCharacter.of(breed or "Millie"),
+		still = 0,
+		habit = 0,
+		neck = neck,
+		tail_at = at(shape.tail_root) * CFrame.Angles(-shape.tail_lift, 0, 0),
 		dog = dog,
 		collar = { collar_band },
 		dog_head = dog_head,
@@ -376,7 +428,7 @@ function PairView.new(parent: Instance, collar: Color3?, display_name: string?):
 		human_arm_l = human_arm_l,
 		human_phone = human_phone,
 		hand = hand,
-		dog_bubble = bubble(dog_head, 1.0),
+		dog_bubble = bubble(dog_head[1].part, 1.0),
 		human_bubble = human_bubble,
 		name_label = name_label,
 		bark_left = 0,
@@ -385,6 +437,7 @@ function PairView.new(parent: Instance, collar: Color3?, display_name: string?):
 		shirt = shirt,
 		glow = glow,
 		clock = 0,
+		dog_yaw = nil,
 		dog_phase = 0,
 		human_phase = 0,
 		last_dog = nil,
@@ -420,8 +473,31 @@ local function flat_step(prev: Vector3?, now: Vector3, dt: number): number
 	return math.min(10, Vector3.new(d.X, 0, d.Z).Magnitude / dt)
 end
 
+-- Where she is drawn facing after dt, the short way round.
+local function turn(from: number?, facing: Vector3, dt: number): number
+	local want = math.atan2(-facing.X, -facing.Z)
+	if from == nil then
+		return want
+	end
+	local gap = (want - from + math.pi) % (2 * math.pi) - math.pi
+	return from + gap * (1 - math.exp(-TURN_RATE * dt))
+end
+
+-- Where every part of a pair goes this frame, for one BulkMoveTo: a square
+-- full of dogs is several hundred parts, and setting each on its own is what
+-- a phone feels.
+local moved: { BasePart } = {}
+local frames: { CFrame } = {}
+
+local function move(p: BasePart, to: CFrame)
+	table.insert(moved, p)
+	table.insert(frames, to)
+end
+
 function PairView.update(view: PairView, pose: Pose, dt: number)
 	view.clock += dt
+	table.clear(moved)
+	table.clear(frames)
 	local dog_speed = flat_step(view.last_dog, pose.dog_at, dt)
 	local human_speed = flat_step(view.last_human, pose.human_at, dt)
 	view.last_dog = pose.dog_at
@@ -431,30 +507,83 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	view.dog_phase += dt * (4 + 14 * dog_run)
 	local dog_bob = math.abs(math.sin(view.dog_phase)) * 0.035 * dog_run
 
-	local dog_cf = frame(pose.dog_at, pose.dog_facing) * CFrame.new(0, dog_bob, 0)
+	local yaw = turn(view.dog_yaw, pose.dog_facing, dt)
+	view.dog_yaw = yaw
+	local dog_cf = CFrame.new(pose.dog_at) * CFrame.Angles(0, yaw, 0) * CFrame.new(0, dog_bob, 0)
 	if pose.planted then
 		-- Squat: rear down, chest up, braced.
 		dog_cf *= CFrame.new(0, -0.08, 0) * CFrame.Angles(math.rad(14), 0, 0)
 	end
+	-- Her habit, while she stands with nothing to do.
+	view.still = if pose.planted or dog_run > STILL then 0 else view.still + dt
+	view.habit += (DogCharacter.depth(view.still) - view.habit) * (1 - math.exp(-HABIT_RATE * dt))
+	local habit = if view.habit > 0.01
+		then DogCharacter.pose(view.character.habit, view.habit, view.clock)
+		else nil
+	local ground = dog_cf
+	if habit then
+		local long = view.dog_legs[1].hip.Y
+		local pivot = view.dog_legs[if habit.about == "front" then 1 else 3].hip.Z
+		dog_cf *= CFrame.new(habit.aside, long * (1 - habit.drop), pivot) * CFrame.Angles(
+			0,
+			habit.yaw,
+			0
+		) * CFrame.Angles(habit.pitch, 0, 0) * CFrame.new(0, -long, -pivot)
+	end
 	for _, piece in view.dog do
-		piece.part.CFrame = dog_cf * piece.offset
+		move(piece.part, dog_cf * piece.offset)
 	end
-	for _, leg in view.dog_legs do
+	for i, leg in view.dog_legs do
 		local swing = math.sin(view.dog_phase + leg.phase) * math.rad(34) * dog_run
-		local hip = dog_cf * CFrame.new(leg.hip) * CFrame.Angles(swing, 0, 0)
-		leg.part.CFrame = hip * CFrame.new(0, -0.12, 0)
-		leg.toe.CFrame = hip * CFrame.new(0, -0.225, -0.01)
+		if habit then
+			-- Her paws stay on the ground, reaching forward under her.
+			local high = (ground:Inverse() * dog_cf * leg.hip).Position.Y
+			swing += DogCharacter.reach(high, leg.hip.Y) - habit.pitch
+			if i <= 2 then
+				swing += if i == 1 then habit.paws else -habit.paws
+			end
+		end
+		local hip = dog_cf * leg.hip * CFrame.Angles(swing, 0, 0)
+		move(leg.part.part, hip * leg.part.offset)
+		move(leg.toe.part, hip * leg.toe.offset)
 	end
-	local ear_bounce = math.sin(view.dog_phase * 2) * math.rad(12) * dog_run
-	for _, ear in view.dog_ears do
-		ear.part.CFrame = dog_cf * ear.offset * CFrame.Angles(ear_bounce, 0, 0)
+	-- She looks about when she stands and nods along as she runs.
+	local idle = 1 - dog_run
+	local look = math.sin(view.clock * LOOK_RATE) * LOOK * idle
+	local nod = math.sin(view.dog_phase * 2) * NOD * dog_run
+	local head_cf = dog_cf * view.neck * CFrame.Angles(nod, look, 0)
+	local pricked = 0
+	if habit then
+		head_cf *= CFrame.Angles(0, habit.head_yaw, 0) * CFrame.Angles(
+			habit.head_pitch,
+			0,
+			habit.head_roll
+		)
+		pricked = habit.ears
+	end
+	for _, piece in view.dog_head do
+		move(piece.part, head_cf * piece.offset)
+	end
+	local ear_bounce = math.sin(view.dog_phase * 2) * math.rad(16) * dog_run
+	for k, ear in view.dog_ears do
+		-- One lifts as the other falls.
+		local flap = if k == 1 then ear_bounce else -ear_bounce
+		local ear_cf = head_cf
+			* ear.hinge
+			* CFrame.Angles(ear_bounce * 0.5 + 0.25 * pricked, 0, flap)
+		for _, piece in ear.pieces do
+			move(piece.part, ear_cf * piece.offset)
+		end
 	end
 	local wag_speed = if dog_run > 0.1 then 16 else 8
 	local wag = math.sin(view.clock * wag_speed) * math.rad(24)
-	view.dog_tail.CFrame = dog_cf
-		* CFrame.new(0, 0.46, 0.33)
-		* CFrame.Angles(math.rad(35), wag, 0)
-		* CFrame.new(0, 0, 0.08)
+	local tail_cf = dog_cf * view.tail_at * CFrame.Angles(0, wag, 0)
+	for _, t in view.dog_tail do
+		-- The wag runs down the tail; its tip curls up.
+		tail_cf *= CFrame.Angles(-t.curl, wag * 0.35, 0)
+		move(t.part, tail_cf * CFrame.new(0, 0, t.long / 2))
+		tail_cf *= CFrame.new(0, 0, t.long)
+	end
 
 	local human_walk = if pose.flung or pose.stopped then 0 else math.clamp(human_speed / 1.4, 0, 1)
 	view.human_phase += dt * (3 + 7 * human_walk)
@@ -464,25 +593,30 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		human_cf *= CFrame.Angles(math.rad(-14), 0, 0)
 	end
 	for _, piece in view.human do
-		piece.part.CFrame = human_cf * piece.offset
+		move(piece.part, human_cf * piece.offset)
 	end
 	for _, leg in view.human_legs do
 		local swing = math.sin(view.human_phase) * leg.sign * math.rad(24) * human_walk
 		local hip = human_cf * CFrame.new(leg.hip) * CFrame.Angles(swing, 0, 0)
-		leg.part.CFrame = hip * CFrame.new(0, -0.42, 0)
-		leg.shoe.CFrame = hip * CFrame.new(0, -0.8, -0.04)
+		move(leg.part, hip * CFrame.new(0, -0.42, 0))
+		move(leg.shoe, hip * CFrame.new(0, -0.8, -0.04))
 	end
 	local arm_swing = -math.sin(view.human_phase) * math.rad(20) * human_walk
-	view.human_arm_l.CFrame = human_cf
-		* CFrame.new(-0.3, 1.38, 0)
-		* CFrame.Angles(arm_swing, 0, 0)
-		* CFrame.new(0, -0.24, 0)
+	move(
+		view.human_arm_l,
+		human_cf
+			* CFrame.new(-0.3, 1.38, 0)
+			* CFrame.Angles(arm_swing, 0, 0)
+			* CFrame.new(0, -0.24, 0)
+	)
 	local phone_pitch = if pose.stopped or pose.flung then math.rad(-5) else math.rad(-30)
-	view.human_phone.CFrame = human_cf
-		* CFrame.new(0.18, 1.4, -0.28)
-		* CFrame.Angles(phone_pitch, 0, 0)
+	move(
+		view.human_phone,
+		human_cf * CFrame.new(0.18, 1.4, -0.28) * CFrame.Angles(phone_pitch, 0, 0)
+	)
 
-	view.hand.CFrame = CFrame.new(pose.hand)
+	move(view.hand, CFrame.new(pose.hand))
+	workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	-- Tactile dust while sprinting, brake puff on plant, whoosh trail while flung.
 	view.dust.Rate = if dog_run > 0.6 then 12 else 0
 	if pose.planted and not view.was_planted then
@@ -507,7 +641,7 @@ function PairView.destroy(view: PairView)
 end
 
 function PairView.bark(view: PairView)
-	PairView.say(view, "Woof!", 0.7)
+	PairView.say(view, view.character.word, 0.7)
 	PairView.burst(view, CREAM, 6)
 end
 
@@ -526,6 +660,21 @@ end
 function PairView.set_name(view: PairView, text: string)
 	view.name_label.Text = text
 	view.name_label.Visible = #text > 0
+end
+
+-- Hides the name and the speech (the title's flyover, where they covered the
+-- wordmark), or shows them again.
+function PairView.set_tags(view: PairView, on: boolean)
+	for _, label in { view.name_label, view.dog_bubble } do
+		local gui = label.Parent :: BillboardGui
+		gui.Enabled = on
+	end
+end
+
+-- Where the leash clips on: the back of her collar as last drawn.
+function PairView.clip(view: PairView): Vector3
+	local band = view.collar[1]
+	return band.CFrame * Vector3.new(0, 0, band.Size.Z / 2)
 end
 
 -- The pair's color: her collar (and, in main, the leash).

@@ -243,7 +243,7 @@ local function fountain(list: List, s: SolidLike)
 		list,
 		"fountain_water",
 		c.x,
-		top - 0.18,
+		top - 0.16, -- clear of the block under it: level, the two flickered
 		c.z,
 		h.x * 2 - 0.3,
 		0.06,

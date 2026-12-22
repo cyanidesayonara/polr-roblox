@@ -14,6 +14,8 @@ local LOGO_OUT = 4.3 -- s
 local BLOCK_W, BLOCK_H = 420, 310 -- px before scaling
 local STICK_SKIP = 0.5 -- how far a gamepad stick must push to skip
 local SCREEN_SHARE = 0.5 -- of the screen's height the title may take
+local SHORT_SHARE = 0.68 -- and on a phone held sideways
+local HINT_UP, SHORT_HINT_UP = 110, 52 -- px from the bottom to the hint's top
 local TAGLINE = "Your human is on the phone. The leash is yours."
 
 export type Intro = {
@@ -37,12 +39,10 @@ local function hide(intro: Intro)
 	UiKit.tween(intro.logo, 0.5, { Position = UDim2.fromOffset(0, -40) })
 	for _, d in intro.logo:GetDescendants() do
 		if d:IsA("TextLabel") then
-			UiKit.tween(d, 0.4, { TextTransparency = 1 })
-		elseif d:IsA("UIStroke") then
-			UiKit.tween(d, 0.4, { Transparency = 1 })
+			UiKit.fade_words(d, 0.4, 1)
 		end
 	end
-	UiKit.tween(intro.tagline, 0.4, { TextTransparency = 1 })
+	UiKit.fade_words(intro.tagline, 0.4, 1)
 	UiKit.tween(intro.hint, 0.3, { TextTransparency = 1, BackgroundTransparency = 1 })
 end
 
@@ -71,7 +71,7 @@ function Intro.new(player_gui: Instance): Intro
 		UiKit.CREAM
 	)
 	tagline.TextTransparency = 1
-	UiKit.stroke(tagline, UiKit.NAVY, 2)
+	UiKit.stroke(tagline, UiKit.NAVY, 2).Transparency = 1
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0
 	scale.Parent = block
@@ -80,7 +80,7 @@ function Intro.new(player_gui: Instance): Intro
 		gui,
 		if UserInputService.TouchEnabled then "Touch to play" else "Move to play",
 		UDim2.fromOffset(200, 40),
-		UDim2.new(0.5, 0, 1, -110),
+		UDim2.new(0.5, 0, 1, -HINT_UP),
 		20,
 		UiKit.BOLD,
 		UiKit.NAVY
@@ -101,11 +101,16 @@ function Intro.new(player_gui: Instance): Intro
 	}
 	-- Sized once the gui is laid out: the viewport can still be 1 by 1
 	-- this early in a join.
-	local fit = math.clamp(UiKit.view_size(gui).Y * SCREEN_SHARE / BLOCK_H, 0.45, 1.15)
+	local short = UiKit.is_short(gui)
+	hint.Position = UDim2.new(0.5, 0, 1, -(if short then SHORT_HINT_UP else HINT_UP))
+	local share = if short then SHORT_SHARE else SCREEN_SHARE
+	local fit = math.clamp(UiKit.view_size(gui).Y * share / BLOCK_H, 0.45, 1.15)
 	scale.Scale = fit * 0.6
 	UiKit.tween(scale, 0.7, { Scale = fit }, Enum.EasingStyle.Back)
 	task.delay(0.9, function()
-		UiKit.tween(tagline, 0.5, { TextTransparency = 0 })
+		if not intro.hidden then
+			UiKit.fade_words(tagline, 0.5, 0)
+		end
 	end)
 	UserInputService.InputBegan:Connect(function(input)
 		local t = input.UserInputType
@@ -134,6 +139,11 @@ function Intro.skip(intro: Intro)
 	end
 end
 
+-- Whether the title has the screen: the round's own signs wait under it.
+function Intro.showing(intro: Intro): boolean
+	return intro.running and not intro.hidden
+end
+
 -- Plays the flyover again from the start (the menu's Replay).
 function Intro.replay(intro: Intro)
 	intro.clock = 0
@@ -142,15 +152,13 @@ function Intro.replay(intro: Intro)
 	intro.skip_from = nil
 	intro.hidden = false
 	intro.logo.Position = UDim2.fromOffset(0, 0)
-	for _, d in intro.logo:GetDescendants() do
+	for _, d in intro.gui:GetDescendants() do
 		if d:IsA("TextLabel") then
 			d.TextTransparency = 0
 		elseif d:IsA("UIStroke") then
 			d.Transparency = 0
 		end
 	end
-	intro.tagline.TextTransparency = 0
-	intro.hint.TextTransparency = 0
 	intro.hint.BackgroundTransparency = 0
 end
 

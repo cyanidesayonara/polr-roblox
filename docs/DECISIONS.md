@@ -103,4 +103,8 @@ Each says who decided and when.
     tag. Decision 6 still holds for art: no commissioned art and no meshes
     or designs taken from PoLR 2; the character is shared, not the assets.
     The file is a copy; PoLR 1's repo holds the master.
-
+16. **Other dogs can be earned (amends 15).** Santtu, 2026-12-22. Everyone
+    starts as Millie, and the bots walk the other four dogs of PoLR 2's
+    lineup (corgi, galgo, bichon, podenco). Finished goals earn PoLR 1's
+    six other dogs, with their names and coats, and Pep the corgi and
+    Lola the bichon of PoLR 2, names both games share. Cosmetic: never bought, no gameplay edge.

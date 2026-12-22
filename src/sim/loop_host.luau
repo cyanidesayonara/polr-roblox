@@ -4,6 +4,7 @@
 -- packs its state into one short message for every client. A race needs
 -- every human on the one true plaça, so only a server that steps it
 -- (networking scheme A) runs it. Pure Luau.
+local HumanSim = require("./human_sim")
 local LoopRound = require("./loop_round")
 local SimWorld = require("./sim_world")
 
@@ -21,6 +22,7 @@ export type LoopHost = {
 	-- Ids of the pairs that have finished, in order: a pair that leaves
 	-- moves the others' indices, not this.
 	finish_ids: { number },
+	hurried: { number }, -- ids whose "Come on!" worked since the last message
 }
 
 function LoopHost.new(seed: number): LoopHost
@@ -32,6 +34,7 @@ function LoopHost.new(seed: number): LoopHost
 		rounds = 0,
 		last_finish = 0,
 		finish_ids = {},
+		hurried = {},
 	}
 end
 
@@ -41,6 +44,7 @@ local function fresh(h: LoopHost)
 	h.round = LoopRound.new(#h.ids)
 	h.last_finish = 0
 	h.finish_ids = {}
+	h.hurried = {}
 	h.rest = 0
 end
 
@@ -78,6 +82,17 @@ end
 -- A client knows it from the message's phase.
 function LoopHost.running(h: LoopHost): boolean
 	return playing(h)
+end
+
+-- Player id barks "Come on!": their human hurries, if the race runs and
+-- their last was long enough ago.
+function LoopHost.bark(h: LoopHost, id: number, w: SimWorld.SimWorld, index: (id: number) -> number)
+	local i = table.find(h.ids, id)
+	local human = w.humans[index(id)]
+	if i and human and playing(h) and LoopRound.hurry(h.round, i) then
+		HumanSim.hurry(human, LoopRound.HURRY)
+		table.insert(h.hurried, id)
+	end
 end
 
 -- One tick, after the world's. Returns true when a scoreboard finishes so
@@ -136,11 +151,12 @@ export type Shown = {
 	-- finished place (0 while racing) and points.
 	players: { { id: number, walked: number, standing: number, place: number, points: number } },
 	finish: Finish?, -- the newest finish not yet sent
+	hurried: { number }, -- ids whose "Come on!" worked since the last
 }
 
 -- "<BfB": phase, seconds left, players; per player "<dfBBI2" id, meters
 -- walked, standing, place, points; "<B" 1 and "<dB" id and place for a
--- finish (else 0).
+-- finish (else 0); "<B" and per id "<d" the hurried.
 function LoopHost.message(h: LoopHost): string
 	local r = h.round
 	local phase = if h.rest > 0 then 3 elseif #h.ids < 2 then 1 else 2
@@ -172,6 +188,11 @@ function LoopHost.message(h: LoopHost): string
 	else
 		table.insert(parts, string.pack("<B", 0))
 	end
+	table.insert(parts, string.pack("<B", math.min(255, #h.hurried)))
+	for k = 1, math.min(255, #h.hurried) do
+		table.insert(parts, string.pack("<d", h.hurried[k]))
+	end
+	table.clear(h.hurried)
 	return table.concat(parts)
 end
 
@@ -191,14 +212,24 @@ function LoopHost.read(msg: string): Shown
 	local has, after = string.unpack("<B", msg, pos)
 	local finish: Finish? = nil
 	if has == 1 then
-		local id, place = string.unpack("<dB", msg, after)
+		local id, place, at = string.unpack("<dB", msg, after)
 		finish = { id = id, place = place }
+		after = at
+	end
+	local hurried = {}
+	local count
+	count, after = string.unpack("<B", msg, after)
+	for _ = 1, count do
+		local id, at = string.unpack("<d", msg, after)
+		table.insert(hurried, id)
+		after = at
 	end
 	return {
 		phase = PHASES[phase] or "waiting",
 		left = left,
 		players = players,
 		finish = finish,
+		hurried = hurried,
 	}
 end
 

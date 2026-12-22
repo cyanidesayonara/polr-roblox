@@ -46,7 +46,7 @@ jobs:
         run: luau-lsp analyze --platform=standard src/sim
 
       - name: Tests
-        run: lune run tests/run
+        run: lune run tests/run --jobs=4
 
       - name: Client and server scripts compile
         run: lune run tools/check_syntax

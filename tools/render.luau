@@ -6,6 +6,7 @@
 --   lune run tools/render --focus=20,6 --zoom=1.3
 --   lune run tools/render --eye=-10,38,62 --look=20,0,18 --fov=45
 --   lune run tools/render --sheet              -- six standard views in one PNG
+--   lune run tools/render --festive            -- with the Christmas lights up
 -- Flags: --width= --height= (default 1280x720; a sheet tile defaults to half
 -- that), --ss (2x2 supersampling), --no-shadows, --out=path.png (default
 -- out/render/city.png, or out/render/sheet.png with --sheet).
@@ -125,7 +126,7 @@ local function load_city(): { Piece.Piece }?
 		local City = (require :: any)("../src/client/city/city")
 		local Layout = require("../src/sim/layout")
 		local doc = require("../src/sim/layouts/grey_placa")
-		return City.build(Layout.from_doc(doc).solids)
+		return City.build(Layout.from_doc(doc).solids, flags.festive == "true")
 	end)
 	if not ok then
 		print(`could not build the city (src/client/city/city.luau): {result}`)

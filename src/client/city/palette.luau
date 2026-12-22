@@ -53,6 +53,12 @@ local Palette = {
 	-- Laundry and awnings stay soft.
 	linen = "#f2ede0",
 	sky_cloth = "#9cc7e0",
+	-- Christmas (festive.luau), from December to Reis.
+	pine = "#2f6b3f",
+	pine_dark = "#24533a",
+	holly = "#c8202f",
+	gold = "#e0b23a",
+	bulb = "#ffe7a3",
 	-- Sim kind colors the dressing keeps.
 	hydrant = "#b8352c",
 	bin = "#4f6b3e",

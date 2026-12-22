@@ -15,6 +15,10 @@
     {
       "final": "c9a53393",
       "reason": "the stretch cap moves a body at most 0.2 m a tick on a leash on a solid (backlog 30)"
+    },
+    {
+      "final": "b6ff0fd1",
+      "reason": "The human's state gained a byte for The loop's hurry (BACKLOG item 47); no motion changed: with that byte left out every pin held."
     }
   ],
   "expect": [
@@ -24,8 +28,8 @@
   "name": "terrace_snag",
   "pin": {
     "hashes": {
-      "600": "92daacff",
-      "960": "c9a53393"
+      "600": "00e1608d",
+      "960": "b6ff0fd1"
     },
     "summaries": [
       {

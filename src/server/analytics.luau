@@ -24,9 +24,12 @@ local Analytics = {
 		FootballRoundSeconds = "football_seconds",
 		LoopRoundSeconds = "loop_seconds",
 		WallRoundSeconds = "wall_seconds",
+		TioRoundSeconds = "tio_seconds",
 		ScoreboardSeconds = "scoreboard_seconds",
 		Bots = "bots",
 		BotLevel = "bot_level", -- "easy", "normal", "hard" or "auto"
+		RoundsOff = "rounds_off", -- rounds left out, "Wall, Tio"; "" for none
+		AwaySeconds = "away_seconds", -- idle before a bot walks the dog; 0 off
 	}),
 }
 
@@ -122,12 +125,18 @@ function Analytics.watch_configs(host: PartyHost.PartyHost)
 		return
 	end
 	PartyHost.tune(host, knobs_of(snapshot))
+	local function say_rounds_off()
+		local off = table.concat(PartyHost.off_list(host), ", ")
+		print(`analytics: rounds off: {if off == "" then "none" else off}`)
+	end
+	say_rounds_off()
 	snapshot.UpdateAvailable:Connect(function()
 		local refreshed = pcall(function()
 			snapshot:Refresh()
 		end)
 		if refreshed then
 			PartyHost.tune(host, knobs_of(snapshot))
+			say_rounds_off()
 		end
 	end)
 end

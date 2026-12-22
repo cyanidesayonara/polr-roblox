@@ -9,6 +9,7 @@
 local HumanSim = require("./human_sim")
 local InputFrame = require("./input_frame")
 local Layout = require("./layout")
+local SimClock = require("./sim_clock")
 local SimWorld = require("./sim_world")
 
 local NetServer = {
@@ -16,6 +17,7 @@ local NetServer = {
 	-- Inputs a player may have waiting (100 ms) before the oldest are dropped.
 	MAX_QUEUE = 12,
 	SNAPSHOT_EVERY = 6, -- ticks: 20 a second
+	FULL_RATE_PAIRS = 4, -- past these, snapshots go out less often
 	-- Buttons a player may send; sprint is not in the two-button game.
 	BUTTONS = bit32.bor(InputFrame.PLANT, InputFrame.BARK),
 }
@@ -31,6 +33,13 @@ export type Slot = {
 	bark_event: boolean, -- since the last take_barks
 	starved: number, -- ticks with nothing queued
 	dropped: number,
+	-- Ticks in a row the player's own inputs have been idle (no stick, no
+	-- button) or missing: how long they have been away from the game.
+	idle: number,
+	-- An input the server steps the pair with instead of the player's
+	-- (the away autopilot, PartyHost); nil steps the player's own. Their
+	-- inputs are still taken and acknowledged, so nothing is lost.
+	override: InputFrame.InputFrame?,
 }
 
 export type NetServer = {
@@ -38,6 +47,7 @@ export type NetServer = {
 	slots: { Slot },
 	layout: Layout.Layout,
 	options: SimWorld.Options?,
+	joined: boolean, -- since the last snapshot
 }
 
 function NetServer.new(layout: Layout.Layout, options: SimWorld.Options?): NetServer
@@ -46,6 +56,7 @@ function NetServer.new(layout: Layout.Layout, options: SimWorld.Options?): NetSe
 		slots = {},
 		layout = layout,
 		options = options,
+		joined = false,
 	}
 end
 
@@ -111,9 +122,12 @@ function NetServer.join(s: NetServer, id: number): boolean
 		bark_event = false,
 		starved = 0,
 		dropped = 0,
+		idle = 0,
+		override = nil,
 	})
 	keep[#s.slots] = 0
 	reseat(s, keep)
+	s.joined = true
 	return true
 end
 
@@ -185,16 +199,34 @@ function NetServer.step(s: NetServer)
 		if f then
 			slot.ack += 1
 			slot.last = f
-			if InputFrame.held(f, InputFrame.BARK) then
-				slot.barked = true
-				slot.bark_event = true
-			end
+			slot.idle = if f.buttons == 0 and InputFrame.length(f) == 0 then slot.idle + 1 else 0
 		else
 			slot.starved += 1
+			slot.idle += 1
 		end
-		frames[i] = slot.last
+		local use = slot.override or f
+		if use and InputFrame.held(use, InputFrame.BARK) then
+			slot.barked = true
+			slot.bark_event = true
+		end
+		frames[i] = slot.override or slot.last
 	end
 	SimWorld.step(s.world, frames)
+end
+
+-- Seconds player id's own inputs have been idle or missing; 0 if unseated.
+function NetServer.idle_seconds(s: NetServer, id: number): number
+	local slot = s.slots[find(s, id)]
+	return if slot then slot.idle / SimClock.HZ else 0
+end
+
+-- Steps player id's pair with f instead of their own inputs; nil hands
+-- it back.
+function NetServer.steer(s: NetServer, id: number, f: InputFrame.InputFrame?)
+	local slot = s.slots[find(s, id)]
+	if slot then
+		slot.override = if f then sanitize(f) else nil
+	end
 end
 
 -- Returns player ids who barked since the last call, and clears the flags.
@@ -217,10 +249,24 @@ function NetServer.stop_human(s: NetServer, id: number, seconds: number)
 	end
 end
 
+-- Ticks between snapshots with this many pairs. A snapshot grows with
+-- every pair, so past FULL_RATE_PAIRS they thin out to keep what a phone
+-- downloads level (about 48 KB/s; BACKLOG item 56).
+function NetServer.snapshot_every(n: number): number
+	return math.ceil(NetServer.SNAPSHOT_EVERY * math.max(1, n / NetServer.FULL_RATE_PAIRS))
+end
+
+-- Whether a snapshot goes out this tick: in its turn, or at once for
+-- someone who just joined.
+function NetServer.snapshot_due(s: NetServer): boolean
+	return s.joined or s.world.tick % NetServer.snapshot_every(#s.slots) == 0
+end
+
 -- The snapshot every client gets: "<B" pairs; per pair "<dI4" (player id,
 -- last input taken), that input, "<BB" barked and seat; then
 -- SimWorld.state.
 function NetServer.snapshot(s: NetServer): string
+	s.joined = false
 	local parts = { string.pack("<B", #s.slots) }
 	for _, slot in s.slots do
 		table.insert(parts, string.pack("<dI4", slot.id, slot.ack))

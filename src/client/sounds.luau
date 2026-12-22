@@ -175,8 +175,9 @@ function Sounds.ready(): { [string]: boolean }
 end
 
 -- Plays name, from at when given (else flat). source keys the gap, so one
--- dog barking every tick still barks at most every row.gap seconds.
-function Sounds.play(name: Name, at: Vector3?, source: (string | number)?)
+-- dog barking every tick still barks at most every row.gap seconds. pitch:
+-- times the row's speed, for a dog's own bark.
+function Sounds.play(name: Name, at: Vector3?, source: (string | number)?, pitch: number?)
 	local template = templates[name]
 	local out = output
 	if template == nil or out == nil or gain <= 0 then
@@ -191,6 +192,8 @@ function Sounds.play(name: Name, at: Vector3?, source: (string | number)?)
 	last_played[key] = now
 	local player = template:Clone()
 	player.Volume = row.volume * gain
+	local speed = row.speed * (pitch or 1)
+	player.PlaybackSpeed = speed
 	local holder: Instance
 	if at and listener then
 		local spot = Instance.new("Attachment")
@@ -210,7 +213,7 @@ function Sounds.play(name: Name, at: Vector3?, source: (string | number)?)
 	end
 	player:Play()
 	local length = if template.TimeLength > 0 then template.TimeLength else row.length
-	task.delay(length / row.speed + 0.5, function()
+	task.delay(length / speed + 0.5, function()
 		holder:Destroy()
 	end)
 end

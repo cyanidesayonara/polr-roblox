@@ -10,6 +10,7 @@ local RoundCard = {}
 local COUNT_FROM = 3 -- s left on the scoreboard when the countdown shows
 local COUNT_ROW = 72 -- px tall, the countdown strip under the board
 local CARD_SECONDS = 2.8
+local CARD_Y, SHORT_CARD_Y = 0.42, 0.63 -- of the screen: on a phone, clear of the banner
 local GO_DELAY = 0.3 -- s after the card lands
 
 type Info = { name: string, goal: string, chips: { { string } }, color: Color3 }
@@ -43,7 +44,7 @@ local ROUNDS: { [string]: Info } = {
 	L = {
 		name = "THE LOOP",
 		goal = "Tow your human round the square. Three laps wins.",
-		chips = { { "PULL", "steady" }, { "TOO HARD", "he stops" }, { "WHIRL", "to fling" } },
+		chips = { { "PULL", "steady" }, { "TOO HARD", "he stops" }, { "BARK", "come on!" } },
 		color = UiKit.CORAL,
 	},
 	P = {
@@ -51,6 +52,12 @@ local ROUNDS: { [string]: Info } = {
 		goal = "Walk your human to the wall. Freeze when la iaia turns.",
 		chips = { { "BARK", "he stops" }, { "PLANT", "to brace" }, { "MOVE", "and back you go" } },
 		color = UiKit.MAGENTA,
+	},
+	N = {
+		name = "TIÓ DE NADAL",
+		goal = "Bark by the tió so he sings. Carry presents home.",
+		chips = { { "BARK", "he sings" }, { "GRAB", "a present" }, { "BOX", "is 3 pts" } },
+		color = UiKit.LEAF,
 	},
 }
 
@@ -76,7 +83,7 @@ function RoundCard.new(player_gui: Instance): Card
 	gui.Name = "RoundCard"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 10
-	local card = UiKit.panel(gui, "Card", UDim2.fromOffset(460, 230), UDim2.fromScale(0.5, 0.42))
+	local card = UiKit.panel(gui, "Card", UDim2.fromOffset(460, 230), UDim2.fromScale(0.5, CARD_Y))
 	card.Visible = false
 	local scale = Instance.new("UIScale")
 	scale.Parent = card
@@ -218,7 +225,7 @@ local function show_card(c: Card, info: Info)
 	local fit = math.clamp(math.min(view.X * 0.92 / 460, view.Y * 0.6 / 230), 0.5, 1.1)
 	c.go.Visible = false
 	c.card.Visible = true
-	c.card.Position = UDim2.fromScale(0.5, 0.42)
+	c.card.Position = UDim2.fromScale(0.5, if UiKit.is_short(c.gui) then SHORT_CARD_Y else CARD_Y)
 	c.scale.Scale = fit * 0.7
 	UiKit.tween(c.scale, 0.4, { Scale = fit }, Enum.EasingStyle.Back)
 	c.shown_id += 1
@@ -240,7 +247,7 @@ local function show_card(c: Card, info: Info)
 	end)
 end
 
--- Call with every Round message: kind ("F", "T", "K", "B", "L" or "P"), its phase and
+-- Call with every Round message: kind ("F", "T", "K", "B", "L", "P" or "N"), its phase and
 -- seconds left; next_kind names the round after a scoreboard.
 function RoundCard.update(c: Card, kind: string, phase: string, left: number, next_name: string)
 	local was_kind, was_phase = c.kind, c.phase
@@ -249,9 +256,12 @@ function RoundCard.update(c: Card, kind: string, phase: string, left: number, ne
 		local n = math.clamp(math.ceil(left - 1e-3), 1, COUNT_FROM)
 		if n ~= c.shown_count then
 			c.shown_count = n
-			stamp(c, tostring(n), UiKit.CREAM)
-			c.next_line.Text = `Next: {string.upper(next_name)}`
-			c.next_line.Visible = true
+			-- On a phone the board fills the screen and says it itself.
+			if not UiKit.is_short(c.gui) then
+				stamp(c, tostring(n), UiKit.CREAM)
+				c.next_line.Text = `Next: {string.upper(next_name)}`
+				c.next_line.Visible = true
+			end
 		end
 		return
 	end
@@ -275,7 +285,16 @@ function RoundCard.update(c: Card, kind: string, phase: string, left: number, ne
 	end
 end
 
--- Shows the card for a round kind on demand (the menu's How to play).
+-- Shows the card for the round being played, for a player who joined into
+-- it: they saw the title when it started.
+function RoundCard.greet(c: Card)
+	local info = ROUNDS[c.kind]
+	if info and c.phase == "playing" then
+		show_card(c, info)
+	end
+end
+
+-- The words for a round kind, on demand (the menu's How to play).
 function RoundCard.info(kind: string): Info?
 	return ROUNDS[kind]
 end

@@ -25,6 +25,15 @@
         },
         "Device": {
           "$className": "RemoteEvent"
+        },
+        "GoalDone": {
+          "$className": "RemoteEvent"
+        },
+        "PickDog": {
+          "$className": "RemoteEvent"
+        },
+        "Vote": {
+          "$className": "RemoteEvent"
         }
       }
     },

@@ -5,8 +5,16 @@
 -- Luau.
 local BotRoster = {
 	FILL = 4, -- pairs a round is topped up to
-	-- A bot's name is its dog's; the scoreboard says it is a bot.
-	NAMES = { "Pep", "Lola", "Nuc", "Bruna", "Fideu", "Mira", "Tano", "Coca" },
+	-- A bot's name is its dog's; the scoreboard says it is a bot. The dogs
+	-- (Goals.DOGS) are Path of Leash Resistance 2's four beside Millie, one
+	-- for each bot there can be: a player who starts as Millie is the only
+	-- one, and sees dogs to earn.
+	BOTS = {
+		{ name = "Pep", dog = "Pep" },
+		{ name = "Pipa", dog = "Pipa" },
+		{ name = "Lola", dog = "Lola" },
+		{ name = "Duna", dog = "Duna" },
+	},
 }
 
 function BotRoster.is_bot(id: number): boolean
@@ -14,8 +22,14 @@ function BotRoster.is_bot(id: number): boolean
 end
 
 function BotRoster.name(id: number): string
-	local name = BotRoster.NAMES[-id] or "Bot"
-	return `{name} (bot)`
+	local bot = BotRoster.BOTS[-id]
+	return `{if bot then bot.name else "Bot"} (bot)`
+end
+
+-- The dog a bot walks as (Goals.DOGS), nil for one past the list.
+function BotRoster.dog(id: number): string?
+	local bot = BotRoster.BOTS[-id]
+	return if bot then bot.dog else nil
 end
 
 -- How many bots a server of people persons wants, with room for at most

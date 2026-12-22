@@ -7,6 +7,10 @@
     {
       "final": "a64d16a9",
       "reason": "add rope.crossing to RopeSim.state (backlog 6b)"
+    },
+    {
+      "final": "a1d0eeab",
+      "reason": "The human's state gained a byte for The loop's hurry (BACKLOG item 47); no motion changed: with that byte left out every pin held."
     }
   ],
   "expect": [
@@ -17,9 +21,9 @@
   "name": "bollard_weave",
   "pin": {
     "hashes": {
-      "1200": "8634dbdb",
-      "1680": "a64d16a9",
-      "600": "c73fcd1c"
+      "1200": "d4a94dc7",
+      "1680": "a1d0eeab",
+      "600": "559da98a"
     },
     "summaries": [
       {

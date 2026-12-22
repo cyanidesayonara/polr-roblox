@@ -836,3 +836,339 @@ goes to feel.
       Pica paret".
     Not checked: anything in Studio, la iaia's figure included (the
     renderer draws the city only).
+43. **Tió de Nadal, a seventh round.** Built 2026-12-21, after Santtu
+    merged items 39 to 42 to main to playtest there. The Catalan
+    Christmas log; `docs/rounds/tio-de-nadal.md` has the rules as built.
+    `src/sim/tio_round.luau` keeps the verse, the barks that count, the
+    presents he drops, who carries what and the points (three minutes);
+    `src/sim/tio_host.luau` reads each pair from the world, pushes
+    presents clear of solids and sends the round as the Round message
+    ("N"). Scheme A only. `PartyHost` plays it after Pica paret; Net's
+    `Round` attribute takes "Tio" and Configs' `TioRoundSeconds` sets its
+    length.
+    - **Family-friendly:** dogs sing to him and he brings presents. The
+      song's lines are our own; no stick, nothing scatological.
+    - **Bots** (`BotWalks.tio`): carry home, else chase a present within
+      7 m, else sing at him. Four bots: about 90 presents, 140 points.
+    - **On screen** (`src/client/tio_view.luau`): the tió (log, painted
+      face, red barretina, blanket, stick legs); his song a line at a
+      time with the presents due; gift boxes and torró on the ground and
+      on a carrying dog's back; "A PRESENT! +3" and "TORRÓ! +1" stamps.
+      A round card, How to play (rows shorter again to fit seven) and a
+      goal, "Give your human a tió present".
+    Not checked: anything in Studio, the tió's figure included.
+44. **Christmas in the plaça.** Built 2026-12-21 while Santtu was away:
+    `src/client/city/festive.luau` puts the lights up from 1 December to
+    Reis (6 January), by the client's date; Net's `Festive` attribute
+    (true or false), when set, overrides it. Strings of warm bulbs from
+    the plaça's four lamps up to a gold star 6.8 m over the fountain (a
+    PointLight in its core), a wreath with a red bow on each lamp above
+    head height, a decorated tree on the plaça's north sidewalk in line
+    with the fountain (the camera looks straight at it), a gold star
+    under every street lamp's head and bulbs strung between the street
+    lamps along each road. 251 pieces, most of them Neon, which casts no
+    shadow; the city stays under its 4,200-piece budget. The city tests
+    now run with the lights up: everything over the plaça's paving hangs
+    above 2.3 m, and the camera still sees the pair everywhere.
+    `lune run tools/render --festive` draws it.
+    Not checked: anything in Studio, the PointLight's glow at the
+    afternoon clock included.
+45. **Goals kept between visits, and collars for them.** Built 2026-12-21
+    while Santtu was away. A goal finished stays finished: the client
+    tells the server over Net's new `GoalDone` remote, and
+    `src/server/goal_store.luau` keeps the ids in the `Goals1` data store
+    under `user_<id>` (inside Roblox, like the Friend coat's `CoPlay1`),
+    then shows them as the player's `Goals` attribute, which the client
+    restores quietly on joining. Goals only earn cosmetics, so the
+    client's word is taken, but only known ids, once each, at most 64.
+    Finished goals earn collars (`Goals.REWARDS`): Terracotta at 4, Sea at
+    8, Gold at 12, added to the C picker the moment they are earned, with
+    a "NEW COLLAR" toast. The menu's Goals page counts every visit, says
+    how many more the next collar needs, and its cells are shorter so
+    more goals fit. Studio without API access keeps a record for the
+    session only.
+    Not checked: anything in Studio; a real save across two visits needs
+    the game published (Santtu's yes) or Studio's API access turned on.
+46. **A vote for the next round.** Built 2026-12-21 while Santtu was
+    away. On every scoreboard with two pairs or more, two buttons under
+    the board: the round the rotation plays next, and one other the plaça
+    can play now (not the one just played), picked at random. Each person
+    has one vote and may change it (tap, or 1 and 2 on a keyboard, the
+    D-pad on a gamepad); bots do not vote; the rotation's round wins a
+    tie, so a scoreboard nobody votes on goes on exactly as before. The
+    rules are `src/sim/round_vote.luau`; the server takes votes over Net's
+    new `Vote` remote and shows the vote as Net's `Vote` attribute
+    ("Tag,Tio,1,0"), next to `NextRound`, which now names the vote's pick.
+    A locked round holds no vote. That left `party_host.luau` at the
+    800-line limit, so the two networking schemes moved out to
+    `src/sim/party_schemes.luau` (634 and 191 lines), nothing else changed.
+    Not checked: anything in Studio, the buttons' fit on a phone included.
+47. **The loop's "Come on!".** Built 2026-12-21 while Santtu was away;
+    item 41 left it unbuilt. A bark in The loop hurries your human (40%
+    faster for 1.6 s, once every 5 s, while you race). `HumanSim` keeps a
+    hurry timer beside its stop timer and sends it in the state (one byte,
+    in hundredths, as eight pairs sat a byte under the wire budget), so a
+    client's prediction keeps step; the goldens were re-blessed for the
+    new byte alone (with it left out every pin held); `LoopRound.hurry`
+    keeps the cooldown and `LoopHost.bark` applies it, and the message
+    names whose bark worked, which shows "Come on!" over that dog. The
+    legend says "E: Come on!" and the round card's third chip is now
+    "BARK come on!" (it was the whirl). Bots bark it whenever it would
+    work.
+    Not checked: anything in Studio.
+48. **The player list's leaderboard.** Built 2026-12-21 while Santtu was
+    away. Roblox's player list shows two columns for each player: Wins,
+    rounds won outright (the one top score among two or more, as the
+    scoreboard's "wins!" reads it), kept between visits in the `Stats1`
+    data store under `user_<id>` (inside Roblox), and Points, every whole
+    point scored this visit. `src/sim/stats.luau` holds the rules,
+    `src/server/stats_store.luau` the leaderstats and the record; the
+    party keeps the last round's players and scores (`last_result`) for
+    it. Bots are not players, so they never show; a bot that wins a round
+    takes nobody's win. Studio without API access starts Wins at 0.
+    Not checked: anything in Studio.
+49. **Dressed for Christmas.** Built 2026-12-21 while Santtu was away, on
+    the same days as item 44's lights: Millie wears a red hat with a white
+    trim, leaning back to a pompom between her ears, and every human a red
+    beanie with a cream cuff and pompom and a green scarf, one end down
+    his chest on the side away from the phone. `src/client/winter_wear.luau`
+    holds the pieces as plain data (ten parts a pair);
+    `tests/client/winter_wear_test.luau` keeps them off her eyes, out of
+    her bubble, between her ears, off his face and out of his phone hand.
+    Drawn by the headless renderer on stand-in figures built from
+    `pair_view`'s numbers to check the look. Bandanas and team shirts
+    still show over them. Not checked: anything in Studio.
+50. **The launch-day switch and the publishing checklist.** Santtu,
+    2026-12-21: "build the launch-day round switch and the publishing
+    checklist", for a quiet early access at Christmas. A round that fails
+    the playtest goes off instead of holding the launch up: Net's
+    `RoundsOff` attribute ("Wall, Tio", any case, commas or spaces) sets
+    it for the place, and the `RoundsOff` Configs key changes it live,
+    at once (it only changes which round comes next; "" turns all back
+    on). A round that is off never comes up in the rotation or the vote;
+    Fetch frenzy cannot go off, as it is a lone player's round; a locked
+    round plays even if it is off. `PartyHost.ORDER` is the rotation as
+    a list now. The server prints the rounds off at start and on every
+    Configs change. `tests/scenario/rounds_off_test.luau`. The How to play
+    page still lists every round.
+    `docs/launch/CHECKLIST.md` is the three days to an early access,
+    step by step: decision 7 and the title first, the playtest, the
+    merge, a private publish and the phone soak, Configs, the
+    questionnaire, the page and going public, then launch week (pulling a
+    round, rolling back a version). The launch kit's description now
+    lists all seven rounds. Not done: an icon (none drafted).
+51. **The game icon.** Santtu, 2026-12-21: "yes draft the icon". Two
+    512 by 512 drafts in `docs/launch/`: `icon.png` and, until Reis,
+    `icon-christmas.png`. `tools/icon.luau` draws the scene with the
+    headless renderer from the game's own figures (redrawn 2026-12-22):
+    Millie with the sun on her face, her leash up to your human, Tofu on
+    the fountain's rim and the plaça behind. `tools/icon_wordmark.py` sets LEASH PARTY over
+    it in Bricolage Grotesque (OFL, fetched, not in the repo). Checked by
+    eye at 512, 150, 100 and 50 px. Open: the series line is left off at
+    icon size (docs/SERIES.md asks for it near the title); nothing is
+    uploaded.
+52. **How to play and Goals follow the rounds that are on.** Item 50's
+    gap, closed 2026-12-21: the server publishes the rounds it plays as
+    Net's `RoundsOn` ("Fetch,Tag,..."; a locked round alone; Tangle and
+    after only in scheme A), from `PartyHost.on_list`, ten times a second
+    with the round message, so a Configs change shows within a round.
+    How to play lists only those. On the Goals page a goal only a round
+    that is off can finish (`Goals.ROUND`: Tag's two, Tangle's, Square
+    football's two, The loop's, Pica paret's and the tió's) shows dimmed
+    with "(round off)"; done goals stay lit. The collars' thresholds are
+    unchanged, so with more than three of those goals off the Gold collar
+    is out of reach until the rounds come back.
+53. **The away autopilot.** Built 2026-12-21 while Santtu was away, for
+    launch: Roblox servers fill with players who walk off, and an idle
+    dog leaves a Square football team or a Tag round a dog short. Off
+    unless the `AwaySeconds` Configs key, or Net's attribute of the same
+    name for a place or a Studio test, sets it (20 to 900 s; 0 off,
+    applied at once): a person whose own inputs have been idle or missing
+    that long has their dog walked by an easy bot brain until their first
+    stick or button, which hands the leash straight back. Scheme A only.
+    The server steps their pair with its own input (`NetServer.steer`)
+    while still taking and acknowledging theirs, so their seat, numbering
+    and prediction carry on; the client shows "A bot is walking your dog.
+    Move to take the leash back." from the player's `Away` attribute. The
+    pilot's brains live apart from the bots' (`PartyHost.pilots`), so bot
+    levels never count an away person as a bot, and a round anyone spent
+    away is named in `last_result.away`: they get no Points or Win for it,
+    and if they had the top score nobody wins it (`Stats.awards`).
+    `tests/scenario/away_test.luau`. Not checked: anything in Studio,
+    including how the away player's own screen looks while the server
+    steers (their client predicts idle and is corrected every snapshot).
+    `party_host.luau` is at 775 lines: split it before it grows again.
+54. **The whole game, headless.** Built 2026-12-21 while Santtu was
+    away: until now nothing ran the client or server scripts outside
+    Studio (`check_syntax` only compiles them), so every client feature
+    since item 39 was untested in play. `tests/lib/fake_roblox.luau` (with
+    `fake_roblox_types.luau`) is a fake Roblox for Lune: Roblox's value
+    types with real math where the client leans on it (CFrame, lookAt,
+    Euler angles, colors), Instances that keep their properties, children,
+    attributes and signals, the services the scripts use (in-memory data
+    stores, an optional Configs snapshot, tweens that land at once), and a
+    loader that runs `src/` files as shipped, `require(Sim:WaitForChild(..))`
+    included. A method the fake lacks fails loudly. `Fake.game` runs
+    `main.server.luau` and `main.client.luau` in one place, wired through
+    the remotes, on a fixed summer day so every run plays the same;
+    `Fake.run` steps frames, `Fake.key` presses keys.
+    `tests/scenario/client_game_test.luau` (18 tests, about 2.5 minutes):
+    a first visit (title, four pairs, the banner, the leaderboard, no
+    warnings); W runs this player's dog; each of the seven rounds plays on
+    the client with bots; a round ends with a vote and a key's vote
+    reaches the server and turns the next round; Configs' RoundsOff leaves
+    How to play; the hats and scarves only when festive; the away
+    autopilot and its line; a bark in Fetch frenzy finishing a goal that
+    is sent and saved; a goal restored next visit; the
+    phone's touch buttons; and a whole rotation of seven rounds with one
+    round's set in the plaça at a time. Checked that it catches bugs: a
+    broken `TioView.update` and a menu that ignored RoundsOff each failed
+    it. Nothing renders, nothing lays out and Roblox's physics does not
+    run, so looks, layout and feel still need Studio.
+55. **The screens, seen and checked without Studio.** Built 2026-12-21
+    while Santtu was away, on `claude/screens-checked`. The headless game
+    (item 54) now holds the scripts to Roblox's real API
+    (`tests/lib/roblox_api.luau`, written by `tools/roblox_api.py` from
+    the public typings): a misspelled property, a wrong type, a missing
+    enum item or a NaN fails a test. `src/` had none of these.
+    `tests/lib/fake_gui.luau` lays the interface out on five screens (a
+    computer, a Galaxy A06, two iPhones, a tablet),
+    `tests/scenario/client_screens_test.luau` looks it over
+    (`tests/lib/gui_check.luau`) and `lune run tools/photo` draws what the
+    client shows (docs/TOOLING.md). Found and fixed:
+    - The title's tagline faded but its outline did not: a navy smear
+      stayed over every round, the scoreboard and the round cards.
+    - The title lay over the round's banner, with speech bubbles on the
+      wordmark. The round's signs, name tags and touch buttons now wait
+      for it.
+    - On phones the menu shrank to about half: buttons 23 px tall, goals
+      in 7 px words. Held sideways, every page now lays out wide at full
+      size, and so does the scoreboard with its vote (it hides the banner,
+      the goals chip and the touch buttons, and skips the countdown strip:
+      the board says "Next: Tag in 3" itself). The invite is a strip along
+      the bottom there.
+    - On a notched phone the parked goal toast showed a sliver at the
+      right edge. It now slides in on the left, under the goals chip,
+      where Roblox's leaderboard on computers does not cover it.
+    - The menu's dim stopped in a hard line under the top bar.
+    - Speech bubbles and name tags kept their computer size on phones, and
+      "Hm?" filled its bubble at 40 px. Speech stops at 26 px and both
+      shrink with the screen.
+    - A player's first round never showed its card. It does now, as the
+      flyover lands.
+    Text widths are Montserrat's, near Roblox's Gotham but not checked
+    against it; the top bar and notch margins are as published or as
+    measured on the A06. Looks, tween timing and particles still need
+    Studio, and the phone check (item 26) still needs a phone.
+    `lune run tests/run --jobs=4` runs the suite on four processes; CI
+    does.
+56. **Real people together, and Millie herself.** Built 2026-12-21, on
+    `claude/people-and-millie`. `tests/lib/fake_party.luau` runs the
+    server as shipped and a machine for every guest, each with a screen,
+    frame rate, ping and jitter; until now every headless test had one
+    person and bots. `tests/scenario/people_test.luau` (6 tests): two
+    unlike machines agree on where everyone is; joining mid-round and
+    leaving; a full plaça of eight; a ninth person; a two-second stall;
+    one scoreboard and one vote on both screens. Found and fixed:
+    - A ninth person got no dog and no word why, and never got a seat even
+      after someone left. They now wait in line (`PartyHost.leave` seats
+      whoever waited longest) and read "The square is full. You play when
+      someone leaves."
+    - Eight people cost each of them 97 to 100 KB/s. Past four pairs
+      snapshots go out less often (`NetServer.snapshot_every`; 10 a second
+      at eight), so it stays at about 49. A player's own dog moves as
+      before; other dogs' sharpest turns catch up faster (13.6 m/s at most
+      in place of 8.8, for a dog on a 250 ms ping).
+    - The fountain's water lay level with the block under it and
+      flickered. `lune run tools/film` showed it: the same camera as
+      tools/photo, as a video, with two screens side by side if asked.
+    Millie (`src/client/millie.luau`) is redrawn in blocks after Path of
+    Leash Resistance 2's character sheet (Santtu, 2026-12-22): lean and
+    long-legged, her neck up and the collar showing, a grey face down a
+    long muzzle to a sandy beard, amber eyes, one ear tip forward and one
+    out, a tail carried high. She looks about when she stands, and turns
+    round when she doubles back, where she used to flip in one frame. A rounded
+    version with tufts of fur was tried and dropped: Santtu prefers
+    blocks, and the tufts read as anything but fur. The human is unchanged.
+    She is 39 parts, up from 28, still no uploaded assets.
+    Tofu the cat (`src/client/city/tofu.luau`) has got out again, as in
+    the first game: she watches from a wall, darts perch to perch when a dog
+    comes near and, pressed along, gets home to her basket on the north wall
+    and naps 40 s. Each client has its own Tofu; the sim never sees her.
+    A 16th goal, "Herd Tofu the cat home", goes to the dog that sent her
+    on the last leg.
+    Bots give way at a taut leash (`src/sim/bot_free.luau`): a bot who pulls
+    0.9 s and gets nowhere steps back along it for 0.7 s, so her human walks
+    on. Stuck time over 3 seeds of 90 s fell from 3.1% to 0.3% in Square
+    football, 0.9% to 0.0% in Tag and 0.3% to 0.0% in Tangle; tags over 4
+    seeds of 75 s rose from 13 to 21, so bots play Tag a little harder.
+    The play camera starts 20% closer on a phone (Santtu picked it from
+    pictures, 2026-12-22; `lune run tools/photo --zoom=` makes them): Millie
+    was about 25 px tall. Two fingers put down together pinch to zoom; a
+    thumb on the stick and one on a button never do. The menu's Camera
+    setting still offers Normal, Close and Far, from the phone's own normal.
+    A phone's round now sits in the top bar (`src/client/phone_bar.luau`):
+    the time, what to do and your points between Menu and the collar, which
+    is its color alone. The big banner comes up for 2.2 s when its color
+    changes (a new round, your turn at being it, la iaia looking), and the
+    goals chip is gone from phones; the menu has the count.
+    Untried on a real phone.
+    Still open: the launch video shows the old Millie and needs a Studio
+    session (the thumbnails: item 59). `docs/SERIES.md` still describes PoLR 1's
+    Millie; the PoLR 2 sheet is newer. The parts' cost on a
+    phone needs the soak (item 26).
+57. **Nine dogs.** Built 2026-12-22, at Santtu's ask (decision 16):
+    `src/client/breeds.luau` has Pipa, Mochi, Bruna, Tito, Perla and Duna
+    from PoLR 1 and Pep the corgi and Lola the bichon from PoLR 2's sheet, 31 to 43 parts
+    each and no uploaded assets. Looks alone: the sim knows one dog. Goals earn
+    them (`Goals.REWARDS`: something for every goal from the 2nd to the
+    12th, collars included). The menu's Dogs page (`dogs_page.luau`,
+    `dog_portrait.luau`) shows each in a ViewportFrame. The client asks over
+    Net's `PickDog`; the server checks the goals, sets the player's `Dog`
+    attribute for everyone to see, and saves the pick beside the goals when
+    they leave. Net's `EveryDog` attribute opens all of them in Studio only.
+    The leash is now drawn to each dog's own collar; the sim's clip has not
+    moved. The
+    four bots walk the other dogs of PoLR 2's lineup (`bot_roster.luau`):
+    Pep the corgi, Pipa, Lola the bichon and Duna.
+    `lune run tools/photo --goals=6 --dog=Bruna` photographs them.
+    Santtu kept all nine; PoLR 2 has taken the names Pep and Lola too.
+    Each has a character (`src/client/dog_character.luau`): the shared bark
+    at a pitch of its own, a word of its own in the bubble, and a habit
+    after 2.5 s of standing still, PoLR 1's for its seven (Millie sniffs,
+    Pipa stretches, Mochi sits, Bruna lies down, Tito trembles, Perla
+    scrabbles, Duna listens); Pep wiggles and Lola tilts her head. On each
+    screen alone: the sim never knows.
+    Still open: recorded barks, and a look in Studio at the portraits' light.
+58. **The first minute.** Built 2026-12-22: `src/client/first_steps.luau`
+    shows a new player one line at a time under the round's signs: run,
+    plant, bark, then that goals earn dogs. Each goes once it is done, and
+    what they do unasked is never asked. In the words of the device in
+    hand; a phone also shows a stick working by itself, then a pulsing rim
+    round PLANT or BARK (`Controls.point`). It waits for the round card,
+    the scores and the menu. Someone with a saved goal sees none of it.
+    Watch the onboarding funnel's step 2 (FirstTug) after launch.
+    Untried on a real phone.
+59. **Launch thumbnails.** Built 2026-12-22: `lune run tools/thumbnails`
+    draws three posed scenes from the game's own figures and city (the
+    whirl, crossed leashes, all nine dogs), each plain and for Christmas,
+    into `docs/launch/`. `tools/lib/staging.luau` poses pairs and leashes
+    for them and for the icon. The three old Studio
+    captures are gone, at Santtu's word.
+60. **Lighter pairs.** Built 2026-12-22: a dog and her human (60 to 72
+    parts in winter clothes) move in one `BulkMoveTo` a frame, as the city
+    already did, not one engine call a part; Tofu too. Parts under 14 cm
+    cast no shadow: about 37 of 65 a pair still do. Places are unchanged
+    to 0.01 mm over 15 s of play. `tests/client/bulk_move_test.luau` keeps
+    it so. What it saves on a phone is unmeasured until the soak (item 26).
+61. **Safe saves, and no flicker.** Built 2026-12-22, from a look at what a
+    hostile or unlucky client can do to the server before strangers join.
+    Inputs, votes and broken messages were already made safe. Changed:
+    `src/server/store.luau` holds every data store call, tries a failed one
+    twice more (after 1 and 3 s) and has a closing server wait for writes
+    under way. A goal the store never took goes with the next goal, on
+    leaving or on closing. A dog changes at most once a second
+    (`PICK_GAP` in `goal_store.luau`), to the last one asked
+    for: each change makes every client build her afresh. Tested in
+    `tests/scenario/saves_test.luau`. Goals stay the client's word, as they
+    earn looks alone.

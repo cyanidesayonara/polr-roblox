@@ -9,44 +9,27 @@
 -- they stay inside Roblox and a right-to-be-forgotten request finds them.
 -- Studio without API access has no data stores: there a record lasts the
 -- session, and every call is guarded so a failure never stops a round.
-local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CoPlay = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("co_play"))
+local Store = require(script.Parent:WaitForChild("store"))
 
 local Server = {}
 
 local SHOW = RunService:IsStudio()
-local STORE_NAME = "CoPlay1"
-
-local store: DataStore? = nil
-do
-	local ok, s = pcall(function()
-		return DataStoreService:GetDataStore(STORE_NAME)
-	end)
-	if ok then
-		store = s
-	end
-end
+local store = Store.open("CoPlay1")
 local session: { [number]: CoPlay.Record } = {} -- when the store fails
-
-local function key(id: number): string
-	return `user_{id}`
-end
 
 -- Grants the coat to a user, online or not; true when this granted it.
 local function grant(id: number, came: "invited" | "inviter"): boolean
 	local granted = false
-	local ok = store ~= nil
-		and pcall(function()
-			(store :: DataStore):UpdateAsync(key(id), function(saved)
-				local r, now = CoPlay.grant(CoPlay.record(saved), came)
-				granted = now
-				return if now then r else nil -- nil: leave the record as it was
-			end)
-		end)
+	local ok = Store.update(store, id, function(saved)
+		local r, now = CoPlay.grant(CoPlay.record(saved), came)
+		granted = now
+		return if now then r else nil -- nil: leave the record as it was
+	end)
 	if not ok then
 		local r, now = CoPlay.grant(session[id] or CoPlay.record(nil), came)
 		session[id] = r
@@ -63,13 +46,9 @@ local function grant(id: number, came: "invited" | "inviter"): boolean
 end
 
 local function load(id: number): CoPlay.Record
-	if store then
-		local ok, saved = pcall(function()
-			return (store :: DataStore):GetAsync(key(id))
-		end)
-		if ok then
-			return CoPlay.record(saved)
-		end
+	local ok, saved = Store.get(store, id)
+	if ok then
+		return CoPlay.record(saved)
 	end
 	return session[id] or CoPlay.record(nil)
 end

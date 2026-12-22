@@ -20,9 +20,17 @@ local MAGENTA = Color3.fromHex("#e5487a")
 local touch_move = Vector2.zero
 local stick_input: InputObject? = nil
 local stick_origin = Vector2.zero
+local stick_held = false -- a pinch has the fingers
+local hide_stick: (() -> ())? = nil
 local plant_touches: { [InputObject]: boolean } = {}
 local barked = false
-local bark_button: TextButton? = nil
+local buttons: { TextButton } = {}
+-- What a new player is shown (Controls.point): a stick working by itself,
+-- and a rim that pulses round a button.
+local ghost: Frame? = nil
+local ghost_knob: Frame? = nil
+local rims: { [string]: UIStroke } = {}
+local scoreboard_up, title_up = false, false
 
 local function round(frame: GuiObject)
 	local corner = Instance.new("UICorner")
@@ -84,8 +92,14 @@ local function build_touch(parent: Instance)
 	knob.Visible = false
 	round(knob)
 	knob.Parent = gui
+	hide_stick = function()
+		stick_input = nil
+		touch_move = Vector2.zero
+		ring.Visible = false
+		knob.Visible = false
+	end
 	zone.InputBegan:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.Touch or stick_input then
+		if input.UserInputType ~= Enum.UserInputType.Touch or stick_input or stick_held then
 			return
 		end
 		stick_input = input
@@ -108,10 +122,7 @@ local function build_touch(parent: Instance)
 	end)
 	UserInputService.TouchEnded:Connect(function(input)
 		if input == stick_input then
-			stick_input = nil
-			touch_move = Vector2.zero
-			ring.Visible = false
-			knob.Visible = false
+			(hide_stick :: () -> ())()
 		end
 		plant_touches[input] = nil
 	end)
@@ -125,13 +136,44 @@ local function build_touch(parent: Instance)
 		plant_touches[input] = nil
 	end)
 	local bark = button(gui, "BARK", MAGENTA, 86, UDim2.new(1, -176, 1, -40))
-	bark_button = bark
+	buttons = { plant, bark }
 	bark.InputBegan:Connect(function(input)
 		if pressing(input) then
 			barked = true
 		end
 	end)
+	for name, b in { plant = plant, bark = bark } do
+		local rim = Instance.new("UIStroke")
+		rim.Color = INK
+		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rim.Enabled = false
+		rim.Parent = b
+		rims[name] = rim
+	end
+	local base = ring:Clone()
+	base.Name = "Ghost"
+	base.AnchorPoint = Vector2.new(0, 1)
+	base.Position = UDim2.new(0, 60, 1, -36)
+	base.Parent = gui
+	local thumb = knob:Clone()
+	thumb.Visible = true
+	thumb.Parent = base
+	ghost, ghost_knob = base, thumb
 	gui.Parent = parent
+end
+
+-- Points at the stick ("run"), a button ("plant", "bark") or nothing, on a
+-- touch screen. Call every frame while it should.
+function Controls.point(at: string?)
+	local t = os.clock()
+	if ghost and ghost_knob then
+		ghost.Visible = at == "run" and stick_input == nil
+		ghost_knob.Position = UDim2.fromScale(0.5 + 0.35 * math.sin(t * 3), 0.5)
+	end
+	for name, rim in rims do
+		rim.Enabled = name == at
+		rim.Thickness = 5 + 2 * math.sin(t * 6)
+	end
 end
 
 -- Keyboard and gamepad hints live in the round HUD's legend
@@ -151,13 +193,32 @@ function Controls.init(player_gui: Instance)
 	end)
 end
 
--- The touch Bark button hides while the scoreboard is up: a bark does
--- nothing between rounds (FetchHost.bark and TagHost.bark), and on phones
--- in landscape the board covers it.
-function Controls.set_scoreboard(up: boolean)
-	if bark_button then
-		bark_button.Visible = not up
+-- While two fingers pinch (camera_rig.luau), neither steers.
+function Controls.hold_stick(on: boolean)
+	stick_held = on
+	if on and hide_stick then
+		hide_stick()
 	end
+end
+
+local function show_buttons()
+	for _, b in buttons do
+		b.Visible = not scoreboard_up and not title_up
+	end
+end
+
+-- The touch buttons hide while the scoreboard is up: neither does anything
+-- for the round between rounds, and on phones in landscape the board needs
+-- the room. The stick stays.
+function Controls.set_scoreboard(up: boolean)
+	scoreboard_up = up
+	show_buttons()
+end
+
+-- And while the title plays, whose hint they would lie under.
+function Controls.set_title(up: boolean)
+	title_up = up
+	show_buttons()
 end
 
 local function key(...: Enum.KeyCode): boolean

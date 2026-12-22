@@ -29,6 +29,10 @@ local LoopRound = {
 	-- Points: by finishing place, then one for each quarter lap walked.
 	PLACES = table.freeze({ 10, 7, 5, 3, 2, 1 }),
 	QUARTER = 9, -- m
+	-- "Come on!": a bark hurries your human for HURRY s (HumanSim.hurry),
+	-- once every HURRY_COOL s.
+	HURRY = 1.6, -- s
+	HURRY_COOL = 5.0, -- s
 }
 
 export type Finish = { pair: number, place: number, at: number }
@@ -50,6 +54,7 @@ export type LoopRound = {
 	-- Each pair's points (LoopRound.points), kept up each tick: the party
 	-- reads every round's scores alike.
 	scores: { number },
+	last_hurry: { number }, -- elapsed at pair i's last "Come on!"
 }
 
 -- The loop's total length, m.
@@ -119,6 +124,7 @@ function LoopRound.new(pairs: number): LoopRound
 		finished = 0,
 		first_in = nil,
 		scores = {},
+		last_hurry = {},
 	}
 	for _ = 1, pairs do
 		LoopRound.join(r)
@@ -132,6 +138,7 @@ function LoopRound.join(r: LoopRound): number
 	table.insert(r.last_at, -1)
 	table.insert(r.place, 0)
 	table.insert(r.scores, 0)
+	table.insert(r.last_hurry, -math.huge)
 	return #r.walked
 end
 
@@ -145,6 +152,17 @@ function LoopRound.leave(r: LoopRound, i: number)
 	table.remove(r.last_at, i)
 	table.remove(r.place, i)
 	table.remove(r.scores, i)
+	table.remove(r.last_hurry, i)
+end
+
+-- Pair i barks "Come on!": true when it hurries the human (racing, and
+-- HURRY_COOL s since the last).
+function LoopRound.hurry(r: LoopRound, i: number): boolean
+	if r.over or r.place[i] ~= 0 or r.elapsed - r.last_hurry[i] < LoopRound.HURRY_COOL then
+		return false
+	end
+	r.last_hurry[i] = r.elapsed
+	return true
 end
 
 -- One tick: humans[i] is pair i's human position. Counts the meters each

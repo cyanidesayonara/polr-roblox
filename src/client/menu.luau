@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Goals = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("goals"))
+local DogsPage = require("./dogs_page")
 local RoundCard = require("./round_card")
 local Sounds = require("./sounds")
 local UiKit = require("./ui_kit")
@@ -16,13 +17,23 @@ local UiKit = require("./ui_kit")
 local Menu = {}
 
 local W, H = 480, 480
+-- On a phone held sideways every page lays out wide, at full size: squeezed
+-- into the tall panel its buttons were half a thumb and its words 7 px.
+local WIDE_W, WIDE_H = 644, 272
+local DIM_PAST = 400 -- px the dim runs past the safe area, under the top bar and a notch
 
 export type Hooks = {
 	replay_intro: () -> (),
 	set_zoom: (number) -> (),
 	show_legend: (boolean) -> (),
 	legend_shown: () -> boolean, -- H can change it outside the menu
+	-- The rounds this server plays, by name ("Fetch", "Tag", ...), or nil
+	-- before the server has said: How to play lists only these.
+	rounds_on: () -> { string }?,
 	goals: Goals.State,
+	dog: () -> string, -- the dog this player walks as (Goals.DOGS)
+	pick_dog: (string) -> (),
+	every_dog: () -> boolean, -- all are open, for testing
 }
 
 export type Menu = {
@@ -33,6 +44,7 @@ export type Menu = {
 	scale: UIScale,
 	hooks: Hooks,
 	open: boolean,
+	wide: boolean,
 	page: string,
 	settings: { sound: number, camera: number },
 }
@@ -46,12 +58,52 @@ local function clear(m: Menu)
 	end
 end
 
-local function list_layout(parent: Instance, gap: number)
+local function list_layout(parent: Instance, gap: number, middle: boolean?)
 	local l = Instance.new("UIListLayout")
+	if middle then
+		l.VerticalAlignment = Enum.VerticalAlignment.Center
+	end
 	l.Padding = UDim.new(0, gap)
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	l.SortOrder = Enum.SortOrder.LayoutOrder
 	l.Parent = parent
+end
+
+local function grid(
+	parent: Instance,
+	order: number,
+	across: number,
+	cell_h: number,
+	rows: number
+): Frame
+	local f = Instance.new("Frame")
+	f.BackgroundTransparency = 1
+	f.Size = UDim2.new(1, 0, 0, rows * cell_h + (rows - 1) * 5)
+	f.LayoutOrder = order
+	local layout = Instance.new("UIGridLayout")
+	layout.CellSize = UDim2.new(1 / across, -5, 0, cell_h)
+	layout.CellPadding = UDim2.fromOffset(5, 5)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = f
+	f.Parent = parent
+	return f
+end
+
+-- The wide panel's two halves: the wordmark on the left, a list on the right.
+local function halves(m: Menu, gap: number): Frame
+	local left = Instance.new("Frame")
+	left.BackgroundTransparency = 1
+	left.Size = UDim2.fromScale(0.46, 1)
+	left.Parent = m.body
+	list_layout(left, 0, true)
+	UiKit.logo(left, 250)
+	local right = Instance.new("Frame")
+	right.BackgroundTransparency = 1
+	right.Position = UDim2.fromScale(0.48, 0)
+	right.Size = UDim2.fromScale(0.52, 1)
+	right.Parent = m.body
+	list_layout(right, gap, true)
+	return right
 end
 
 -- A gamepad moves through the menu by GUI selection: start it on the
@@ -72,9 +124,9 @@ end
 
 local show: (Menu, string) -> ()
 
-local function back(m: Menu, order: number)
+local function back(m: Menu, order: number, parent: Instance?)
 	local b = UiKit.button(
-		m.body,
+		parent or m.body,
 		"Back",
 		UDim2.new(0.5, 0, 0, UiKit.TOUCH),
 		UDim2.new(),
@@ -87,9 +139,13 @@ local function back(m: Menu, order: number)
 end
 
 local function main_page(m: Menu)
-	list_layout(m.body, 10)
-	local logo = UiKit.logo(m.body, 230)
-	logo.LayoutOrder = 0
+	local column: Frame = m.body
+	if m.wide then
+		column = halves(m, 5)
+	else
+		list_layout(m.body, 10)
+		UiKit.logo(m.body, 230).LayoutOrder = 0
+	end
 	local items = {
 		{
 			"Play",
@@ -99,10 +155,10 @@ local function main_page(m: Menu)
 			end,
 		},
 		{
-			"How to play",
+			`Dog: {m.hooks.dog()}`,
 			"plain",
 			function()
-				show(m, "how")
+				show(m, "dogs")
 			end,
 		},
 		{
@@ -113,62 +169,92 @@ local function main_page(m: Menu)
 			end,
 		},
 		{
-			"Settings",
+			"How to play",
 			"plain",
 			function()
-				show(m, "settings")
-			end,
-		},
-		{
-			"About",
-			"plain",
-			function()
-				show(m, "about")
+				show(m, "how")
 			end,
 		},
 	}
+	local width = if m.wide then 0.9 else 0.62
 	for i, it in items do
 		local b = UiKit.button(
-			m.body,
+			column,
 			it[1],
-			UDim2.new(0.62, 0, 0, UiKit.TOUCH),
+			UDim2.new(width, 0, 0, UiKit.TOUCH),
 			UDim2.new(),
 			it[2],
 			it[3]
 		)
 		b.LayoutOrder = i
 	end
+	-- The two least pressed share a line.
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.new(width, 0, 0, UiKit.TOUCH)
+	row.LayoutOrder = #items + 1
+	row.Parent = column
+	for i, it in { { "Settings", "settings" }, { "About", "about" } } do
+		UiKit.button(
+			row,
+			it[1],
+			UDim2.new(0.5, -4, 1, 0),
+			UDim2.new(0.5 * (i - 1), 4 * (i - 1), 0, 0),
+			"plain",
+			function()
+				show(m, it[2])
+			end
+		)
+	end
 end
 
+-- A round's letter (the Round message's) and its name (Net's Round
+-- attribute and PartyHost.ORDER).
+local ROUND_NAMES = {
+	F = "Fetch",
+	T = "Tag",
+	K = "Tangle",
+	B = "Football",
+	L = "Loop",
+	P = "Wall",
+	N = "Tio",
+}
+
 local function how_page(m: Menu)
-	list_layout(m.body, 6)
+	list_layout(m.body, 4)
 	local intro = UiKit.text(
 		m.body,
 		"Your human walks a loop and never looks up. You do the rest.",
-		UDim2.new(1, 0, 0, 34),
+		UDim2.new(1, 0, 0, if m.wide then 20 else 34),
 		UDim2.new(),
 		16,
 		UiKit.BOLD
 	)
 	intro.LayoutOrder = 0
-	for i, kind in { "F", "T", "K", "B", "L", "P" } do
+	local on = m.hooks.rounds_on()
+	local list: Instance = m.body
+	if m.wide then
+		-- Seven rounds and Back, two across.
+		list = grid(m.body, 1, 2, 44, 4)
+	end
+	for i, kind in { "F", "T", "K", "B", "L", "P", "N" } do
 		local info = RoundCard.info(kind)
-		if info == nil then
+		if info == nil or (on and not table.find(on, ROUND_NAMES[kind])) then
 			continue
 		end
 		local row = Instance.new("Frame")
 		row.LayoutOrder = i
-		row.Size = UDim2.new(1, 0, 0, 44)
+		row.Size = UDim2.new(1, 0, 0, 38)
 		row.BackgroundColor3 = UiKit.RAISED
 		row.BorderSizePixel = 0
 		UiKit.corner(row, 12)
-		row.Parent = m.body
+		row.Parent = list
 		local name = UiKit.text(
 			row,
 			info.name,
-			UDim2.new(1, -20, 0, 20),
-			UDim2.fromOffset(10, 2),
-			18,
+			UDim2.new(1, -20, 0, 18),
+			UDim2.fromOffset(10, 1),
+			17,
 			UiKit.HEAD,
 			info.color
 		)
@@ -176,9 +262,9 @@ local function how_page(m: Menu)
 		local goal = UiKit.text(
 			row,
 			info.goal,
-			UDim2.new(1, -20, 0, 18),
-			UDim2.fromOffset(10, 23),
-			13,
+			UDim2.new(1, -20, 0, if m.wide then 23 else 16),
+			UDim2.fromOffset(10, if m.wide then 19 else 20),
+			if m.wide then 11 else 13,
 			UiKit.BODY
 		)
 		goal.TextXAlignment = Enum.TextXAlignment.Left
@@ -192,47 +278,64 @@ local function how_page(m: Menu)
 	local controls = UiKit.text(
 		m.body,
 		keys,
-		UDim2.new(1, 0, 0, 44),
+		UDim2.new(1, 0, 0, if m.wide then 20 else 44),
 		UDim2.new(),
 		15,
 		UiKit.BODY,
 		UiKit.TURQUOISE
 	)
 	controls.LayoutOrder = 10
-	back(m, 11)
+	back(m, 11, list)
 end
 
 local function goals_page(m: Menu)
-	list_layout(m.body, 6)
+	list_layout(m.body, if m.wide then 3 else 6)
+	local done_count = Goals.done_count(m.hooks.goals)
 	local head = UiKit.text(
 		m.body,
-		`Goals this visit: {Goals.done_count(m.hooks.goals)} of {#Goals.LIST}`,
-		UDim2.new(1, 0, 0, 28),
+		`Goals: {done_count} of {#Goals.LIST}`,
+		UDim2.new(1, 0, 0, if m.wide then 20 else 28),
 		UDim2.new(),
 		20,
 		UiKit.HEAD,
 		UiKit.SAFFRON
 	)
 	head.LayoutOrder = 0
-	local grid = Instance.new("Frame")
-	grid.BackgroundTransparency = 1
-	grid.Size = UDim2.new(1, 0, 0, math.ceil(#Goals.LIST / 2) * 46)
-	grid.LayoutOrder = 1
-	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.new(0.5, -5, 0, 40)
-	layout.CellPadding = UDim2.fromOffset(8, 6)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = grid
-	grid.Parent = m.body
+	-- What finished goals earn: the next dog or collar, or that all are won.
+	local reward = Goals.next_reward(done_count)
+	local collars = UiKit.text(
+		m.body,
+		if reward
+			then `{reward.need - done_count} more for {if reward.kind == "dog"
+				then reward.name .. " the dog"
+				else `the {reward.name} collar`}. Goals stay done next visit.`
+			else "Every dog and every collar earned.",
+		UDim2.new(1, 0, 0, if m.wide then 16 else 20),
+		UDim2.new(),
+		15,
+		UiKit.BOLD,
+		UiKit.TURQUOISE
+	)
+	collars.LayoutOrder = 1
+	-- Wide, Back takes the cell after the last goal.
+	local cells = if m.wide
+		then grid(m.body, 2, 5, 48, math.ceil((#Goals.LIST + 1) / 5))
+		else grid(m.body, 2, 2, 35, math.ceil(#Goals.LIST / 2))
+	local on = m.hooks.rounds_on()
 	for i, g in Goals.LIST do
 		local done = m.hooks.goals.done[g.id] == true
+		-- A goal whose round this server leaves out shows dimmed.
+		local off = not done and not Goals.reachable(g.id, on)
 		local cell = Instance.new("Frame")
 		cell.LayoutOrder = i
 		cell.BackgroundColor3 = if done then UiKit.LEAF else UiKit.RAISED
 		cell.BorderSizePixel = 0
 		UiKit.corner(cell, 10)
-		cell.Parent = grid
-		local text = if g.need > 1 and not done
+		cell.Parent = cells
+		local text = if off
+			then `{g.text} (round off)`
+			elseif
+				g.need > 1 and not done
 			then `{g.text} ({Goals.progress(m.hooks.goals, g.id)}/{g.need})`
 			else g.text
 		local label = UiKit.text(
@@ -240,17 +343,53 @@ local function goals_page(m: Menu)
 			text,
 			UDim2.new(1, -14, 1, -6),
 			UDim2.fromOffset(7, 3),
-			15,
+			if m.wide then 12 else 14,
 			UiKit.BOLD,
 			if done then UiKit.NAVY else UiKit.CREAM
 		)
 		label.TextXAlignment = Enum.TextXAlignment.Left
+		if off then
+			cell.BackgroundTransparency = 0.6
+			label.TextTransparency = 0.45
+		end
 	end
-	back(m, 2)
+	if m.wide then
+		back(m, #Goals.LIST + 1, cells)
+	else
+		back(m, 3)
+	end
+end
+
+local function dogs_page(m: Menu)
+	list_layout(m.body, if m.wide then 4 else 8)
+	local head = UiKit.text(
+		m.body,
+		"Finish goals to earn dogs. They look different and play the same.",
+		UDim2.new(1, 0, 0, if m.wide then 18 else 24),
+		UDim2.new(),
+		15,
+		UiKit.BOLD,
+		UiKit.TURQUOISE
+	)
+	head.LayoutOrder = 0
+	-- Wide, Back takes the cell after the last dog.
+	local cells = if m.wide then grid(m.body, 1, 5, 110, 2) else grid(m.body, 1, 3, 114, 3)
+	DogsPage.fill(
+		cells,
+		Goals.done_count(m.hooks.goals),
+		m.hooks.every_dog(),
+		m.hooks.dog(),
+		function(name: string)
+			m.hooks.pick_dog(name)
+			Sounds.play("pickup")
+			Menu.set_open(m, false)
+		end
+	)
+	back(m, #Goals.DOGS + 1, if m.wide then cells else m.body)
 end
 
 local function cycle_button(
-	m: Menu,
+	parent: Instance,
 	order: number,
 	label: string,
 	options: { { any } },
@@ -259,7 +398,7 @@ local function cycle_button(
 )
 	local b: TextButton
 	b = UiKit.button(
-		m.body,
+		parent,
 		`{label}: {options[index][1]}`,
 		UDim2.new(0.7, 0, 0, UiKit.TOUCH),
 		UDim2.new(),
@@ -274,20 +413,24 @@ local function cycle_button(
 end
 
 local function settings_page(m: Menu)
-	list_layout(m.body, 10)
+	list_layout(m.body, 10, m.wide)
+	local list: Instance = m.body
+	if m.wide then
+		list = grid(m.body, 1, 2, 48, 3)
+	end
 	local s = m.settings
-	cycle_button(m, 1, "Sound", SOUND, s.sound, function(i)
+	cycle_button(list, 1, "Sound", SOUND, s.sound, function(i)
 		s.sound = i
 		Sounds.set_gain(SOUND[i][2])
 		Sounds.play("pickup")
 	end)
-	cycle_button(m, 2, "Camera", CAMERA, s.camera, function(i)
+	cycle_button(list, 2, "Camera", CAMERA, s.camera, function(i)
 		s.camera = i
 		m.hooks.set_zoom(CAMERA[i][2])
 	end)
 	if not UserInputService.TouchEnabled then
 		cycle_button(
-			m,
+			list,
 			3,
 			"Controls hint",
 			{ { "Shown" }, { "Hidden" } },
@@ -298,7 +441,7 @@ local function settings_page(m: Menu)
 		)
 	end
 	local replay = UiKit.button(
-		m.body,
+		list,
 		"Watch the title again",
 		UDim2.new(0.7, 0, 0, UiKit.TOUCH),
 		UDim2.new(),
@@ -309,23 +452,27 @@ local function settings_page(m: Menu)
 		end
 	)
 	replay.LayoutOrder = 4
-	back(m, 5)
+	back(m, 5, list)
 end
 
 local function about_page(m: Menu)
-	list_layout(m.body, 10)
-	local logo = UiKit.logo(m.body, 220)
-	logo.LayoutOrder = 0
+	local column: Frame = m.body
+	if m.wide then
+		column = halves(m, 8)
+	else
+		list_layout(m.body, 10)
+		UiKit.logo(m.body, 220).LayoutOrder = 0
+	end
 	local lines = {
 		"A party in one plaça (square) of Barcelona, on a leash.",
 		"Millie plays herself. Your human plays your human.",
 		"Sounds from Roblox's licensed library. Every shop is made up.",
 	}
 	for i, line in lines do
-		local l = UiKit.text(m.body, line, UDim2.new(1, 0, 0, 40), UDim2.new(), 16, UiKit.BODY)
+		local l = UiKit.text(column, line, UDim2.new(1, 0, 0, 40), UDim2.new(), 16, UiKit.BODY)
 		l.LayoutOrder = i
 	end
-	back(m, 10)
+	back(m, 10, column)
 end
 
 show = function(m: Menu, page: string)
@@ -334,6 +481,7 @@ show = function(m: Menu, page: string)
 	local pages = {
 		main = main_page,
 		how = how_page,
+		dogs = dogs_page,
 		goals = goals_page,
 		settings = settings_page,
 		about = about_page,
@@ -355,7 +503,8 @@ function Menu.new(player_gui: Instance, hooks: Hooks): Menu
 	gui.DisplayOrder = 30
 	local dim = Instance.new("Frame")
 	dim.Name = "Dim"
-	dim.Size = UDim2.fromScale(1, 1)
+	dim.Size = UDim2.new(1, 2 * DIM_PAST, 1, 2 * DIM_PAST)
+	dim.Position = UDim2.fromOffset(-DIM_PAST, -DIM_PAST)
 	dim.BackgroundColor3 = UiKit.DEEP
 	dim.BackgroundTransparency = 1
 	dim.Visible = false
@@ -380,6 +529,7 @@ function Menu.new(player_gui: Instance, hooks: Hooks): Menu
 	local bar = Instance.new("ScreenGui")
 	bar.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	bar.Name = "MenuButton"
+	bar.DisplayOrder = gui.DisplayOrder + 1 -- over the dim, so it closes the menu too
 	bar.ResetOnSpawn = false
 	bar.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 	local m: Menu = {
@@ -390,6 +540,7 @@ function Menu.new(player_gui: Instance, hooks: Hooks): Menu
 		scale = scale,
 		hooks = hooks,
 		open = false,
+		wide = false,
 		page = "main",
 		settings = { sound = 1, camera = 1 },
 	}
@@ -425,9 +576,16 @@ function Menu.set_open(m: Menu, open: boolean)
 	end
 	m.open = open
 	if open then
-		show(m, "main")
 		local view = UiKit.view_size(m.gui)
-		local fit = math.clamp(math.min(view.X * 0.94 / W, view.Y * 0.9 / H), 0.5, 1.1)
+		m.wide = UiKit.is_short(m.gui)
+		local w = if m.wide then WIDE_W else W
+		local h = if m.wide then WIDE_H else H
+		local share = if m.wide then 0.98 else 0.9
+		m.panel.Size = UDim2.fromOffset(w, h)
+		m.body.Size = if m.wide then UDim2.new(1, -28, 1, -20) else UDim2.new(1, -40, 1, -36)
+		m.body.Position = if m.wide then UDim2.fromOffset(14, 8) else UDim2.fromOffset(20, 18)
+		show(m, "main")
+		local fit = math.clamp(math.min(view.X * 0.97 / w, view.Y * share / h), 0.5, 1.1)
 		m.panel.Visible = true
 		m.dim.Visible = true
 		m.scale.Scale = fit * 0.85

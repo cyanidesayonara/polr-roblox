@@ -10,6 +10,8 @@ local SocialService = game:GetService("SocialService")
 
 local CoPlay = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("co_play"))
 
+local UiKit = require("./ui_kit")
+
 local InviteCard = {}
 
 local NAVY = Color3.fromHex("#14203d")
@@ -23,9 +25,12 @@ export type InviteCard = {
 	can_invite: boolean?, -- nil until asked
 }
 
--- Below the scoreboard where the screen is tall enough, beside it on short
--- phone screens in landscape (800x360 has no room below a 300 px board).
-local TALL_ENOUGH = 300 + 2 * 112 + 24
+-- Below the scoreboard where the screen is tall enough; on phones held
+-- sideways a strip along the bottom, which the scoreboard leaves free
+-- (InviteCard.room).
+local STRIP_H = 52
+local STRIP_W = 660
+local STRIP_BUTTON = 104
 
 local function button(parent: Instance, text: string, color: Color3): TextButton
 	local b = Instance.new("TextButton")
@@ -80,9 +85,7 @@ function InviteCard.new(player_gui: Instance): InviteCard
 
 	-- Buttons are 44 px tall like Roblox's own: a fair touch target.
 	local function place()
-		local camera = workspace.CurrentCamera
-		local tall = camera == nil or camera.ViewportSize.Y >= TALL_ENOUGH
-		if tall then
+		if not UiKit.is_short(gui) then
 			frame.Size = UDim2.fromOffset(360, 112)
 			frame.AnchorPoint = Vector2.new(0.5, 0)
 			frame.Position = UDim2.new(0.5, 0, 0.5, 162)
@@ -95,30 +98,25 @@ function InviteCard.new(player_gui: Instance): InviteCard
 				b.Position = UDim2.new(0.5, if k == 1 then -84 else 84, 1, -12)
 			end
 		else
-			-- Left of the board, at the bottom: the touch buttons sit on the
-			-- right, and Roblox's chat and the clock at the top left. The
-			-- width is the room beside the board less a margin, 156 px on
-			-- a Galaxy A06 (705x338 in Studio's simulator).
-			local w = math.clamp(((camera :: Camera).ViewportSize.X - 360) / 2 - 16, 140, 196)
-			frame.Size = UDim2.fromOffset(w, 176)
-			frame.AnchorPoint = Vector2.new(1, 1)
-			frame.Position = UDim2.new(0.5, -188, 1, -4)
-			text.Size = UDim2.new(1, -16, 0, 72)
-			text.Position = UDim2.fromOffset(8, 4)
+			frame.Size = UDim2.fromOffset(math.min(UiKit.view_size(gui).X - 16, STRIP_W), STRIP_H)
+			frame.AnchorPoint = Vector2.new(0.5, 1)
+			frame.Position = UDim2.new(0.5, 0, 1, -2)
+			text.Size = UDim2.new(1, -2 * STRIP_BUTTON - 36, 1, -8)
+			text.Position = UDim2.fromOffset(12, 4)
 			text.TextSize = 15
 			for k, b in { invite, later } do
-				b.Size = UDim2.new(1, -16, 0, 44)
-				b.AnchorPoint = Vector2.new(0.5, 1)
-				b.Position = UDim2.new(0.5, 0, 1, if k == 1 then -56 else -6)
+				b.Size = UDim2.fromOffset(STRIP_BUTTON, 44)
+				b.AnchorPoint = Vector2.new(1, 0.5)
+				b.Position = UDim2.new(1, if k == 1 then -STRIP_BUTTON - 12 else -4, 0.5, 0)
 			end
 		end
 	end
+	frame.Parent = gui
+	gui.Parent = player_gui
 	place()
 	if workspace.CurrentCamera then
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(place)
 	end
-	frame.Parent = gui
-	gui.Parent = player_gui
 
 	local view: InviteCard = { card = CoPlay.card(), frame = frame, can_invite = nil }
 	invite.Activated:Connect(function()
@@ -141,6 +139,12 @@ end
 -- Each round message's phase ("waiting", "playing" or "scores").
 function InviteCard.update(view: InviteCard, phase: string)
 	view.frame.Visible = CoPlay.see(view.card, phase) and view.can_invite == true
+end
+
+-- The px at the bottom of the screen it wants kept clear of the scoreboard.
+function InviteCard.room(view: InviteCard): number
+	local gui = view.frame.Parent :: ScreenGui
+	return if view.frame.Visible and UiKit.is_short(gui) then STRIP_H + 4 else 0
 end
 
 return InviteCard

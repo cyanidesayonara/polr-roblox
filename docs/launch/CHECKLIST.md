@@ -1,0 +1,124 @@
+# Publishing checklist: early access for Christmas
+
+A quiet early access, not a 1.0: no ads, no paid items, no announcement
+beyond friends. Every step that touches Roblox is Santtu's, in Studio or
+the Creator Hub; the agent prepares and fixes. Roblox's screens get
+renamed often, so where a step names a menu, look for its nearest match.
+
+Roblox has no review queue before a game goes public. What it does have:
+the content questionnaire (needed before the public can play), moderation
+of uploaded images and video (usually minutes, after upload) and account
+checks for creators (two-step verification, and sometimes an ID or age
+check). Check the Creator Hub's dashboard on day 1 in case it asks for
+something that takes a day.
+
+## Day 1 (Dec 22): decide and playtest
+
+1. **Decision 7.** `docs/DECISIONS.md` says nothing is published before
+   POLR 1 1.83 is on CrazyGames and Santtu says go. Either that has
+   happened, or this early access needs a new decision that amends 7.
+   Nothing below starts without one of the two.
+2. **The title (decision 8).** "Leash Party" waits on a trademark search
+   and a check for Roblox games with the name. Fifteen minutes:
+   - search Roblox's Discover for "Leash Party" and "Leash";
+   - search the EUIPO's eSearch and the USPTO's trademark search for
+     "Leash Party" in classes 9, 28 and 41 (games, toys, entertainment).
+   A clash means a new title, which changes the wordmark
+   (`src/client/intro.luau`) and the description: tell the agent.
+3. **Playtest** the combined branch `claude/festive-edison-ohuozs` with
+   `docs/playtest-2026-12-21.md`, in Studio and with the phone
+   simulator. Send back a verdict per section: works, broken or "off for
+   launch".
+4. **Rounds that fail** do not hold up the launch: they go off with the
+   launch-day switch (below). Fetch frenzy can never go off; it is the
+   round a lone player plays.
+
+## Day 2 (Dec 23): merge, publish privately, phone
+
+5. **Merge.** The agent opens one pull request per feature that passed,
+   each with its feel card; Santtu's playtest is its verdict. Merge them
+   to `main` in the order the playtest guide lists them.
+6. **Build the place** from `main`: `rojo build -o leash-party.rbxl`,
+   then open it in Studio.
+7. **Set Net's attributes** (ReplicatedStorage, Net, Properties,
+   Attributes):
+   - `Scheme`: unset or "A".
+   - `Bots`: unset or true.
+   - `Round`: unset. A value here locks one round for every server.
+   - `Festive`: unset, so the lights follow the date (December to 6
+     January).
+   - `RoundsOff`: the rounds the playtest turned off, for example
+     "Wall, Tio"; unset for none. The Configs key below overrides it
+     live, so this is only the starting point.
+8. **Game settings** in Studio (File, Game Settings):
+   - Security: Enable Studio Access to API Services, so Wins, goals,
+     collars and dogs save while testing in Studio.
+   - Leave everything that sells off: no game passes, no developer
+     products (`Coats.PASS_ID` stays 0).
+9. **Publish privately.** File, Publish to Roblox, a new experience,
+   named after the title from step 2. Leave it Private.
+   Then in the Creator Hub, the place's settings: server size 8 (the
+   plaça seats eight pairs; bots fill to four).
+10. **Phone check** (BACKLOG item 26), on the OnePlus 7T Pro through the
+    Roblox app (a private game plays for its owner):
+    - the 15-minute soak in `docs/TOOLING.md`: frame rate steady, no
+      heat throttling, no crash, memory flat;
+    - the title, a round of each round still on, the menu and the
+      scoreboard on a phone screen;
+    - leave and rejoin: Wins, goals, collars and dogs are still there.
+    A crash or a frame rate under 30 is the one finding that should move
+    the date.
+
+## Day 3 (Dec 24): go public
+
+11. **Configs** (Creator Hub, the experience, Configs). Create the keys
+    the server reads (`src/server/analytics.luau`); unset keys keep the
+    game's own values, so only these two are needed now:
+    - `RoundsOff` (string): same as step 7. Changing it takes effect at
+      the next round on every server, without republishing, so it is
+      the way to pull a round that breaks after launch. "" turns all
+      rounds back on.
+    - `BotLevel` (string): "auto".
+12. **The content questionnaire** (Creator Hub, the experience,
+    Audience or Maturity): answers in `README.md`, "Maturity
+    questionnaire". Tió de Nadal is the family version: dogs sing and he
+    gives presents; nothing scatological, no stick. Expect the Minimal
+    rating.
+13. **The page** (Creator Hub, the experience, Overview or Places):
+    - description: the "Full description" in `README.md`;
+    - genre: Party and casual;
+    - devices: phone, tablet, computer. Console stays off until someone
+      plays it on one;
+    - icon: 512 by 512, needed before going public. Drafts:
+      `icon-christmas.png` (hat, scarf and lights) until Reis, then
+      `icon.png`. Upload one and set a reminder for 7 January to swap;
+    - thumbnails: `thumb-whirl-christmas.jpg`, `thumb-cross-christmas.jpg`
+      and `thumb-dogs-christmas.jpg`, in that order; the same three without
+      `-christmas` from 7 January. Each upload is moderated, usually
+      within minutes.
+14. **Go public.** Creator Hub, the experience, Settings or the
+    privacy toggle: Public. Then play it once from a phone that is not
+    logged in to Studio.
+15. **Tell a few friends.** Invite works from the scoreboard's card, and
+    both of you get the Friend coat (item 28).
+
+## Launch week
+
+- **Idle players** leave teams a dog short: set the `AwaySeconds`
+  Configs key (a number, say 45) and a bot walks an idle player's dog
+  until they move. 0 turns it off. It is off at launch until Santtu has
+  tried it (playtest section O).
+- **A round breaks:** add it to the `RoundsOff` Configs key. Servers pick
+  it up at their next round; the agent fixes it on a branch.
+- **The game breaks:** Creator Hub, the experience, Places, Version
+  History, restore the last good version, then shut down servers so they
+  restart on it.
+- **Watch** the Creator Dashboard: the onboarding funnel (Joined to
+  SecondRoundEnd), RoundFlow by round and device, FirstRoundWait, and the
+  error report. Send the agent anything that looks wrong; nothing leaves
+  Roblox.
+- **After a day live** (BACKLOG items 28 and 29): the Referral Rewards
+  banner, the invite notification string, Standout Games nomination.
+- **On 7 January** the lights, hats and scarves come down by themselves;
+  Tió de Nadal stays in the rotation unless `RoundsOff` takes it out
+  ("Tio").

@@ -30,6 +30,13 @@ UiKit.HEAD = Enum.Font.GothamBlack
 UiKit.BODY = Enum.Font.GothamMedium
 UiKit.BOLD = Enum.Font.GothamBold
 UiKit.TOUCH = 44 -- px, the smallest touch target
+-- px: a screen lower than this is a phone held sideways, where the menu,
+-- the scoreboard and the invite lay out wide instead of tall.
+UiKit.SHORT = 490
+-- Name tags and speech bubbles keep their size in pixels, so on a small
+-- screen they shrink: full size from this height up, never under the least.
+local TAG_FULL = 620
+local TAG_LEAST = 0.68
 
 function UiKit.tween(
 	obj: Instance,
@@ -142,6 +149,24 @@ function UiKit.view_size(gui: ScreenGui): Vector2
 		return size
 	end
 	return workspace.CurrentCamera.ViewportSize
+end
+
+function UiKit.is_short(gui: ScreenGui): boolean
+	return UiKit.view_size(gui).Y < UiKit.SHORT
+end
+
+function UiKit.tag_scale(): number
+	return math.clamp(workspace.CurrentCamera.ViewportSize.Y / TAG_FULL, TAG_LEAST, 1)
+end
+
+-- Fades a label's words and their outline together: an outline has a
+-- transparency of its own and stays behind if only the words fade.
+function UiKit.fade_words(label: TextLabel, seconds: number, transparency: number)
+	UiKit.tween(label, seconds, { TextTransparency = transparency })
+	local outline = label:FindFirstChildOfClass("UIStroke")
+	if outline then
+		UiKit.tween(outline, seconds, { Transparency = transparency })
+	end
 end
 
 -- A rounded button that dips when pressed and lifts on hover. kind picks

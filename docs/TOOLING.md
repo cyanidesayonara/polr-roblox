@@ -17,7 +17,7 @@ Checked on Windows 11, 2026-12-12. Versions are pinned in `rokit.toml`.
 
 | What | Command |
 |---|---|
-| Tests | `lune run tests/run` (`--fast`, `--tier=scenario`, `--tier=soak`, `--only=<name>`) |
+| Tests | `lune run tests/run` (`--fast`, `--tier=scenario`, `--tier=soak`, `--only=<name>`, `--jobs=4` for four processes) |
 | Rule checks | `lune run tools/check_rules` (also runs in CI) |
 | Golden moments | `lune run tools/golden [list|check|bless]` (`tests/goldens/`, `tests/replays/`) |
 | Format | `stylua src tests tools` (CI runs `--check`) |
@@ -278,3 +278,68 @@ that plays that run again: the same seed gives the same run.
 Not carried over from PoLR 2's soak: its camera check (the camera here is
 Roblox's, outside the sim).
 
+
+## The whole game, headless (BACKLOG item 54)
+
+`tests/lib/fake_roblox.luau` runs the shipped client and server scripts
+under Lune in a fake Roblox place. In a test:
+
+```luau
+local Fake = require("../lib/fake_roblox")
+local place = Fake.game({ net_attributes = { Round = "Tio" }, configs = { RoundsOff = "Wall" } })
+Fake.key(place, "W", true) -- hold W
+Fake.run(place, 5) -- five seconds at 60 frames a second
+assert(Fake.shows(place.player_gui, "Presents!"))
+```
+
+`place.workspace`, `place.player_gui`, `place.net` and `place.player` are
+the fake Instances to read; `place.stores` the data stores (hand them to
+the next `Fake.game` for a second visit); `place.warnings` what the
+scripts warned. When a script calls something the fake lacks, the test
+fails with "attempt to call missing method": add it to `METHODS` in
+`fake_roblox.luau`, as plainly as the test needs.
+
+### Photographs and screen checks (BACKLOG item 55)
+
+`lune run tools/photo` plays the headless game for a while and draws what
+the client shows, as an HTML page (open it in any browser) over a picture
+of the world:
+
+```bash
+lune run tools/photo --round=Tio --at=14 --festive
+```
+
+```bash
+lune run tools/photo --device=a06 --keys=M --press=Goals
+```
+
+`--scores` stops on the scoreboard, `--device=` takes a name from
+`Gui.DEVICES` in `tests/lib/fake_gui.luau`, and `--chrome=<path>` writes a
+PNG too. The dark discs stand for Roblox's own top bar buttons. The world is
+drawn by `tools/lib/raster.luau`, not Roblox: trust the layout, not the
+light. Particles are not drawn and tweens land at once.
+
+`tests/scenario/client_screens_test.luau` looks the same screens over on
+every device: words that do not fit or are under 10 px, buttons under 40 px
+on a touch screen, boxes off the edge, controls lying over each other,
+outlines left behind by faded words.
+
+A script that uses a class or enum the fake does not know fails with
+"not in roblox_api.luau": run `tools/roblox_api.py` (its header says how).
+
+### Films, and several people at once (BACKLOG item 56)
+
+`lune run tools/film` makes an MP4 the same way, every dog walked by the
+game's bots; it needs ffmpeg and node with Playwright:
+
+```bash
+lune run tools/film --round=Tag --friend=a06 --seconds=5
+```
+
+`--friend=` films a second person's screen beside the first, in the same
+game. These are for us to look at: our renderer is not Roblox, so never
+publish one as footage of the game.
+
+`tests/lib/fake_party.luau` is the way to test several people:
+`Party.new`, `Party.join` with a name, device, `ping`, `jitter` and `fps`,
+`Party.leave` and `Party.run`.
