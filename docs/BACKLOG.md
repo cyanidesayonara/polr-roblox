@@ -1092,6 +1092,12 @@ goes to feel.
     version with tufts of fur was tried and dropped: Santtu prefers
     blocks, and the tufts read as anything but fur. The human is unchanged.
     She is 39 parts, up from 28, still no uploaded assets.
+    Tofu the cat (`src/client/city/tofu.luau`) has got out again, as in
+    the first game: she watches from a wall, darts perch to perch when a dog
+    comes near and, pressed along, gets home to her basket on the north wall
+    and naps 40 s. Each client has its own Tofu; the sim never sees her.
+    A 16th goal, "Herd Tofu the cat home", goes to the dog that sent her
+    on the last leg.
     Still open: bots stand and push at a taut leash for up to 6 s, 3% of
     their time in Square football and 1% in Tag (measured over 3 seeds of
     90 s). `docs/SERIES.md` still describes PoLR 1's
