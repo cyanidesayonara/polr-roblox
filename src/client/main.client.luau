@@ -557,7 +557,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		end
 		if d.barked or (d.own and bark) then
 			PairView.bark(v.pair)
-			Sounds.play("bark", d.pose.dog_at, d.id)
+			Sounds.play("bark", d.pose.dog_at, d.id, v.pair.character.pitch)
 		end
 		table.insert(dogs, d.pose.dog_at)
 		dog_at[d.id] = d.pose.dog_at

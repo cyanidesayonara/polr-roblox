@@ -7,6 +7,7 @@
 -- where the sim holds it. Bubbles over their heads say what the leash
 -- conversation is doing.
 local Breeds = require("./breeds")
+local DogCharacter = require("./dog_character")
 local Millie = require("./millie")
 local CityPiece = require("./city/piece")
 local WinterWear = require("./winter_wear")
@@ -35,12 +36,17 @@ local NOD = math.rad(4)
 -- The sim faces her along her velocity, which flips when she doubles
 -- back; on screen she comes round at this rate (1/s).
 local TURN_RATE = 14
+local STILL = 0.05 -- the share of a run under which she stands
+local HABIT_RATE = 12 -- 1/s, how fast she drops her habit to move
 
 type Piece = { part: BasePart, offset: CFrame }
 
 export type PairView = {
 	folder: Folder,
 	breed: string, -- Goals.DOGS
+	character: DogCharacter.Character,
+	still: number, -- s she has stood, for her habit
+	habit: number, -- how deep in it she is drawn, 0 to 1
 	neck: CFrame, -- her head turns about it
 	tail_at: CFrame, -- the root of her tail, raised
 	dog: { Piece },
@@ -402,6 +408,9 @@ function PairView.new(
 	return {
 		folder = folder,
 		breed = breed or "Millie",
+		character = DogCharacter.of(breed or "Millie"),
+		still = 0,
+		habit = 0,
 		neck = neck,
 		tail_at = at(shape.tail_root) * CFrame.Angles(-shape.tail_lift, 0, 0),
 		dog = dog,
@@ -489,11 +498,35 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		-- Squat: rear down, chest up, braced.
 		dog_cf *= CFrame.new(0, -0.08, 0) * CFrame.Angles(math.rad(14), 0, 0)
 	end
+	-- Her habit, while she stands with nothing to do.
+	view.still = if pose.planted or dog_run > STILL then 0 else view.still + dt
+	view.habit += (DogCharacter.depth(view.still) - view.habit) * (1 - math.exp(-HABIT_RATE * dt))
+	local habit = if view.habit > 0.01
+		then DogCharacter.pose(view.character.habit, view.habit, view.clock)
+		else nil
+	local ground = dog_cf
+	if habit then
+		local long = view.dog_legs[1].hip.Y
+		local pivot = view.dog_legs[if habit.about == "front" then 1 else 3].hip.Z
+		dog_cf *= CFrame.new(habit.aside, long * (1 - habit.drop), pivot) * CFrame.Angles(
+			0,
+			habit.yaw,
+			0
+		) * CFrame.Angles(habit.pitch, 0, 0) * CFrame.new(0, -long, -pivot)
+	end
 	for _, piece in view.dog do
 		piece.part.CFrame = dog_cf * piece.offset
 	end
-	for _, leg in view.dog_legs do
+	for i, leg in view.dog_legs do
 		local swing = math.sin(view.dog_phase + leg.phase) * math.rad(34) * dog_run
+		if habit then
+			-- Her paws stay on the ground, reaching forward under her.
+			local high = (ground:Inverse() * dog_cf * leg.hip).Position.Y
+			swing += DogCharacter.reach(high, leg.hip.Y) - habit.pitch
+			if i <= 2 then
+				swing += if i == 1 then habit.paws else -habit.paws
+			end
+		end
 		local hip = dog_cf * leg.hip * CFrame.Angles(swing, 0, 0)
 		leg.part.part.CFrame = hip * leg.part.offset
 		leg.toe.part.CFrame = hip * leg.toe.offset
@@ -503,6 +536,15 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	local look = math.sin(view.clock * LOOK_RATE) * LOOK * idle
 	local nod = math.sin(view.dog_phase * 2) * NOD * dog_run
 	local head_cf = dog_cf * view.neck * CFrame.Angles(nod, look, 0)
+	local pricked = 0
+	if habit then
+		head_cf *= CFrame.Angles(0, habit.head_yaw, 0) * CFrame.Angles(
+			habit.head_pitch,
+			0,
+			habit.head_roll
+		)
+		pricked = habit.ears
+	end
 	for _, piece in view.dog_head do
 		piece.part.CFrame = head_cf * piece.offset
 	end
@@ -510,7 +552,9 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	for k, ear in view.dog_ears do
 		-- One lifts as the other falls.
 		local flap = if k == 1 then ear_bounce else -ear_bounce
-		local ear_cf = head_cf * ear.hinge * CFrame.Angles(ear_bounce * 0.5, 0, flap)
+		local ear_cf = head_cf
+			* ear.hinge
+			* CFrame.Angles(ear_bounce * 0.5 + 0.25 * pricked, 0, flap)
 		for _, piece in ear.pieces do
 			piece.part.CFrame = ear_cf * piece.offset
 		end
@@ -576,7 +620,7 @@ function PairView.destroy(view: PairView)
 end
 
 function PairView.bark(view: PairView)
-	PairView.say(view, "Woof!", 0.7)
+	PairView.say(view, view.character.word, 0.7)
 	PairView.burst(view, CREAM, 6)
 end
 

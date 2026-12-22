@@ -13,6 +13,10 @@ local UiKit = require("./ui_kit")
 local GoalsView = {}
 
 local TOAST_SECONDS = 2.6
+-- On a phone the collar's button is its color alone.
+local WEAR = if game:GetService("UserInputService").TouchEnabled
+	then "Tap the collar dot"
+	else "Press C to wear it"
 -- Under the chip, on the left: on a computer Roblox's leaderboard has the
 -- right. Away, it waits past the edge, and hidden: a notched phone's safe
 -- margin would show its end.
@@ -156,7 +160,7 @@ function GoalsView.note(view: GoalsView, id: string, amount: number?)
 				view.queue,
 				if r.kind == "dog"
 					then { head = "NEW DOG", text = `{r.name}! Menu, then Dog` }
-					else { head = "NEW COLLAR", text = `{r.name}. Press C to wear it` }
+					else { head = "NEW COLLAR", text = `{r.name}. {WEAR}` }
 			)
 		end
 	end
