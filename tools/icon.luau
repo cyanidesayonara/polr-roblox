@@ -11,13 +11,10 @@
 -- a change to Millie, Tofu or your human only needs a redraw.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
-local City = require("../src/client/city/city")
 local Fake = require("../tests/lib/fake_roblox") :: any
-local Layout = require("../src/sim/layout")
 local Millie = require("../src/client/millie")
-local Photo = require("./lib/photo") :: any
-local Piece = require("../src/client/city/piece")
 local Raster = require("./lib/raster")
+local Staging = require("./lib/staging") :: any
 
 local flags: { [string]: string } = {}
 for _, arg in process.args do
@@ -39,8 +36,6 @@ local HAND = vector.create(16.95, 0.95, 22.45)
 local TOFU_AT = vector.create(18.68, 0.83, 20.9)
 local TOFU_WATCHES = vector.create(16, 0, 26)
 local LEASH_SAG = 0.12 -- m at the middle: she is pulling it nearly straight
-local LEASH_LINKS = 28
-local LEASH_THICK = 0.045 -- m, thicker than in play so it reads small
 -- The camera: low in front of her, on the sun's side, looking up past her so
 -- the sky leaves room for the wordmark.
 local EYE = vector.create(16.35, 0.5, 25.45)
@@ -48,15 +43,15 @@ local LOOK = vector.create(16.98, 0.9, 24.2)
 local FOV = 60
 local SETTLE = 60 -- frames for the poses to ease in
 
-local place = Fake.place({})
+local stage = Staging.new(festive)
+local place = stage.place
 local v3 = place.vector3
 local function at(p: vector): any
 	return v3(p.x, p.y, p.z)
 end
-local PairView = Fake.load(place, "src/client/pair_view.luau")
+local PairView = stage.PairView
 local TofuView = Fake.load(place, "src/client/tofu_view.luau")
-local wear = if festive then Fake.load(place, "src/client/winter_wear.luau").build() else nil
-local pair = PairView.new(place.workspace, nil, nil, wear)
+local pair = PairView.new(place.workspace, nil, nil, stage.wear)
 local cat = TofuView.new(place.workspace)
 cat.cat.at = TOFU_AT
 for _ = 1, SETTLE do
@@ -73,38 +68,15 @@ for _ = 1, SETTLE do
 	TofuView.update(cat, 1 / 60, { TOFU_WATCHES })
 end
 
-local function leash(list: { Piece.Piece }, a: vector, b: vector)
-	local prev = a
-	for i = 1, LEASH_LINKS do
-		local t = i / LEASH_LINKS
-		local p = a + (b - a) * t - vector.create(0, LEASH_SAG * 4 * t * (1 - t), 0)
-		local d = p - prev
-		local len = vector.magnitude(d)
-		local mid = (p + prev) / 2
-		local yaw = math.atan2(-d.x, -d.z)
-		local pitch = math.atan2(d.y, math.sqrt(d.x * d.x + d.z * d.z))
-		Piece.make(
-			list,
-			"leash",
-			"block",
-			vector.create(LEASH_THICK, LEASH_THICK, len + LEASH_THICK * 0.6),
-			mid,
-			Millie.COLLAR,
-			"SmoothPlastic",
-			vector.create(pitch, yaw, 0)
-		)
-		prev = p
-	end
-end
-
-local doc = require("../src/sim/layouts/grey_placa")
-local pieces = City.build(Layout.from_doc(doc).solids, festive)
-for _, p in Photo.pieces(place) do
-	table.insert(pieces, p)
-end
 -- From the back of her collar to his hand.
 local back = -vector.normalize(DOG_FACING)
-leash(pieces, DOG_AT + vector.create(0, 0.56, 0) - back * 0.16, HAND)
+Staging.leash(
+	stage,
+	{ DOG_AT + vector.create(0, 0.56, 0) - back * 0.16, HAND },
+	LEASH_SAG,
+	Millie.COLLAR
+)
+local pieces = Staging.all(stage)
 
 local img = Raster.render(pieces, {
 	camera = { eye = EYE, look = LOOK, fov = FOV },
