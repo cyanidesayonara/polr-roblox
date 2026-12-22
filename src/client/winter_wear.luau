@@ -9,6 +9,7 @@
 -- her folded ears and above his hair, so neither face is covered; the
 -- scarf stays clear of the phone hand. Tested in
 -- `tests/client/winter_wear_test.luau`.
+local Millie = require("./millie")
 local Palette = require("./city/palette")
 local Piece = require("./city/piece")
 
@@ -16,10 +17,8 @@ local WinterWear = {}
 
 export type Wear = { dog: { Piece.Piece }, human: { Piece.Piece } }
 
--- Millie's head, from pair_view: center (0, 0.52, -0.36), 0.26 a side;
--- her grizzled crown's top is 0.675 m up and her ears stand at x 0.1.
-WinterWear.DOG_CROWN = 0.675
-WinterWear.DOG_HEAD_Z = -0.37
+WinterWear.DOG_CROWN = Millie.CROWN
+WinterWear.DOG_HEAD_Z = Millie.HEAD_Z
 -- Your human's hair cap tops out at 1.82 m; his head's center is 1.62 m.
 WinterWear.HUMAN_HAIR_TOP = 1.82
 WinterWear.HUMAN_HEAD_Y = 1.62
