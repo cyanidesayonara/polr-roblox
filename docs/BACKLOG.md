@@ -960,10 +960,9 @@ goes to feel.
 51. **The game icon.** Santtu, 2026-12-21: "yes draft the icon". Two
     512 by 512 drafts in `docs/launch/`: `icon.png` and, until Reis,
     `icon-christmas.png`. `tools/icon.luau` draws the scene with the
-    headless renderer (Millie planted, her leash taut up to your human,
-    the fountain and the plaça behind, lit by the renderer's afternoon
-    sun), from stand-in figures built with `pair_view`'s numbers and
-    `winter_wear`'s pieces; `tools/icon_wordmark.py` sets LEASH PARTY over
+    headless renderer from the game's own figures (redrawn 2026-12-22):
+    Millie with the sun on her face, her leash up to your human, Tofu on
+    the fountain's rim and the plaça behind. `tools/icon_wordmark.py` sets LEASH PARTY over
     it in Bricolage Grotesque (OFL, fetched, not in the repo). Checked by
     eye at 512, 150, 100 and 50 px. Open: the series line is left off at
     icon size (docs/SERIES.md asks for it near the title); nothing is
@@ -1098,9 +1097,14 @@ goes to feel.
     and naps 40 s. Each client has its own Tofu; the sim never sees her.
     A 16th goal, "Herd Tofu the cat home", goes to the dog that sent her
     on the last leg.
-    Still open: bots stand and push at a taut leash for up to 6 s, 3% of
-    their time in Square football and 1% in Tag (measured over 3 seeds of
-    90 s). `docs/SERIES.md` still describes PoLR 1's
-    Millie; the PoLR 2 sheet is newer.
-    `tools/icon.luau` draws the old stand-in figure. The parts' cost on a
+    Bots give way at a taut leash (`src/sim/bot_free.luau`): a bot who pulls
+    0.9 s and gets nowhere steps back along it for 0.7 s, so her human walks
+    on. Stuck time over 3 seeds of 90 s fell from 3.1% to 0.3% in Square
+    football, 0.9% to 0.0% in Tag and 0.3% to 0.0% in Tangle; tags over 4
+    seeds of 75 s rose from 13 to 21, so bots play Tag a little harder.
+    Still open: the play camera on a phone draws Millie about 25 px tall and
+    a phone cannot zoom; `lune run tools/photo --zoom=0.8` shows it closer,
+    for Santtu to pick. The launch thumbnails and video show the old Millie
+    and need a Studio session. `docs/SERIES.md` still describes PoLR 1's
+    Millie; the PoLR 2 sheet is newer. The parts' cost on a
     phone needs the soak (item 26).
