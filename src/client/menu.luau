@@ -89,7 +89,7 @@ end
 local function halves(m: Menu, gap: number): Frame
 	local left = Instance.new("Frame")
 	left.BackgroundTransparency = 1
-	left.Size = UDim2.new(0.46, 0, 1, 0)
+	left.Size = UDim2.fromScale(0.46, 1)
 	left.Parent = m.body
 	list_layout(left, 0, true)
 	UiKit.logo(left, 250)
