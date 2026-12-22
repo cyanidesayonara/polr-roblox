@@ -6,29 +6,15 @@
 -- never show. Studio without API access has no data stores: there Wins
 -- start at 0 each session, and every call is guarded so a failure never
 -- stops a round.
-local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Stats = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("stats"))
+local Store = require(script.Parent:WaitForChild("store"))
 
 local StatsStore = {}
 
-local STORE_NAME = "Stats1"
-
-local store: DataStore? = nil
-do
-	local ok, s = pcall(function()
-		return DataStoreService:GetDataStore(STORE_NAME)
-	end)
-	if ok then
-		store = s
-	end
-end
-
-local function key(id: number): string
-	return `user_{id}`
-end
+local store = Store.open("Stats1")
 
 local function value(player: Player, name: string): IntValue?
 	local folder = player:FindFirstChild("leaderstats")
@@ -47,12 +33,7 @@ function StatsStore.join(player: Player)
 		v.Parent = folder
 	end
 	folder.Parent = player
-	if store == nil then
-		return
-	end
-	local ok, saved = pcall(function()
-		return (store :: DataStore):GetAsync(key(player.UserId))
-	end)
+	local ok, saved = Store.get(store, player.UserId)
 	local wins = value(player, "Wins")
 	if ok and wins then
 		-- Wins won while the store answered stay counted.
@@ -76,13 +57,9 @@ function StatsStore.round_ended(result: { ids: { number }, scores: { number }, a
 		return
 	end
 	wins.Value += 1
-	if store then
-		pcall(function()
-			(store :: DataStore):UpdateAsync(key(player.UserId), function(saved)
-				return { wins = math.min(Stats.read(saved).wins + 1, Stats.WINS_MAX) }
-			end)
-		end)
-	end
+	Store.update(store, player.UserId, function(saved)
+		return { wins = math.min(Stats.read(saved).wins + 1, Stats.WINS_MAX) }
+	end)
 end
 
 return StatsStore

@@ -398,6 +398,13 @@ function Fake.start_client(place)
 	Fake.load(place, "src/client/main.client.luau", script)
 end
 
+-- Shuts the server down, as Roblox does when the last player has left.
+function Fake.close(place)
+	for _, fn in rawget(place.game, "_closing") or {} do
+		fn()
+	end
+end
+
 -- One frame of dt seconds: the client's render step, then the server's
 -- heartbeat, then any task.delay work that came due.
 function Fake.frame(place, dt: number)

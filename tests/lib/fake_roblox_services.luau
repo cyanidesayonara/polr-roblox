@@ -18,7 +18,12 @@ function METHODS.GetService(game, name)
 	end
 	return s
 end
-function METHODS.BindToClose(_game, _fn) end
+-- The functions to call when the server closes (Fake.close).
+function METHODS.BindToClose(game, fn)
+	local bound = rawget(game, "_closing") or {}
+	table.insert(bound, fn)
+	rawset(game, "_closing", bound)
+end
 function METHODS.IsStudio(_rs)
 	return true
 end
@@ -118,15 +123,28 @@ function METHODS.GetDataStore(dss, name)
 	place.stores[name] = place.stores[name] or {}
 	local store = new_instance("DataStore", { Name = name })
 	rawset(store, "_data", place.stores[name])
+	rawset(store, "_place", place)
 	return store
 end
+-- place.store_failures: how many of the next calls fail, and with what
+-- (place.store_error).
+local function hiccup(store)
+	local place = rawget(store, "_place")
+	place.store_calls = (place.store_calls or 0) + 1
+	if (place.store_failures or 0) > 0 then
+		place.store_failures -= 1
+		error(place.store_error or "502: API Services rejected request", 0)
+	end
+end
 function METHODS.GetAsync(store, key)
+	hiccup(store)
 	return rawget(store, "_data")[key]
 end
 function METHODS.SetAsync(store, key, value)
 	rawget(store, "_data")[key] = value
 end
 function METHODS.UpdateAsync(store, key, fn)
+	hiccup(store)
 	local data = rawget(store, "_data")
 	local new = fn(data[key])
 	if new ~= nil then

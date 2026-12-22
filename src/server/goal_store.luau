@@ -10,30 +10,30 @@
 -- each. Studio without API access has no data stores: there a record
 -- lasts the session, and every call is guarded so a failure never stops a
 -- round.
-local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Goals = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("goals"))
+local Store = require(script.Parent:WaitForChild("store"))
 
 local GoalStore = {}
 
 local SHOW = RunService:IsStudio()
-local STORE_NAME = "Goals1"
+local store = Store.open("Goals1")
+-- s between two changes of a player's dog: each has every other client
+-- build her afresh, so nobody gets to flicker through them. The last one
+-- asked for in the meantime is the one that comes.
+local PICK_GAP = 1
 
-local store: DataStore? = nil
-do
-	local ok, s = pcall(function()
-		return DataStoreService:GetDataStore(STORE_NAME)
-	end)
-	if ok then
-		store = s
-	end
-end
 -- By user id: what this server knows is done, loaded or not.
 local known: { [number]: { string } } = {}
--- By user id: the dog they picked here (Goals.DOGS), not yet in the store.
+-- By user id: the dog they picked here (Goals.DOGS).
 local picked: { [number]: string } = {}
+-- By user id: something of theirs is not in the store yet.
+local unsaved: { [number]: boolean } = {}
+-- By user id: they changed dogs within PICK_GAP, and what they want next.
+local resting: { [number]: boolean } = {}
+local wanted: { [number]: string } = {}
 
 -- Net's EveryDog opens every dog for a look at them, in Studio alone.
 local Net = ReplicatedStorage:WaitForChild("Net")
@@ -43,10 +43,6 @@ end
 
 local function dog_for(ids: { string }, name: unknown): string?
 	return Goals.dog(name, #ids, Net:GetAttribute("EveryDog") == true)
-end
-
-local function key(id: number): string
-	return `user_{id}`
 end
 
 local function show(player: Player, ids: { string })
@@ -59,14 +55,10 @@ function GoalStore.join(player: Player)
 	local id = player.UserId
 	local ids: { string } = {}
 	local dog: unknown = nil
-	if store then
-		local ok, saved = pcall(function()
-			return (store :: DataStore):GetAsync(key(id))
-		end)
-		if ok then
-			ids = Goals.read(saved)
-			dog = if typeof(saved) == "table" then saved.dog else nil
-		end
+	local ok, saved = Store.get(store, id)
+	if ok then
+		ids = Goals.read(saved)
+		dog = if typeof(saved) == "table" then (saved :: any).dog else nil
 	end
 	-- Anything reported while the store answered is kept too.
 	for _, g in known[id] or {} do
@@ -88,6 +80,28 @@ function GoalStore.join(player: Player)
 	end
 end
 
+-- Adds what this server knows of id to their record. Yields.
+local function save(id: number)
+	local ids, dog = table.clone(known[id] or {}), picked[id]
+	unsaved[id] = nil
+	local ok = Store.update(store, id, function(saved)
+		local merged = Goals.read(saved)
+		local had = if typeof(saved) == "table" then (saved :: any).dog else nil
+		local new = dog ~= nil and dog ~= had
+		for _, g in ids do
+			if not table.find(merged, g) then
+				table.insert(merged, g)
+				new = true
+			end
+		end
+		-- nil: leave the record as it was.
+		return if new then { done = merged, dog = dog or had } else nil
+	end)
+	if not ok and known[id] then
+		unsaved[id] = true -- the next goal, or leaving, tries again
+	end
+end
+
 -- The client says goal id is done.
 function GoalStore.done(player: Player, goal: unknown)
 	local id = player.UserId
@@ -98,60 +112,58 @@ function GoalStore.done(player: Player, goal: unknown)
 	end
 	table.insert(ids, goal :: string)
 	show(player, ids)
-	if store then
-		pcall(function()
-			(store :: DataStore):UpdateAsync(key(id), function(saved)
-				local merged = Goals.read(saved)
-				if table.find(merged, goal :: string) then
-					return nil -- nil: leave the record as it was
-				end
-				table.insert(merged, goal :: string)
-				local dog = if typeof(saved) == "table" then saved.dog else nil
-				return { done = merged, dog = dog }
-			end)
-		end)
+	task.spawn(save, id)
+end
+
+local function wear(player: Player, dog: string)
+	local id = player.UserId
+	if player:GetAttribute("Dog") == dog then
+		return
 	end
+	player:SetAttribute("Dog", dog)
+	picked[id] = dog
+	unsaved[id] = true
+	resting[id] = true
+	task.delay(PICK_GAP, function()
+		resting[id] = nil
+		local next_dog = wanted[id]
+		wanted[id] = nil
+		if next_dog and player.Parent then
+			wear(player, next_dog)
+		end
+	end)
 end
 
 -- The client asks for another dog: theirs if their goals have earned it.
 function GoalStore.pick(player: Player, name: unknown)
-	local dog = dog_for(known[player.UserId] or {}, name)
-	if dog and player:GetAttribute("Dog") ~= dog then
-		player:SetAttribute("Dog", dog)
-		picked[player.UserId] = dog
-	end
-end
-
--- Writes id's pick, once, however often it changed. Yields.
-local saving = 0
-local function save_pick(id: number)
-	local dog = picked[id]
-	picked[id] = nil
-	if store == nil or dog == nil then
+	local id = player.UserId
+	local dog = dog_for(known[id] or {}, name)
+	if dog == nil then
 		return
+	elseif resting[id] then
+		wanted[id] = dog
+	else
+		wear(player, dog)
 	end
-	saving += 1
-	pcall(function()
-		(store :: DataStore):UpdateAsync(key(id), function(saved)
-			return { done = Goals.read(saved), dog = dog }
-		end)
-	end)
-	saving -= 1
 end
 
--- A player left. Yields; call it last.
+-- A player left: saves what is not saved yet. A pick waits until now, so
+-- it is written once however often it changed.
 function GoalStore.leave(player: Player)
-	known[player.UserId] = nil
-	save_pick(player.UserId)
+	local id = player.UserId
+	if wanted[id] then
+		picked[id], unsaved[id] = wanted[id], true
+	end
+	if unsaved[id] then
+		task.spawn(save, id)
+	end
+	known[id], picked[id], unsaved[id], wanted[id] = nil, nil, nil, nil
 end
 
--- The last player out closes the server: it waits for their pick.
-game:BindToClose(function()
-	for id in table.clone(picked) do
-		task.spawn(save_pick, id)
-	end
-	while saving > 0 do
-		task.wait()
+-- The last player out closes the server.
+Store.closing(function()
+	for id in table.clone(unsaved) do
+		task.spawn(save, id)
 	end
 end)
 
