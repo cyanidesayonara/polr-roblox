@@ -521,7 +521,7 @@ local function camera_shots(dt: number)
 	end
 end
 
-RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, function(dt)
+RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local x, z, plant, bark = Controls.read()
 	FirstSteps.update(
 		first_steps,

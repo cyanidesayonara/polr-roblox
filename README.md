@@ -1,4 +1,4 @@
-# Leash Party
+# Leash Fiesta
 
 *A Path of Leash Resistance game — in development for Roblox.*
 

@@ -32,16 +32,15 @@ something that takes a day.
 ## Day 1 (Dec 22): decide and playtest
 
 1. **Decision 7.** Done: Santtu said go on 2026-12-22 (decision 17).
-2. **The title (decision 8).** Searched 2026-12-22, nothing with the name:
-   - USPTO (all marks, live and dead): none with both "leash" and "party";
-   - EUIPO: none for "leash party" (245 for "leash");
-   - Roblox's game search: none. Nearest are "Hold the Leash!" and "Leash
-     Brainrot & Race".
+2. **The title (decision 18).** Done: "Leash Fiesta: A Path of Leash
+   Resistance Game", saved on Roblox 2026-12-23. Searched the day before:
+   - USPTO (all marks, live and dead): none with both "leash" and "fiesta";
+   - EUIPO: none for "leash fiesta";
+   - Roblox's game search: none.
    These are searches for the words, not a lawyer's opinion, and national
    registers outside the US were not searched. The series' name has a near
    match: THE PATH OF LEASHED RESISTANCE, US serial 90257607, live, class
    41, for physical fitness instruction, not games.
-   Left for Santtu: say the title stands.
 3. **Playtest.** Done (Santtu, 2026-12-22: fun). Section by section it is
    still in `docs/playtest-2026-12-21.md`, for `main`.
 4. **Rounds that fail** do not hold up the launch: they go off with the
@@ -51,7 +50,7 @@ something that takes a day.
 ## Day 2 (Dec 23): merge, publish privately, phone
 
 5. **Merge.** Done 2026-12-22, pull request 66.
-6. **Build the place** from `main`: `rojo build -o leash-party.rbxl`,
+6. **Build the place** from `main`: `rojo build -o leash-fiesta.rbxl`,
    then open it in Studio.
 7. **Set Net's attributes** (ReplicatedStorage, Net, Properties,
    Attributes):
@@ -70,6 +69,8 @@ something that takes a day.
      products (`Coats.PASS_ID` stays 0).
 9. **Publish privately.** File, Publish to Roblox, a new experience,
    named after the title from step 2. Leave it Private.
+   Created 2026-12-22 (place 128697640891383), private, with its page text.
+   Left: the build with the new name, and the server size, still 50.
    Then in the Creator Hub, the place's settings: server size 8 (the
    plaça seats eight pairs; bots fill to four).
 10. **Phone check** (BACKLOG item 26), on the OnePlus 7T Pro through the

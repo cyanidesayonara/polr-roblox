@@ -1,5 +1,5 @@
 --!strict
--- The title: the LEASH PARTY wordmark over a flyover of the neighborhood
+-- The title: the LEASH FIESTA wordmark over a flyover of the neighborhood
 -- that lands on this player's pair. The dog answers the stick from the
 -- first frame (BACKLOG item 24: playing within 10 seconds), and any press
 -- or touch skips the flyover home at once. The menu can play it again.

@@ -705,7 +705,7 @@ goes to feel.
       fountain's jet bobs, and a tree canopy fades while it hides this
       player's pair. Afternoon light: clock 14.5, navy-tinted ambient,
       haze, a warm grade, light bloom and clouds.
-    - **The title** (`src/client/intro.luau`): the LEASH PARTY wordmark
+    - **The title** (`src/client/intro.luau`): the LEASH FIESTA wordmark
       (docs/SERIES.md: LEASH in its red, PARTY in the ink, cream rims,
       brown drop, a slight upward tilt) and "Your human is on the phone.
       The leash is yours." over a 6.5 s flyover from the rooftops that
@@ -962,7 +962,7 @@ goes to feel.
     `icon-christmas.png`. `tools/icon.luau` draws the scene with the
     headless renderer from the game's own figures (redrawn 2026-12-22):
     Millie with the sun on her face, her leash up to your human, Tofu on
-    the fountain's rim and the plaça behind. `tools/icon_wordmark.py` sets LEASH PARTY over
+    the fountain's rim and the plaça behind. `tools/icon_wordmark.py` sets LEASH FIESTA over
     it in Bricolage Grotesque (OFL, fetched, not in the repo). Checked by
     eye at 512, 150, 100 and 50 px. Open: the series line is left off at
     icon size (docs/SERIES.md asks for it near the title); nothing is

@@ -12,9 +12,8 @@ describes only what is in the game. Updated 2026-12-21 for the Christmas
 early access (`CHECKLIST.md`): the round list must match the rounds left
 on, so drop the line of any round in `RoundsOff`.
 
-**Title (working):** Leash Party. The title is still an open question in
-docs/PLAN.md (a trademark search and how it names its link to POLR), so
-settle it before publishing (`CHECKLIST.md`, step 2).
+**Title:** Leash Fiesta: A Path of Leash Resistance Game (decision 18;
+Roblox accepted it on 2026-12-23).
 
 **Short description (first lines, which show on the game page):**
 
@@ -69,7 +68,7 @@ says where to get the font):
 
 | File | Shows | When |
 |---|---|---|
-| `icon.png` | Millie planted on the plaça's paving, her red leash up to your human on the phone; LEASH PARTY above | All year |
+| `icon.png` | Millie planted on the plaça's paving, her red leash up to your human on the phone; LEASH FIESTA above | All year |
 | `icon-christmas.png` | The same with her hat, his beanie and scarf and the plaça's lights | Until Reis (6 January) |
 
 Both read at 100 px. The figures are stand-ins built from

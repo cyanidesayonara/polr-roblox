@@ -1,8 +1,8 @@
-"""Sets the LEASH PARTY wordmark over the icon's scene (BACKLOG item 51).
+"""Sets the LEASH FIESTA wordmark over the icon's scene (BACKLOG item 51).
 
 The scene comes from `lune run tools/icon`. The lettering follows
 docs/SERIES.md: Bricolage Grotesque, LEASH the big word in the leash red,
-PARTY under it in the ink, both rimmed in cream with a warm brown drop,
+FIESTA under it in the ink, both rimmed in cream with a warm brown drop,
 tilted slightly upward. The series line is left off: at icon size it
 cannot be read.
 
@@ -25,8 +25,8 @@ WORK = 1024  # px the lettering is set at, before the downscale
 TILT = 4  # degrees, rising to the right
 MARGIN = 0.14  # of the side, clear of the rounded corners
 LEASH_TOP = 0.045  # of the side
-GAP = -0.01  # of the side, between LEASH and PARTY
-PARTY_SHARE = 0.62  # PARTY's width against LEASH's
+GAP = -0.01  # of the side, between LEASH and FIESTA
+FIESTA_SHARE = 0.62  # FIESTA's width against LEASH's
 RIM_W = 0.018  # of the side
 DROP_AT = (0.012, 0.016)  # of the side
 # The variable font's axes: optical size, width, weight.
@@ -82,8 +82,8 @@ def main():
     scene = Image.open(scene_path).convert("RGBA").resize((WORK, WORK), Image.LANCZOS)
     inner = WORK * (1 - 2 * MARGIN)
     leash, bottom = word_layer(font_path, "LEASH", RED, inner, LEASH_TOP * WORK)
-    party, bottom = word_layer(font_path, "PARTY", INK, inner * PARTY_SHARE, bottom + GAP * WORK)
-    mark = Image.alpha_composite(leash, party)
+    fiesta, bottom = word_layer(font_path, "FIESTA", INK, inner * FIESTA_SHARE, bottom + GAP * WORK)
+    mark = Image.alpha_composite(leash, fiesta)
     mark = mark.rotate(TILT, resample=Image.BICUBIC, center=(WORK / 2, bottom / 2))
     # Shade under the mark: its own shape, blurred wide.
     alpha = mark.getchannel("A").filter(ImageFilter.GaussianBlur(WORK * 0.03))

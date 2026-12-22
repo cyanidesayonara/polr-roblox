@@ -3,7 +3,7 @@
 A round-based leashed party game on Roblox, spun off from Path of Leash
 Resistance (POLR). You are a dog, your human walks on autopilot with their
 phone, and the leash is a real rope. Rounds of minigames in one plaça.
-Working title Leash Party (decision 8: a name search is still to do); the
+Its name is Leash Fiesta (decision 18; older docs say Leash Party); the
 repo is `polr-roblox`.
 
 **Status: seven rounds, not published.** `docs/BACKLOG.md` says what is next
