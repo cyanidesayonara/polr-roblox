@@ -53,6 +53,8 @@ settle it before publishing (`CHECKLIST.md`, step 2).
 > or Bark to bark. Works on phones, tablets and computers.
 >
 > Invite a friend and you both get the Friend coat.
+>
+> A Path of Leash Resistance game.
 
 **Genre:** Party and casual, with minigames as the subgenre if the
 Creator Hub list offers it. Check the current list when publishing, as the

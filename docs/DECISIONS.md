@@ -108,3 +108,8 @@ Each says who decided and when.
     lineup (corgi, galgo, bichon, podenco). Finished goals earn PoLR 1's
     six other dogs, with their names and coats, and Pep the corgi and
     Lola the bichon of PoLR 2, names both games share. Cosmetic: never bought, no gameplay edge.
+17. **Early access before Christmas (7 is met).** Santtu, 2026-12-22. POLR 1
+    is on CrazyGames and Santtu said go: Leash Party is published privately
+    on 23 December and publicly on 24 December if the phone test passes. No
+    ads, nothing for sale and nothing paid to Roblox: 16 and over needs no
+    fee. The step to under 16, with its refundable fee, is decided later.
