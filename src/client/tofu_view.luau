@@ -81,9 +81,18 @@ function TofuView.new(parent: Instance): TofuView
 	}
 end
 
+-- Where her parts go this frame, for one BulkMoveTo.
+local moved: { BasePart } = {}
+local frames: { CFrame } = {}
+
+local function move(p: BasePart, to: CFrame)
+	table.insert(moved, p)
+	table.insert(frames, to)
+end
+
 local function put(list: { Held }, at: CFrame)
 	for _, h in list do
-		h.part.CFrame = at * h.offset
+		move(h.part, at * h.offset)
 	end
 end
 
@@ -94,6 +103,8 @@ function TofuView.update(view: TofuView, dt: number, dogs: { vector }): (number?
 	view.clock += dt
 	local t = view.clock
 	local k = 1 - math.exp(-EASE * dt)
+	table.clear(moved)
+	table.clear(frames)
 	view.sit += ((if cat.mode == "sit" then 1 else 0) - view.sit) * k
 	view.nap += ((if cat.mode == "nap" then 1 else 0) - view.nap) * k
 	local want = math.atan2(-cat.facing.x, -cat.facing.z)
@@ -127,7 +138,7 @@ function TofuView.update(view: TofuView, dt: number, dogs: { vector }): (number?
 				view.sit
 			)
 		end
-		h.part.CFrame = base * root * CFrame.Angles(swing, 0, 0) * h.offset
+		move(h.part, base * root * CFrame.Angles(swing, 0, 0) * h.offset)
 	end
 
 	local neck = (hip * CFrame.new(v3((Tofu.NECK - Tofu.HIP) * SCALE))).Position
@@ -138,15 +149,16 @@ function TofuView.update(view: TofuView, dt: number, dogs: { vector }): (number?
 		* CFrame.new(0, -0.11 * SCALE * view.nap, 0)
 		* CFrame.Angles(-0.2 * view.nap, 0, tip * view.sit)
 	put(view.head, head)
-	put(view.eyes, head)
 	local shut = view.nap > 0.5 or t % BLINK_EVERY < BLINK
 	for _, h in view.eyes do
+		local to = head * h.offset
 		if h.part.Name == "cat_eye" then
 			h.part.Transparency = if shut then 1 else 0
 		elseif shut then
 			-- A shut eye is her pupil laid flat, a dash.
-			h.part.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+			to *= CFrame.Angles(0, 0, math.pi / 2)
 		end
+		move(h.part, to)
 	end
 
 	-- The tail streams out behind her, flicks beside her when she sits and
@@ -162,9 +174,10 @@ function TofuView.update(view: TofuView, dt: number, dogs: { vector }): (number?
 			+ 0.55 * view.nap
 			+ (if i > 1 then 0.2 * view.sit else 0.5 * view.sit)
 		at *= CFrame.Angles(curl, side, 0)
-		h.part.CFrame = at * h.offset
+		move(h.part, at * h.offset)
 		at *= CFrame.new(0, 0, Tofu.TAIL_LONG * SCALE)
 	end
+	workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	return by, home
 end
 

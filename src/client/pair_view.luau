@@ -36,6 +36,7 @@ local NOD = math.rad(4)
 -- The sim faces her along her velocity, which flips when she doubles
 -- back; on screen she comes round at this rate (1/s).
 local TURN_RATE = 14
+local SHADOW_LEAST = 0.14 -- m along its longest side, for a part to cast one
 local STILL = 0.05 -- the share of a run under which she stands
 local HABIT_RATE = 12 -- 1/s, how fast she drops her habit to move
 
@@ -247,6 +248,8 @@ function PairView.piece_on(folder: Folder, w: CityPiece.Piece): Piece
 			Enum.PartType.Cylinder
 		)
 		else part(folder, w.name, color, size)
+	-- An eye's or a nose's shadow is lost in the head's.
+	p.CastShadow = math.max(w.size.x, w.size.y, w.size.z) >= SHADOW_LEAST
 	if w.material then
 		p.Material = (Enum.Material :: any)[w.material]
 	end
@@ -480,8 +483,21 @@ local function turn(from: number?, facing: Vector3, dt: number): number
 	return from + gap * (1 - math.exp(-TURN_RATE * dt))
 end
 
+-- Where every part of a pair goes this frame, for one BulkMoveTo: a square
+-- full of dogs is several hundred parts, and setting each on its own is what
+-- a phone feels.
+local moved: { BasePart } = {}
+local frames: { CFrame } = {}
+
+local function move(p: BasePart, to: CFrame)
+	table.insert(moved, p)
+	table.insert(frames, to)
+end
+
 function PairView.update(view: PairView, pose: Pose, dt: number)
 	view.clock += dt
+	table.clear(moved)
+	table.clear(frames)
 	local dog_speed = flat_step(view.last_dog, pose.dog_at, dt)
 	local human_speed = flat_step(view.last_human, pose.human_at, dt)
 	view.last_dog = pose.dog_at
@@ -515,7 +531,7 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		) * CFrame.Angles(habit.pitch, 0, 0) * CFrame.new(0, -long, -pivot)
 	end
 	for _, piece in view.dog do
-		piece.part.CFrame = dog_cf * piece.offset
+		move(piece.part, dog_cf * piece.offset)
 	end
 	for i, leg in view.dog_legs do
 		local swing = math.sin(view.dog_phase + leg.phase) * math.rad(34) * dog_run
@@ -528,8 +544,8 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 			end
 		end
 		local hip = dog_cf * leg.hip * CFrame.Angles(swing, 0, 0)
-		leg.part.part.CFrame = hip * leg.part.offset
-		leg.toe.part.CFrame = hip * leg.toe.offset
+		move(leg.part.part, hip * leg.part.offset)
+		move(leg.toe.part, hip * leg.toe.offset)
 	end
 	-- She looks about when she stands and nods along as she runs.
 	local idle = 1 - dog_run
@@ -546,7 +562,7 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		pricked = habit.ears
 	end
 	for _, piece in view.dog_head do
-		piece.part.CFrame = head_cf * piece.offset
+		move(piece.part, head_cf * piece.offset)
 	end
 	local ear_bounce = math.sin(view.dog_phase * 2) * math.rad(16) * dog_run
 	for k, ear in view.dog_ears do
@@ -556,7 +572,7 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 			* ear.hinge
 			* CFrame.Angles(ear_bounce * 0.5 + 0.25 * pricked, 0, flap)
 		for _, piece in ear.pieces do
-			piece.part.CFrame = ear_cf * piece.offset
+			move(piece.part, ear_cf * piece.offset)
 		end
 	end
 	local wag_speed = if dog_run > 0.1 then 16 else 8
@@ -565,7 +581,7 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	for _, t in view.dog_tail do
 		-- The wag runs down the tail; its tip curls up.
 		tail_cf *= CFrame.Angles(-t.curl, wag * 0.35, 0)
-		t.part.CFrame = tail_cf * CFrame.new(0, 0, t.long / 2)
+		move(t.part, tail_cf * CFrame.new(0, 0, t.long / 2))
 		tail_cf *= CFrame.new(0, 0, t.long)
 	end
 
@@ -577,25 +593,30 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		human_cf *= CFrame.Angles(math.rad(-14), 0, 0)
 	end
 	for _, piece in view.human do
-		piece.part.CFrame = human_cf * piece.offset
+		move(piece.part, human_cf * piece.offset)
 	end
 	for _, leg in view.human_legs do
 		local swing = math.sin(view.human_phase) * leg.sign * math.rad(24) * human_walk
 		local hip = human_cf * CFrame.new(leg.hip) * CFrame.Angles(swing, 0, 0)
-		leg.part.CFrame = hip * CFrame.new(0, -0.42, 0)
-		leg.shoe.CFrame = hip * CFrame.new(0, -0.8, -0.04)
+		move(leg.part, hip * CFrame.new(0, -0.42, 0))
+		move(leg.shoe, hip * CFrame.new(0, -0.8, -0.04))
 	end
 	local arm_swing = -math.sin(view.human_phase) * math.rad(20) * human_walk
-	view.human_arm_l.CFrame = human_cf
-		* CFrame.new(-0.3, 1.38, 0)
-		* CFrame.Angles(arm_swing, 0, 0)
-		* CFrame.new(0, -0.24, 0)
+	move(
+		view.human_arm_l,
+		human_cf
+			* CFrame.new(-0.3, 1.38, 0)
+			* CFrame.Angles(arm_swing, 0, 0)
+			* CFrame.new(0, -0.24, 0)
+	)
 	local phone_pitch = if pose.stopped or pose.flung then math.rad(-5) else math.rad(-30)
-	view.human_phone.CFrame = human_cf
-		* CFrame.new(0.18, 1.4, -0.28)
-		* CFrame.Angles(phone_pitch, 0, 0)
+	move(
+		view.human_phone,
+		human_cf * CFrame.new(0.18, 1.4, -0.28) * CFrame.Angles(phone_pitch, 0, 0)
+	)
 
-	view.hand.CFrame = CFrame.new(pose.hand)
+	move(view.hand, CFrame.new(pose.hand))
+	workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	-- Tactile dust while sprinting, brake puff on plant, whoosh trail while flung.
 	view.dust.Rate = if dog_run > 0.6 then 12 else 0
 	if pose.planted and not view.was_planted then
