@@ -13,6 +13,7 @@
 --     poses it is sent and passes them to everyone 20 times a second. No
 --     bots yet: a bot pair would need the server to step it.
 local BotBrain = require("./bot_brain")
+local BotFree = require("./bot_free")
 local BotWhirl = require("./bot_whirl")
 local BotRoster = require("./bot_roster")
 local BotWalks = require("./bot_walks")
@@ -314,50 +315,43 @@ function PartyHost.receive(h: PartyHost, id: number, msg: string)
 	end
 end
 
--- What brain b would do for pair id in the round now playing.
-local function brain_input(h: PartyHost, b: BotBrain.Brain, id: number): InputFrame.InputFrame
+-- What brain b would do for pair id in the round now playing; w is the
+-- world and index a pair's place in it, nil where the scheme shows none.
+local function decide(h: PartyHost, b: BotBrain.Brain, id: number, w: any, index: any)
+	local dt = SimClock.DT
 	return if h.mode == "Tio"
-		then BotWalks.tio(b, h.tio, id, (h.scheme.world :: any)(), h.scheme.index :: any)
-		elseif h.mode == "Wall" then BotWalks.wall(
-			b,
-			h.wall,
-			id,
-			(h.scheme.world :: any)(),
-			h.scheme.index :: any,
-			SimClock.DT
-		)
-		elseif h.mode == "Loop" then BotWalks.loop(
-			b,
-			h.loop,
-			id,
-			(h.scheme.world :: any)(),
-			h.scheme.index :: any
-		)
-		elseif h.mode == "Football" then BotBrain.football(
-			b,
-			h.football,
-			id,
-			(h.scheme.world :: any)(),
-			h.scheme.index :: any,
-			SimClock.DT
-		)
+		then BotWalks.tio(b, h.tio, id, w, index)
+		elseif h.mode == "Wall" then BotWalks.wall(b, h.wall, id, w, index, dt)
+		elseif h.mode == "Loop" then BotWalks.loop(b, h.loop, id, w, index)
+		elseif h.mode == "Football" then BotBrain.football(b, h.football, id, w, index, dt)
 		elseif h.mode == "Tangle" then BotBrain.tangle(
 			b,
 			h.tangle,
 			id,
 			h.scheme.tangle_where :: any,
-			SimClock.DT
+			dt
 		)
 		elseif h.mode == "Tag" then BotBrain.tag(
 			b,
 			h.tag,
 			id,
 			h.scheme.where,
-			SimClock.DT,
+			dt,
 			h.poles,
 			h.scheme.fetch_where
 		)
-		else BotBrain.fetch(b, h.fetch, id, h.scheme.fetch_where, SimClock.DT, h.poles)
+		else BotBrain.fetch(b, h.fetch, id, h.scheme.fetch_where, dt, h.poles)
+end
+
+-- That, giving way when the leash will not let her (bot_free).
+local function brain_input(h: PartyHost, b: BotBrain.Brain, id: number): InputFrame.InputFrame
+	local w = if h.scheme.world then h.scheme.world() else nil
+	local index = h.scheme.index
+	local want = decide(h, b, id, w, index)
+	if w and index and BotFree.ROUNDS[h.mode] then
+		return BotFree.step(b.free, want, w, index(id))
+	end
+	return want
 end
 
 -- The away autopilot: a bot brain walks the dog of each person idle for

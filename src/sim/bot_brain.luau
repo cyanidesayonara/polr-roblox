@@ -8,6 +8,7 @@
 -- what the leash lets it reach from where its human is headed, and gives
 -- up a treasure it makes no headway toward. Built from the soak's monkeys (tests/lib/soak.luau). Pure Luau,
 -- deterministic for a given seed.
+local BotFree = require("./bot_free")
 local BotWhirl = require("./bot_whirl")
 local DogSim = require("./dog_sim")
 local FetchHost = require("./fetch_host")
@@ -127,6 +128,7 @@ export type Brain = {
 	-- tells one count from the next) and the reaction.
 	count_seen: number,
 	react: number,
+	free: BotFree.Free, -- giving way when stuck at a taut leash
 }
 
 export type At = { dog: vector, human: vector }
@@ -157,6 +159,7 @@ function BotBrain.new(seed: number, sharp: boolean?): Brain
 		crossed = 0,
 		count_seen = -1,
 		react = 0,
+		free = BotFree.new(),
 	}
 end
 
