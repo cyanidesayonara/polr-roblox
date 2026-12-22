@@ -56,7 +56,7 @@ for _, device in DEVICES do
 		Fake.key(place, "M", false)
 		Fake.run(place, 0.5)
 		clean(place, "the menu")
-		for _, page in { "How to play", "Goals  ", "Settings", "About" } do
+		for _, page in { "How to play", "Dog: ", "Goals  ", "Settings", "About" } do
 			press(place, page)
 			clean(place, page)
 			press(place, "Back")

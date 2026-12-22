@@ -11,7 +11,8 @@
 -- --keys=A,B (tapped at the end, a second before the picture), --press=
 -- (a button's words, tapped after the keys), --hold=W, --scores (stop on the
 -- scoreboard, --at seconds into it), --ss (sharper), --zoom=0.8 (the play
--- camera that much of its distance away), --out= (default
+-- camera that much of its distance away), --goals=6 (that many goals done),
+-- --dog=Pipa (the dog on the leash, if they earn her), --out= (default
 -- out/photo/<round>.html).
 -- Writes the HTML page and its world picture; with a Chrome at --chrome=, a
 -- PNG of the page too.
@@ -19,6 +20,7 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 
 local Fake = require("../tests/lib/fake_roblox") :: any
+local Goals = require("../src/sim/goals")
 local Photo = require("./lib/photo") :: any
 
 local ROUND_SECONDS = 30 -- with --scores, as short as Configs allows
@@ -67,6 +69,12 @@ if flags.skip then
 	Fake.run(place, 0.5)
 	tap("H")
 	tap("H")
+end
+for i = 1, tonumber(flags.goals) or 0 do
+	place.net.GoalDone:FireServer(Goals.LIST[i].id)
+end
+if flags.dog then
+	place.net.PickDog:FireServer(flags.dog)
 end
 if flags.hold then
 	Fake.key(place, flags.hold, true)

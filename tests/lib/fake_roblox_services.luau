@@ -18,6 +18,7 @@ function METHODS.GetService(game, name)
 	end
 	return s
 end
+function METHODS.BindToClose(_game, _fn) end
 function METHODS.IsStudio(_rs)
 	return true
 end

@@ -152,7 +152,12 @@ function GoalsView.note(view: GoalsView, id: string, amount: number?)
 	local now = Goals.done_count(view.state)
 	for _, r in Goals.REWARDS do
 		if before < r.need and now >= r.need then
-			table.insert(view.queue, { head = "NEW COLLAR", text = `{r.coat}. Press C to wear it` })
+			table.insert(
+				view.queue,
+				if r.kind == "dog"
+					then { head = "NEW DOG", text = `{r.name}! Menu, then Dog` }
+					else { head = "NEW COLLAR", text = `{r.name}. Press C to wear it` }
+			)
 		end
 	end
 	if now == #Goals.LIST then

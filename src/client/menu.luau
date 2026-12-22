@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Goals = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("goals"))
+local DogsPage = require("./dogs_page")
 local RoundCard = require("./round_card")
 local Sounds = require("./sounds")
 local UiKit = require("./ui_kit")
@@ -30,6 +31,9 @@ export type Hooks = {
 	-- before the server has said: How to play lists only these.
 	rounds_on: () -> { string }?,
 	goals: Goals.State,
+	dog: () -> string, -- the dog this player walks as (Goals.DOGS)
+	pick_dog: (string) -> (),
+	every_dog: () -> boolean, -- all are open, for testing
 }
 
 export type Menu = {
@@ -151,10 +155,10 @@ local function main_page(m: Menu)
 			end,
 		},
 		{
-			"How to play",
+			`Dog: {m.hooks.dog()}`,
 			"plain",
 			function()
-				show(m, "how")
+				show(m, "dogs")
 			end,
 		},
 		{
@@ -165,30 +169,42 @@ local function main_page(m: Menu)
 			end,
 		},
 		{
-			"Settings",
+			"How to play",
 			"plain",
 			function()
-				show(m, "settings")
-			end,
-		},
-		{
-			"About",
-			"plain",
-			function()
-				show(m, "about")
+				show(m, "how")
 			end,
 		},
 	}
+	local width = if m.wide then 0.9 else 0.62
 	for i, it in items do
 		local b = UiKit.button(
 			column,
 			it[1],
-			UDim2.new(if m.wide then 0.9 else 0.62, 0, 0, UiKit.TOUCH),
+			UDim2.new(width, 0, 0, UiKit.TOUCH),
 			UDim2.new(),
 			it[2],
 			it[3]
 		)
 		b.LayoutOrder = i
+	end
+	-- The two least pressed share a line.
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.new(width, 0, 0, UiKit.TOUCH)
+	row.LayoutOrder = #items + 1
+	row.Parent = column
+	for i, it in { { "Settings", "settings" }, { "About", "about" } } do
+		UiKit.button(
+			row,
+			it[1],
+			UDim2.new(0.5, -4, 1, 0),
+			UDim2.new(0.5 * (i - 1), 4 * (i - 1), 0, 0),
+			"plain",
+			function()
+				show(m, it[2])
+			end
+		)
 	end
 end
 
@@ -285,13 +301,15 @@ local function goals_page(m: Menu)
 		UiKit.SAFFRON
 	)
 	head.LayoutOrder = 0
-	-- What finished goals earn: the next collar, or that every one is won.
+	-- What finished goals earn: the next dog or collar, or that all are won.
 	local reward = Goals.next_reward(done_count)
 	local collars = UiKit.text(
 		m.body,
 		if reward
-			then `{reward.need - done_count} more for the {reward.coat} collar. Goals stay done next visit.`
-			else "Every collar earned. Press C to change yours.",
+			then `{reward.need - done_count} more for {if reward.kind == "dog"
+				then reward.name .. " the dog"
+				else `the {reward.name} collar`}. Goals stay done next visit.`
+			else "Every dog and every collar earned.",
 		UDim2.new(1, 0, 0, if m.wide then 16 else 20),
 		UDim2.new(),
 		15,
@@ -340,6 +358,34 @@ local function goals_page(m: Menu)
 	else
 		back(m, 3)
 	end
+end
+
+local function dogs_page(m: Menu)
+	list_layout(m.body, if m.wide then 4 else 8)
+	local head = UiKit.text(
+		m.body,
+		"Finish goals to earn dogs. They look different and play the same.",
+		UDim2.new(1, 0, 0, if m.wide then 18 else 24),
+		UDim2.new(),
+		15,
+		UiKit.BOLD,
+		UiKit.TURQUOISE
+	)
+	head.LayoutOrder = 0
+	-- Wide, Back takes the cell after the last dog.
+	local cells = if m.wide then grid(m.body, 1, 5, 110, 2) else grid(m.body, 1, 3, 114, 3)
+	DogsPage.fill(
+		cells,
+		Goals.done_count(m.hooks.goals),
+		m.hooks.every_dog(),
+		m.hooks.dog(),
+		function(name: string)
+			m.hooks.pick_dog(name)
+			Sounds.play("pickup")
+			Menu.set_open(m, false)
+		end
+	)
+	back(m, #Goals.DOGS + 1, if m.wide then cells else m.body)
 end
 
 local function cycle_button(
@@ -435,6 +481,7 @@ show = function(m: Menu, page: string)
 	local pages = {
 		main = main_page,
 		how = how_page,
+		dogs = dogs_page,
 		goals = goals_page,
 		settings = settings_page,
 		about = about_page,

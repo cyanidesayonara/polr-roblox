@@ -634,6 +634,11 @@ Api.classes.ValueBase = {
 	props = "Value:any",
 	events = "Changed",
 }
+Api.classes.ViewportFrame = {
+	base = "GuiObject",
+	new = true,
+	props = "Ambient:Color3 CurrentCamera:Camera? ImageColor3:Color3 ImageTransparency:number LightColor:Color3 LightDirection:Vector3",
+}
 Api.classes.WedgePart = {
 	base = "FormFactorPart",
 	new = true,

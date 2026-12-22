@@ -73,20 +73,43 @@ end)
 T.test("collars come with goals done, cosmetic and reachable", function()
 	T.eq(#Goals.earned(0), 0, "none at the start")
 	T.eq(table.concat(Goals.earned(4), ","), "Terracotta", "the first at four")
-	T.eq(#Goals.earned(#Goals.LIST), #Goals.REWARDS, "every collar with every goal")
+	T.eq(#Goals.earned(#Goals.LIST), 3, "every collar with every goal")
 	local r = Goals.next_reward(0)
-	T.ok(r ~= nil and r.coat == "Terracotta", "Terracotta is next")
+	T.ok(r ~= nil and r.name == "Pipa", "Pipa is next")
 	T.eq(Goals.next_reward(#Goals.LIST), nil, "nothing left")
 	local coats = fs.readFile("src/client/coats.luau")
 	local last = 0
 	for _, w in Goals.REWARDS do
-		T.ok(w.need > last and w.need <= #Goals.LIST, `{w.coat} needs {w.need}, reachable`)
+		T.ok(w.need > last and w.need <= #Goals.LIST, `{w.name} needs {w.need}, reachable`)
 		last = w.need
 		T.ok(
-			string.find(coats, w.coat .. ' = { name = "' .. w.coat .. '"', 1, true) ~= nil,
-			`{w.coat} has a color`
+			w.kind == "dog"
+				or string.find(coats, w.name .. ' = { name = "' .. w.name .. '"', 1, true)
+					~= nil,
+			`{w.name} has a color`
 		)
 	end
+end)
+
+T.test("every dog is earned but Millie, and a claim to another is refused", function()
+	local dogs = 0
+	for _, r in Goals.REWARDS do
+		dogs += if r.kind == "dog" then 1 else 0
+	end
+	T.eq(dogs, #Goals.DOGS - 1, "one reward a dog")
+	for _, d in Goals.DOGS do
+		local need = Goals.dog_need(d.name)
+		T.ok(need <= #Goals.LIST, `{d.name} can be earned`)
+		T.eq(Goals.dog(d.name, need), d.name, `{d.name} at {need}`)
+		if need > 0 then
+			T.eq(Goals.dog(d.name, need - 1), nil, `{d.name} not before`)
+		end
+		T.eq(Goals.dog(d.name, 0, true), d.name, "all open for testing")
+	end
+	for _, bad in { "Tofu", "Terracotta", "", 7, {}, true } :: { any } do
+		T.eq(Goals.dog(bad, 99, true), nil, `no dog called {bad}`)
+	end
+	T.eq(Goals.dog(nil, 99, true), nil, "nor nil")
 end)
 
 T.test("goals tied to a round name a real round and dim only while it is off", function()

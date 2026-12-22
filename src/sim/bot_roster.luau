@@ -6,7 +6,7 @@
 local BotRoster = {
 	FILL = 4, -- pairs a round is topped up to
 	-- A bot's name is its dog's; the scoreboard says it is a bot.
-	NAMES = { "Pep", "Lola", "Nuc", "Bruna", "Fideu", "Mira", "Tano", "Coca" },
+	NAMES = { "Pep", "Lola", "Nuc", "Boira", "Fideu", "Mira", "Tano", "Coca" },
 }
 
 function BotRoster.is_bot(id: number): boolean

@@ -104,6 +104,53 @@ function Photo.world(place: any, pieces: { Piece.Piece }, sharp: boolean): strin
 	return Raster.png(image)
 end
 
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local function base64(bytes: string): string
+	local out = {}
+	for i = 1, #bytes, 3 do
+		local a, b, c = string.byte(bytes, i, i + 2)
+		local n = a * 65536 + (b or 0) * 256 + (c or 0)
+		for k = 3, 0, -1 do
+			local d = n // 64 ^ k % 64 + 1
+			local pad = (k == 1 and b == nil) or (k == 0 and c == nil)
+			table.insert(out, if pad then "=" else string.sub(B64, d, d))
+		end
+	end
+	return table.concat(out)
+end
+
+-- What a ViewportFrame's own camera sees of its own parts, as an image. The
+-- raster has one sun and a sky of its own, so this is near, not exact.
+local function portrait_html(b: any): string
+	local camera = b.inst.CurrentCamera
+	if camera == nil then
+		return ""
+	end
+	local pieces = {}
+	for _, d in b.inst:GetDescendants() do
+		local p = if d:IsA("BasePart") then piece_of(d) else nil
+		if p then
+			local c, by = d.Color, b.inst.ImageColor3
+			p.color = string.format(
+				"#%02x%02x%02x",
+				math.round(c.R * by.R * 255),
+				math.round(c.G * by.G * 255),
+				math.round(c.B * by.B * 255)
+			)
+			table.insert(pieces, p)
+		end
+	end
+	local eye = vec(camera.CFrame.Position)
+	local image = Raster.render(pieces, {
+		camera = { eye = eye, look = eye + vec(camera.CFrame.LookVector), fov = camera.FieldOfView },
+		width = math.round(b.w * 2),
+		height = math.round(b.h * 2),
+		backdrop = hex(b.inst.Parent.BackgroundColor3),
+	})
+	local css = "position:absolute;inset:0;width:100%;height:100%;border-radius:8px"
+	return `<img style="{css}" src="data:image/png;base64,{base64(Raster.png(image))}">`
+end
+
 local ESCAPES = { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;", ['"'] = "&quot;" }
 local function escape(text: string): string
 	return (string.gsub(text, '[&<>"]', ESCAPES))
@@ -187,7 +234,10 @@ local function box_html(b: any): string
 	elseif b.corner == 0 and i.BorderSizePixel > 0 and i.BackgroundTransparency < 1 then
 		css ..= `;box-shadow:0 0 0 {i.BorderSizePixel}px {rgba(i.BorderColor3, 0)}`
 	end
-	return `<div class="b" style="{css}">{if b.words then words_html(b, letters) else ""}</div>`
+	return `<div class="b" style="{css}">{if b.words
+		then words_html(b, letters)
+		elseif i.ClassName == "ViewportFrame" then portrait_html(b)
+		else ""}</div>`
 end
 
 -- The CSS matrix3d that takes a w by h box onto four screen points: top

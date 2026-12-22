@@ -1,11 +1,12 @@
 --!strict
 -- A dog and her human as a handful of Studio parts, posed each frame from
--- the sim. The dog is Millie (src/client/millie.luau), her collar in the
--- pair's color; she squats when she plants, and looks about when she
+-- the sim. The dog is Millie (src/client/millie.luau) or another the player
+-- earned (src/client/breeds.luau), her collar in the pair's color; she squats when she plants, and looks about when she
 -- stands. The human is the series' default "him" (brown hair, blue shirt,
 -- slate trousers, off-white sneakers), eyes on the phone, the leash reel
 -- where the sim holds it. Bubbles over their heads say what the leash
 -- conversation is doing.
+local Breeds = require("./breeds")
 local Millie = require("./millie")
 local CityPiece = require("./city/piece")
 local WinterWear = require("./winter_wear")
@@ -39,6 +40,9 @@ type Piece = { part: BasePart, offset: CFrame }
 
 export type PairView = {
 	folder: Folder,
+	breed: string, -- Goals.DOGS
+	neck: CFrame, -- her head turns about it
+	tail_at: CFrame, -- the root of her tail, raised
 	dog: { Piece },
 	collar: { BasePart }, -- the collar's parts, in the pair's color
 	-- Her head and all on it, and her ears, from her neck.
@@ -224,7 +228,7 @@ local function frame(at: Vector3, facing: Vector3): CFrame
 end
 
 -- A pure piece (Millie, WinterWear) as a part and its place on the figure.
-local function piece_on(folder: Folder, w: CityPiece.Piece): Piece
+function PairView.piece_on(folder: Folder, w: CityPiece.Piece): Piece
 	local size = Vector3.new(w.size.x, w.size.y, w.size.z)
 	local color = Color3.fromHex(w.color)
 	local p = if w.shape == "ball"
@@ -248,6 +252,8 @@ local function piece_on(folder: Folder, w: CityPiece.Piece): Piece
 	}
 end
 
+local piece_on = PairView.piece_on
+
 -- from: where the pieces are measured from, if not her feet.
 local function wear_on(folder: Folder, list: { Piece }, pieces: { CityPiece.Piece }, from: CFrame?)
 	for _, w in pieces do
@@ -262,45 +268,49 @@ end
 local function at(v: vector): CFrame
 	return CFrame.new(v.x, v.y, v.z)
 end
-local NECK = at(Millie.NECK)
+-- The bandana hangs here from her neck.
+local BANDANA = CFrame.new(0, -0.03, 0.03) * CFrame.Angles(-0.4, 0, 0)
 
 -- wear: the pair's winter clothes while the Christmas lights are up.
+-- breed: which dog (Goals.DOGS), Millie when nil.
 function PairView.new(
 	parent: Instance,
 	collar: Color3?,
 	display_name: string?,
-	wear: WinterWear.Wear?
+	wear: WinterWear.Wear?,
+	breed: string?
 ): PairView
 	local folder = Instance.new("Folder")
 	folder.Name = "Pair"
-	local millie = Millie.build(nil)
+	local shape = Breeds.build(breed, nil)
+	local neck = at(shape.neck)
 	local dog: { Piece } = {}
-	wear_on(folder, dog, millie.body)
+	wear_on(folder, dog, shape.body)
 	local dog_body = folder:FindFirstChild("dog_body") :: BasePart
 	local collar_band = folder:FindFirstChild("dog_collar") :: BasePart
 	if collar then
 		collar_band.Color = collar
 	end
 	local dog_head: { Piece } = {}
-	wear_on(folder, dog_head, millie.head, NECK)
+	wear_on(folder, dog_head, shape.head, neck)
 	local dog_ears = {}
-	for _, ear in millie.ears do
+	for _, ear in shape.ears do
 		local pieces: { Piece } = {}
 		wear_on(folder, pieces, ear.pieces, at(ear.hinge))
-		table.insert(dog_ears, { pieces = pieces, hinge = NECK:Inverse() * at(ear.hinge) })
+		table.insert(dog_ears, { pieces = pieces, hinge = neck:Inverse() * at(ear.hinge) })
 	end
 	-- Diagonal trot phases: front left with back right, and the other two.
 	local dog_legs = {}
-	for i, hip in millie.hips do
+	for i, hip in shape.hips do
 		table.insert(dog_legs, {
-			part = piece_on(folder, millie.leg),
-			toe = piece_on(folder, millie.toe),
+			part = piece_on(folder, shape.leg),
+			toe = piece_on(folder, shape.toe),
 			hip = at(hip),
 			phase = if i == 1 or i == 4 then 0 else math.pi,
 		})
 	end
 	local dog_tail = {}
-	for _, t in millie.tail do
+	for _, t in shape.tail do
 		table.insert(
 			dog_tail,
 			{ part = piece_on(folder, t.piece).part, long = t.long, curl = t.curl }
@@ -310,7 +320,7 @@ function PairView.new(
 	bandana.Transparency = 1
 	table.insert(dog, {
 		part = bandana,
-		offset = CFrame.new(0, 0.51, -0.24) * CFrame.Angles(-0.4, 0, 0),
+		offset = neck * BANDANA,
 	})
 	local glow =
 		part(folder, "dog_glow", CREAM, Vector3.new(0.04, 1.2, 1.2), Enum.PartType.Cylinder)
@@ -382,13 +392,18 @@ function PairView.new(
 		NumberRange.new(0.25, 0.45)
 	)
 	if wear then
-		wear_on(folder, dog_head, wear.dog, NECK)
+		-- Her hat is cut for Millie: moved to this dog's crown.
+		local up = vector.create(0, shape.crown - Millie.CROWN, shape.head_z - Millie.HEAD_Z)
+		wear_on(folder, dog_head, wear.dog, neck * at(-up))
 		wear_on(folder, human, wear.human)
 	end
 	local human_bubble, name_label = human_overhead(head, display_name or "")
 	folder.Parent = parent
 	return {
 		folder = folder,
+		breed = breed or "Millie",
+		neck = neck,
+		tail_at = at(shape.tail_root) * CFrame.Angles(-shape.tail_lift, 0, 0),
 		dog = dog,
 		collar = { collar_band },
 		dog_head = dog_head,
@@ -487,7 +502,7 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	local idle = 1 - dog_run
 	local look = math.sin(view.clock * LOOK_RATE) * LOOK * idle
 	local nod = math.sin(view.dog_phase * 2) * NOD * dog_run
-	local head_cf = dog_cf * NECK * CFrame.Angles(nod, look, 0)
+	local head_cf = dog_cf * view.neck * CFrame.Angles(nod, look, 0)
 	for _, piece in view.dog_head do
 		piece.part.CFrame = head_cf * piece.offset
 	end
@@ -502,7 +517,7 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	end
 	local wag_speed = if dog_run > 0.1 then 16 else 8
 	local wag = math.sin(view.clock * wag_speed) * math.rad(24)
-	local tail_cf = dog_cf * at(Millie.TAIL_ROOT) * CFrame.Angles(-Millie.TAIL_LIFT, wag, 0)
+	local tail_cf = dog_cf * view.tail_at * CFrame.Angles(0, wag, 0)
 	for _, t in view.dog_tail do
 		-- The wag runs down the tail; its tip curls up.
 		tail_cf *= CFrame.Angles(-t.curl, wag * 0.35, 0)
@@ -589,6 +604,12 @@ function PairView.set_tags(view: PairView, on: boolean)
 		local gui = label.Parent :: BillboardGui
 		gui.Enabled = on
 	end
+end
+
+-- Where the leash clips on: the back of her collar as last drawn.
+function PairView.clip(view: PairView): Vector3
+	local band = view.collar[1]
+	return band.CFrame * Vector3.new(0, 0, band.Size.Z / 2)
 end
 
 -- The pair's color: her collar (and, in main, the leash).

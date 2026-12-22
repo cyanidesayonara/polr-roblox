@@ -32,6 +32,18 @@ do
 end
 -- By user id: what this server knows is done, loaded or not.
 local known: { [number]: { string } } = {}
+-- By user id: the dog they picked here (Goals.DOGS), not yet in the store.
+local picked: { [number]: string } = {}
+
+-- Net's EveryDog opens every dog for a look at them, in Studio alone.
+local Net = ReplicatedStorage:WaitForChild("Net")
+if not SHOW then
+	Net:SetAttribute("EveryDog", nil)
+end
+
+local function dog_for(ids: { string }, name: unknown): string?
+	return Goals.dog(name, #ids, Net:GetAttribute("EveryDog") == true)
+end
 
 local function key(id: number): string
 	return `user_{id}`
@@ -46,12 +58,14 @@ end
 function GoalStore.join(player: Player)
 	local id = player.UserId
 	local ids: { string } = {}
+	local dog: unknown = nil
 	if store then
 		local ok, saved = pcall(function()
 			return (store :: DataStore):GetAsync(key(id))
 		end)
 		if ok then
 			ids = Goals.read(saved)
+			dog = if typeof(saved) == "table" then saved.dog else nil
 		end
 	end
 	-- Anything reported while the store answered is kept too.
@@ -65,6 +79,10 @@ function GoalStore.join(player: Player)
 	end
 	known[id] = ids
 	show(player, ids)
+	local mine = dog_for(ids, dog)
+	if mine and picked[id] == nil then
+		player:SetAttribute("Dog", mine)
+	end
 	if SHOW then
 		print(`goals: {#ids} saved for {id}`)
 	end
@@ -88,14 +106,53 @@ function GoalStore.done(player: Player, goal: unknown)
 					return nil -- nil: leave the record as it was
 				end
 				table.insert(merged, goal :: string)
-				return { done = merged }
+				local dog = if typeof(saved) == "table" then saved.dog else nil
+				return { done = merged, dog = dog }
 			end)
 		end)
 	end
 end
 
+-- The client asks for another dog: theirs if their goals have earned it.
+function GoalStore.pick(player: Player, name: unknown)
+	local dog = dog_for(known[player.UserId] or {}, name)
+	if dog and player:GetAttribute("Dog") ~= dog then
+		player:SetAttribute("Dog", dog)
+		picked[player.UserId] = dog
+	end
+end
+
+-- Writes id's pick, once, however often it changed. Yields.
+local saving = 0
+local function save_pick(id: number)
+	local dog = picked[id]
+	picked[id] = nil
+	if store == nil or dog == nil then
+		return
+	end
+	saving += 1
+	pcall(function()
+		(store :: DataStore):UpdateAsync(key(id), function(saved)
+			return { done = Goals.read(saved), dog = dog }
+		end)
+	end)
+	saving -= 1
+end
+
+-- A player left. Yields; call it last.
 function GoalStore.leave(player: Player)
 	known[player.UserId] = nil
+	save_pick(player.UserId)
 end
+
+-- The last player out closes the server: it waits for their pick.
+game:BindToClose(function()
+	for id in table.clone(picked) do
+		task.spawn(save_pick, id)
+	end
+	while saving > 0 do
+		task.wait()
+	end
+end)
 
 return GoalStore

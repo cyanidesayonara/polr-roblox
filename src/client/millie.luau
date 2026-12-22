@@ -47,6 +47,12 @@ export type Millie = {
 	hips: { vector }, -- front left, front right, back left, back right
 	-- Root to tip, each at the end of the one before, bent by curl (rad).
 	tail: { { piece: Piece.Piece, long: number, curl: number } },
+	neck: vector, -- the head turns about it
+	tail_root: vector,
+	tail_lift: number, -- rad, how high she carries it
+	-- The top of her head and its middle, for a hat (winter_wear.luau).
+	crown: number,
+	head_z: number,
 }
 
 local function v(x: number, y: number, z: number): vector
@@ -167,6 +173,11 @@ function Millie.build(tint: string?): Millie
 			v(0.078, 0.34, 0.27) * SCALE,
 		},
 		tail = tail,
+		neck = Millie.NECK,
+		tail_root = Millie.TAIL_ROOT,
+		tail_lift = Millie.TAIL_LIFT,
+		crown = Millie.CROWN,
+		head_z = Millie.HEAD_Z,
 	}
 end
 

@@ -117,6 +117,14 @@ local winter_wear = if festive then WinterWear.build() else nil
 local ambient = Ambient.new(city, layout.solids)
 local rig = CameraRig.new(workspace.CurrentCamera, PLACA_MIDDLE)
 local player_gui = player:WaitForChild("PlayerGui")
+-- The dog a pair walks as (Goals.DOGS): what the server says the player
+-- picked, and Millie for a bot.
+local function dog_of(uid: number): string
+	local who = if BotRoster.is_bot(uid) then nil else Players:GetPlayerByUserId(uid)
+	local name = if who then who:GetAttribute("Dog") else nil
+	return if typeof(name) == "string" then name else Goals.FIRST_DOG
+end
+
 local intro = Intro.new(player_gui)
 Controls.init(player_gui)
 local hud = TagView.new(player_gui, player.UserId)
@@ -124,6 +132,7 @@ local round_card = RoundCard.new(player_gui)
 local goals = Goals.new()
 local menu: Menu.Menu
 local GoalDone = Net:WaitForChild("GoalDone") :: RemoteEvent
+local PickDog = Net:WaitForChild("PickDog") :: RemoteEvent
 local goals_view = GoalsView.new(player_gui, goals, function()
 	Menu.open_goals(menu)
 end, function(id: string)
@@ -159,6 +168,15 @@ menu = Menu.new(player_gui, {
 		return not hud.legend_hidden
 	end,
 	goals = goals,
+	dog = function(): string
+		return dog_of(player.UserId)
+	end,
+	pick_dog = function(name: string)
+		PickDog:FireServer(name)
+	end,
+	every_dog = function(): boolean
+		return Net:GetAttribute("EveryDog") == true
+	end,
 	rounds_on = function(): { string }?
 		local on = Net:GetAttribute("RoundsOn")
 		return if typeof(on) == "string" and on ~= "" then string.split(on, ",") else nil
@@ -420,6 +438,10 @@ local function display_name(uid: number): string
 	return ""
 end
 
+local function new_pair(uid: number, color: Color3): PairView.PairView
+	return PairView.new(workspace, color, display_name(uid), winter_wear, dog_of(uid))
+end
+
 -- Where every dog was last drawn, by player id, for the winner's moment.
 local dog_at: { [number]: Vector3 } = {}
 local was_flung = false
@@ -518,11 +540,15 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 		if v == nil then
 			local color = if d.own then own_coat else seat_color(d.seat)
 			v = {
-				pair = PairView.new(workspace, color, display_name(d.id), winter_wear),
+				pair = new_pair(d.id, color),
 				leash = LeashView.new(#d.rope, color),
 				seat = d.seat,
 			}
 			views[d.id] = v
+		elseif v.pair.breed ~= dog_of(d.id) then
+			PairView.destroy(v.pair)
+			v.pair = new_pair(d.id, if d.own then own_coat else seat_color(d.seat))
+			PairView.burst(v.pair, SAFFRON, 14)
 		elseif #v.pair.name_label.Text == 0 then
 			PairView.set_name(v.pair, display_name(d.id))
 		end
@@ -645,7 +671,7 @@ RunService:BindToRenderStep("LeashParty", Enum.RenderPriority.Camera.Value + 1, 
 			end
 		end
 		PairView.update(v.pair, d.pose, dt)
-		LeashView.update(v.leash, d.rope)
+		LeashView.update(v.leash, d.rope, PairView.clip(v.pair))
 		if d.own then
 			focus_dog, focus_human = d.pose.dog_at, d.pose.human_at
 			-- Seconds from this client starting to its own pair on screen

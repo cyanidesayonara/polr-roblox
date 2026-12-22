@@ -70,6 +70,7 @@ export type Options = {
 	height: number?,
 	supersample: boolean?,
 	shadows: boolean?,
+	backdrop: string?, -- a plain color instead of the sky
 }
 export type Stats = {
 	triangles: number,
@@ -520,6 +521,7 @@ function Raster.render(pieces: { any }, options: Options?): (Image, Stats)
 
 	-- Shade every pixel into a float color buffer.
 	local color = buffer.create(w * h * 12)
+	local plain = if options and options.backdrop then Mesh.color(options.backdrop) else nil
 	for py = 0, h - 1 do
 		for px = 0, w - 1 do
 			local i = py * w + px
@@ -527,7 +529,7 @@ function Raster.render(pieces: { any }, options: Options?): (Image, Stats)
 			local dir = ray(px, py)
 			local res
 			if id == 0 then
-				res = sky(vector.normalize(dir))
+				res = plain or sky(vector.normalize(dir))
 			else
 				local z = 1 / buffer.readf32(depth, i * 4)
 				res = shade(id, eye + dir * z, z * vector.magnitude(dir))

@@ -4,8 +4,8 @@
 -- Each is counted from things that happen in the rounds; the client shows
 -- the list and a toast when one is done. A finished goal is kept in a
 -- Roblox data store (src/server/goal_store.luau), so it stays done next
--- visit, and finished goals earn collars (REWARDS): cosmetic, never
--- bought, no gameplay edge.
+-- visit, and finished goals earn dogs and collars (REWARDS): cosmetic,
+-- never bought, no gameplay edge.
 local Goals = {}
 
 export type Goal = { id: string, text: string, need: number }
@@ -52,14 +52,39 @@ end
 
 export type State = { counts: { [string]: number }, done: { [string]: boolean } }
 
--- Collars earned by goals done (any goals, saved ones included). Their
--- colors live in src/client/coats.luau, by name.
-export type Reward = { need: number, coat: string }
+-- Dogs and collars earned by goals done (any goals, saved ones included):
+-- something for every goal from the second to the twelfth, so all of them
+-- can be had with a round or three left out. Collars' colors live in
+-- src/client/coats.luau and dogs' shapes in src/client/breeds.luau, by name.
+export type Reward = { need: number, kind: "coat" | "dog", name: string }
 Goals.REWARDS = table.freeze({
-	{ need = 4, coat = "Terracotta" },
-	{ need = 8, coat = "Sea" },
-	{ need = 12, coat = "Gold" },
+	{ need = 2, kind = "dog", name = "Pipa" },
+	{ need = 3, kind = "dog", name = "Mochi" },
+	{ need = 4, kind = "coat", name = "Terracotta" },
+	{ need = 5, kind = "dog", name = "Bruna" },
+	{ need = 6, kind = "dog", name = "Tito" },
+	{ need = 7, kind = "dog", name = "Perla" },
+	{ need = 8, kind = "coat", name = "Sea" },
+	{ need = 9, kind = "dog", name = "Duna" },
+	{ need = 10, kind = "dog", name = "Corgi" },
+	{ need = 11, kind = "dog", name = "Bichon" },
+	{ need = 12, kind = "coat", name = "Gold" },
 } :: { Reward })
+
+-- The dogs, in the order they are earned; Millie is everyone's from the
+-- start. The names and breeds are the series' (docs/SERIES.md).
+Goals.DOGS = table.freeze({
+	{ name = "Millie", breed = "Mutt" },
+	{ name = "Pipa", breed = "Galgo" },
+	{ name = "Mochi", breed = "French bulldog" },
+	{ name = "Bruna", breed = "Gos d'atura" },
+	{ name = "Tito", breed = "Chihuahua" },
+	{ name = "Perla", breed = "Ratonero" },
+	{ name = "Duna", breed = "Podenco" },
+	{ name = "Corgi", breed = "Low and long" },
+	{ name = "Bichon", breed = "All fluff" },
+} :: { { name: string, breed: string } })
+Goals.FIRST_DOG = "Millie"
 
 -- The most goal ids a saved record holds, and the longest id.
 Goals.SAVE_MAX = 64
@@ -162,18 +187,42 @@ function Goals.restore(s: State, ids: { string }): number
 	return n
 end
 
+-- The goals a dog takes: 0 for Millie, more than there are for a name no
+-- dog has.
+function Goals.dog_need(name: unknown): number
+	if name == Goals.FIRST_DOG then
+		return 0
+	end
+	for _, r in Goals.REWARDS do
+		if r.kind == "dog" and r.name == name then
+			return r.need
+		end
+	end
+	return math.huge
+end
+
+-- The dog this is, if done goals have earned it (every: all are open, for
+-- testing), else nil. Takes anything: a client's word, a saved record.
+function Goals.dog(name: unknown, done: number, every: boolean?): string?
+	local need = Goals.dog_need(name)
+	if need < math.huge and (every or done >= need) then
+		return name :: string
+	end
+	return nil
+end
+
 -- The collars done goals have earned.
 function Goals.earned(done: number): { string }
 	local out = {}
 	for _, r in Goals.REWARDS do
-		if done >= r.need then
-			table.insert(out, r.coat)
+		if r.kind == "coat" and done >= r.need then
+			table.insert(out, r.name)
 		end
 	end
 	return out
 end
 
--- The next collar to earn and the goals it needs, or nil when all are.
+-- The next dog or collar to earn and the goals it needs, or nil when all are.
 function Goals.next_reward(done: number): Reward?
 	for _, r in Goals.REWARDS do
 		if done < r.need then

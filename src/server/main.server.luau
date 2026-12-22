@@ -20,6 +20,7 @@ local Snapshot = Net:WaitForChild("Snapshot") :: RemoteEvent
 local Round = Net:WaitForChild("Round") :: RemoteEvent
 local Device = Net:WaitForChild("Device") :: RemoteEvent
 local GoalDone = Net:WaitForChild("GoalDone") :: RemoteEvent
+local PickDog = Net:WaitForChild("PickDog") :: RemoteEvent
 local Vote = Net:WaitForChild("Vote") :: RemoteEvent
 
 local Analytics = require(script.Parent:WaitForChild("analytics"))
@@ -97,6 +98,10 @@ GoalDone.OnServerEvent:Connect(function(player, goal)
 	if typeof(goal) == "string" and #goal <= Goals.ID_MAX then
 		GoalStore.done(player, goal)
 	end
+end)
+
+PickDog.OnServerEvent:Connect(function(player, name)
+	GoalStore.pick(player, name)
 end)
 
 Device.OnServerEvent:Connect(function(player, said)

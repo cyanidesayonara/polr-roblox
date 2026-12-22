@@ -102,7 +102,7 @@ function Fake.place(options: {
 	mount(sim, "src/sim")
 	local net = new_instance("Folder", { Name = "Net" })
 	net.Parent = rs
-	for _, remote in { "Inputs", "Snapshot", "Round", "Device", "GoalDone", "Vote" } do
+	for _, remote in { "Inputs", "Snapshot", "Round", "Device", "GoalDone", "PickDog", "Vote" } do
 		local r = new_instance("RemoteEvent", { Name = remote })
 		rawset(r, "_player", player)
 		r.Parent = net
