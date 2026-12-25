@@ -13,6 +13,8 @@ return {
 	Visible = true,
 	Enabled = true,
 	Transparency = 0,
+	-- Half see-through, unlike a part (Roblox's API dump, 2026-12-26).
+	["Beam.Transparency"] = Types.NumberSequence.new(0.5),
 	BackgroundTransparency = 0,
 	TextTransparency = 0,
 	ImageTransparency = 0,

@@ -28,6 +28,7 @@ function LeashView.new(points: number, color: Color3): LeashView
 		b.FaceCamera = true
 		b.Segments = 1
 		b.LightInfluence = 0
+		b.Transparency = NumberSequence.new(0) -- a new Beam is half see-through
 		b.Color = ColorSequence.new(color)
 		b.Parent = terrain
 		view.beams[i] = b

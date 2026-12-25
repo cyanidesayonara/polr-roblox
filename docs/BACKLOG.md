@@ -1215,6 +1215,10 @@ goes to feel.
     Balls. Switched the ellipsoids to blocks with a sphere `SpecialMesh`,
     fixed the Cylinder axes, and added a shape-size check across every
     round's workspace model in `tests/scenario/client_game_test.luau`.
-
-
-
+66. **Solid leashes.** Found 2026-12-26 while filming the game in Studio:
+    every leash was half see-through and all but vanished against the
+    paving. `leash_view.luau` never set a Beam's `Transparency`, which
+    Roblox starts at 0.5 (its API dump, 2026-12-26), while the fake Roblox
+    and the picture renderer took it for solid, so no test or picture
+    showed it. All three fixed, and `tests/client/breeds_test.luau` checks
+    that a leash is solid.

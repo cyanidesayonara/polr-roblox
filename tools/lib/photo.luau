@@ -71,6 +71,7 @@ local function strand(beam: any): Piece.Piece?
 		at = (a + b) / 2,
 		rot = vector.create(0, math.atan2(-d.z, d.x), math.asin(math.clamp(d.y, -1, 1))),
 		color = hex(beam.Color.Keypoints[1].Value),
+		alpha = beam.Transparency.Keypoints[1].Value,
 	}
 end
 
