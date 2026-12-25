@@ -1178,3 +1178,43 @@ goes to feel.
     `#ed3385`; Millie's collar is `#c8291f` and the series' red `#b82924`.
     Compare them in the game's light before changing either, then redraw the
     icon and thumbnails with them.
+63. **No flashing roofs, walls or paving in the flyover.** Reported
+    2026-12-25 after the first publish (place 128697640891383): textures
+    flashed as the intro camera zoomed in. A coplanar face overlap check
+    added to `tests/client/city_test.luau` (with a planted case) caught
+    over 1,000 exposed z-fighting pairs across the city: intersecting
+    corner and side building bodies and terraces at identical heights (up
+    to 60 m2), flush perimeter wall tops and copings (51 m2), sidewalk
+    kerbs flush with slabs and overlapping at corners, paving inlays all on
+    one plane, adjacent building cornices, lamppost arms, football goal
+    joints and festive star bars. Fixed across `src/client/city/`
+    (`buildings.luau`, `city.luau`, `placa.luau`, `streets.luau`,
+    `street_props.luau` and `festive.luau`) and verified with `tools/render`
+    on the intro keyframes. Also stepped chevron arm tips in
+    `src/client/loop_view.luau`, separated the crossed football bands in
+    `src/client/football_view.luau`, stopped human back hair cleanly under
+    the crown in `src/client/pair_view.luau`, and cleared coplanar block
+    faces across all nine dogs (`src/client/breeds.luau`, guarded in
+    `tests/client/breeds_test.luau`).
+64. **Plain-English prompts for kids everywhere.** Santtu, 2026-12-25:
+    renamed "Pica paret" / "la iaia" to "Red light, green light" /
+    "Grandma" (with "One... two... three... FREEZE!" and "SAFE!" in
+    `wall_view.luau`) and "Tió de Nadal" / "torró" / "mató" to "Christmas
+    log" / "Treat" across `round_card.luau`, `tag_view.luau`,
+    `tio_view.luau`, `main.client.luau`, `goals.luau`, `docs/launch/README.md`
+    and `README.md`; updated "GOL!" to "GOAL!" in `football_view.luau` and
+    "plaça" to "square" in `invite_card.luau`. Goal ids (`paret`, `tio`)
+    are unchanged so saved progress stays valid.
+65. **Grandma and Christmas log part shapes.** Found 2026-12-25 while
+    auditing client rigs before publishing the next build: Roblox's
+    `PartType.Cylinder` uses local X as its length and `PartType.Ball`
+    always draws a sphere of `min(X, Y, Z)`. Grandma's cane
+    (`wall_view.luau`, `0.05 x 0.86 x 0.05`) and the Christmas log's stick
+    legs (`tio_view.luau`, `0.07 x 0.42 x 0.07`) had X and Y swapped, and
+    Grandma's hair cap and the log's eyes, cheeks and cap used non-uniform
+    Balls. Switched the ellipsoids to blocks with a sphere `SpecialMesh`,
+    fixed the Cylinder axes, and added a shape-size check across every
+    round's workspace model in `tests/scenario/client_game_test.luau`.
+
+
+

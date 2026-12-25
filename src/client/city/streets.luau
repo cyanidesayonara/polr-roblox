@@ -13,7 +13,8 @@ type List = { Piece.Piece }
 
 local SLAB = 0.15 -- a sidewalk's thickness above the road
 local KERB_W = 0.22
-local PAINT_H = 0.01
+local KERB_PROUD = 0.015 -- kerb sits slightly proud of the sidewalk edge so they never z-fight
+local PAINT_H = 0.024
 local STRIPE_LONG = 2.6 -- a zebra stripe, along the traffic
 local STRIPE_WIDE = 0.5
 local STRIPE_STEP = 1.0
@@ -203,50 +204,54 @@ function Streets.kerbs(
 	cuts: Cuts,
 	top: number
 )
-	local h = SLAB + 0.02
-	local y = top + 0.02 - h / 2
 	local function cut(c: boolean): number
 		return if c then len else 0
 	end
-	local function strip(ax: number, az: number, bx: number, bz: number)
+	local function strip(ax: number, az: number, bx: number, bz: number, lift: number)
+		local h = SLAB + lift
+		local y = top + lift - h / 2
 		local dx, dz = bx - ax, bz - az
 		local length = math.sqrt(dx * dx + dz * dz)
 		if length < 0.1 then
 			return
 		end
-		-- Inset half a kerb toward the slab's middle.
+		-- Inset half a kerb toward the slab's middle, leaving KERB_PROUD outside
+		-- so the granite face never lies flush with the sidewalk slab.
 		local mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
 		local cx, cz = (ax + bx) / 2, (az + bz) / 2
 		local nx, nz = -dz / length, dx / length
 		if nx * (mx - cx) + nz * (mz - cz) < 0 then
 			nx, nz = -nx, -nz
 		end
+		local inset = KERB_W / 2 - KERB_PROUD
 		Piece.make(
 			list,
 			"kerb",
 			"block",
 			vector.create(length, h, KERB_W),
-			vector.create(cx + nx * KERB_W / 2, y, cz + nz * KERB_W / 2),
+			vector.create(cx + nx * inset, y, cz + nz * inset),
 			Palette.kerb,
 			"Granite",
 			vector.create(0, math.atan2(-dz, dx), 0)
 		)
 	end
-	strip(x0 + cut(cuts.nw), z0, x1 - cut(cuts.ne), z0)
-	strip(x0 + cut(cuts.sw), z1, x1 - cut(cuts.se), z1)
-	strip(x0, z0 + cut(cuts.nw), x0, z1 - cut(cuts.sw))
-	strip(x1, z0 + cut(cuts.ne), x1, z1 - cut(cuts.se))
+	strip(x0 + cut(cuts.nw), z0, x1 - cut(cuts.ne), z0, 0.02)
+	strip(x0 + cut(cuts.sw), z1, x1 - cut(cuts.se), z1, 0.02)
+	strip(x0, z0 + cut(cuts.nw), x0, z1 - cut(cuts.sw), 0.02)
+	strip(x1, z0 + cut(cuts.ne), x1, z1 - cut(cuts.se), 0.02)
+	-- Chamfer kerbs sit 1 cm lower than straight ones so their tops never
+	-- share a plane where they meet at a corner.
 	if cuts.nw then
-		strip(x0, z0 + len, x0 + len, z0)
+		strip(x0, z0 + len, x0 + len, z0, 0.01)
 	end
 	if cuts.ne then
-		strip(x1 - len, z0, x1, z0 + len)
+		strip(x1 - len, z0, x1, z0 + len, 0.01)
 	end
 	if cuts.sw then
-		strip(x0, z1 - len, x0 + len, z1)
+		strip(x0, z1 - len, x0 + len, z1, 0.01)
 	end
 	if cuts.se then
-		strip(x1 - len, z1, x1, z1 - len)
+		strip(x1 - len, z1, x1, z1 - len, 0.01)
 	end
 end
 
@@ -371,8 +376,8 @@ function Streets.build(): List
 			list,
 			"patch",
 			"block",
-			vector.create(p[3], PAINT_H, p[4]),
-			vector.create(p[1], Grid.ROAD_TOP + PAINT_H / 2 - 0.002, p[2]),
+			vector.create(p[3], 0.018, p[4]),
+			vector.create(p[1], Grid.ROAD_TOP + 0.009, p[2]),
 			Palette.asphalt_patch,
 			"Asphalt"
 		)

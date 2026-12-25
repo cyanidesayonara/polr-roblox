@@ -35,11 +35,11 @@ Roblox accepted it on 2026-12-23).
 > - Tangle: more knots, more points
 > - Square football: two teams, one big ball
 > - The loop: three laps, human in tow
-> - Pica paret: freeze when la iaia looks
-> - Tió de Nadal: bark by the Christmas log, then grab his presents
+> - Red light, green light: freeze when Grandma looks
+> - Christmas log: bark by the log, then grab the presents
 >
 > Finish goals to earn new dogs and collars. Bot dogs fill the plaça
-> when it is quiet. Invite a friend and you both get the Friend coat.
+> when it is quiet. Invite a friend and you both get the Friend collar.
 >
 > WASD or stick to run, Space or PLANT to plant, E or BARK to bark.
 > Phone, tablet and computer.

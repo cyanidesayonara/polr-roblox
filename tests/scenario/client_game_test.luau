@@ -168,8 +168,11 @@ T.test("rounds turned off in Configs leave How to play", function()
 	T.ok(how ~= nil, "the menu opened")
 	how.Activated:Fire()
 	T.ok(Fake.shows(place.player_gui, "FETCH FRENZY"), "Fetch frenzy is listed")
-	T.ok(Fake.shows(place.player_gui, "TIÓ DE NADAL"), "the tió is listed")
-	T.ok(not Fake.shows(place.player_gui, "PICA PARET"), "Pica paret is off")
+	T.ok(Fake.shows(place.player_gui, "CHRISTMAS LOG"), "Christmas log is listed")
+	T.ok(
+		not Fake.shows(place.player_gui, "RED LIGHT, GREEN LIGHT"),
+		"Red light, green light is off"
+	)
 	T.ok(Fake.shows(place.player_gui, "SQUARE FOOTBALL"), "Square football is on")
 end)
 
@@ -258,14 +261,36 @@ T.test("a whole rotation of seven rounds on one client, each view handing on", f
 	local MODELS = { "Football", "Loop", "PicaParet", "Tio" }
 	local next_seen: { [string]: boolean } = {}
 	local models_seen: { [string]: boolean } = {}
+	local checked_models: { [string]: boolean } = {}
 	local most = 0
 	Fake.run(place, 300, function()
 		next_seen[tostring(place.net:GetAttribute("NextRound"))] = true
 		local up = 0
 		for _, name in MODELS do
-			if place.workspace:FindFirstChild(name) then
+			local model = place.workspace:FindFirstChild(name)
+			if model then
 				up += 1
 				models_seen[name] = true
+				if not checked_models[name] then
+					checked_models[name] = true
+					for _, d in model:GetDescendants() do
+						if d.ClassName == "Part" then
+							local s = d.Size
+							local shape = d.Shape and d.Shape.Name
+							if shape == "Ball" then
+								T.ok(
+									math.abs(s.X - s.Y) < 1e-4 and math.abs(s.Y - s.Z) < 1e-4,
+									`{name}/{d.Name}: Ball must be uniform ({s.X},{s.Y},{s.Z})`
+								)
+							elseif shape == "Cylinder" then
+								T.ok(
+									math.abs(s.Y - s.Z) < 1e-4,
+									`{name}/{d.Name}: Cylinder must have Y == Z ({s.X},{s.Y},{s.Z})`
+								)
+							end
+						end
+					end
+				end
 			end
 		end
 		most = math.max(most, up)

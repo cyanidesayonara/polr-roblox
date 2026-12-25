@@ -361,8 +361,8 @@ function PairView.new(
 			offset = CFrame.new(0, 1.76, 0.01),
 		},
 		{
-			part = part(folder, "human_hair_back", HAIR, Vector3.new(0.3, 0.16, 0.08)),
-			offset = CFrame.new(0, 1.66, 0.14),
+			part = part(folder, "human_hair_back", HAIR, Vector3.new(0.3, 0.12, 0.08)),
+			offset = CFrame.new(0, 1.64, 0.14),
 		},
 	}
 	local function human_leg(name: string, x: number, sign: number)

@@ -63,7 +63,8 @@ function FootballView.new(world: Instance, player_gui: Instance): FootballView
 	local stripes = {}
 	for i, c in STRIPES do
 		local s = part(model, `stripe_{i}`, c, Enum.PartType.Cylinder)
-		s.Size = Vector3.new(0.16, d + 0.02, d + 0.02)
+		local sd = d + 0.02 + (i - 1) * 0.01
+		s.Size = Vector3.new(0.16, sd, sd)
 		table.insert(stripes, s)
 	end
 	model.Parent = world
@@ -74,7 +75,7 @@ function FootballView.new(world: Instance, player_gui: Instance): FootballView
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local gol = UiKit.text(
 		gui,
-		"GOL!",
+		"GOAL!",
 		UDim2.fromOffset(420, 140),
 		UDim2.fromScale(0.5, 0.3),
 		120,
@@ -127,7 +128,7 @@ end
 
 local function stamp(view: FootballView, team: number, own: boolean)
 	local label = view.gol
-	label.Text = if own then "GOL! YOURS!" else `GOL! {FootballRound.NAMES[team] or ""}`
+	label.Text = if own then "GOAL! YOURS!" else `GOAL! {FootballRound.NAMES[team] or ""}`
 	label.TextColor3 = if team == 2 then UiKit.TURQUOISE else UiKit.SAFFRON
 	label.Visible = true
 	label.Rotation = -12

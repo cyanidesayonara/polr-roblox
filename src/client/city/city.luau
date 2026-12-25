@@ -42,10 +42,22 @@ local function block_buildings(list: List, blk: Grid.Block, rng: Rng.Rng, near: 
 	local x0, x1, z0, z1 = blk.x0 + w, blk.x1 - w, blk.z0 + w, blk.z1 - w
 	local leg = Grid.BLOCK_CHAMFER + w * SQRT2 - 2 * w
 	local sides = {
-		{ "n", vector.create((x0 + x1) / 2, 0, z0), vector.create(0, 0, -1), x1 - x0 - 2 * leg },
-		{ "s", vector.create((x0 + x1) / 2, 0, z1), vector.create(0, 0, 1), x1 - x0 - 2 * leg },
-		{ "w", vector.create(x0, 0, (z0 + z1) / 2), vector.create(-1, 0, 0), z1 - z0 - 2 * leg },
-		{ "e", vector.create(x1, 0, (z0 + z1) / 2), vector.create(1, 0, 0), z1 - z0 - 2 * leg },
+		{ "n", vector.create((x0 + x1) / 2, 0, z0), vector.create(0, 0, -1), x1 - x0 - 2 * leg, 0 },
+		{ "s", vector.create((x0 + x1) / 2, 0, z1), vector.create(0, 0, 1), x1 - x0 - 2 * leg, 0 },
+		{
+			"w",
+			vector.create(x0, 0, (z0 + z1) / 2),
+			vector.create(-1, 0, 0),
+			z1 - z0 - 2 * leg,
+			-0.24,
+		},
+		{
+			"e",
+			vector.create(x1, 0, (z0 + z1) / 2),
+			vector.create(1, 0, 0),
+			z1 - z0 - 2 * leg,
+			-0.24,
+		},
 	}
 	for _, s in sides do
 		Buildings.run(list, {
@@ -55,6 +67,7 @@ local function block_buildings(list: List, blk: Grid.Block, rng: Rng.Rng, near: 
 			detail = has(blk.faces, s[1]),
 			windows = vector.magnitude(s[2] - MIDDLE) < WINDOWS_NEAR,
 			floors = if s[1] == "s" then nil else blk.floors,
+			height_bias = s[5],
 		}, rng)
 	end
 	local corners = {
@@ -80,6 +93,7 @@ local function block_buildings(list: List, blk: Grid.Block, rng: Rng.Rng, near: 
 			detail = detail,
 			windows = vector.magnitude(mid - MIDDLE) < WINDOWS_NEAR,
 			floors = if sz < 0 then blk.floors else nil,
+			height_bias = -0.48,
 		}, rng)
 	end
 end

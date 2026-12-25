@@ -47,6 +47,7 @@ export type Facade = {
 	-- keep the part count a phone can carry.
 	windows: boolean?,
 	floors: number?, -- upper floors; picked when nil
+	height_bias: number?, -- small vertical step so intersecting block corners never share a roof plane
 }
 
 -- A frame on a facade: local x runs along it, y up, local -z out of it
@@ -102,11 +103,22 @@ local function awning(list: List, fr: Frame, x: number, w: number, stripe: strin
 	for i = 1, stripes do
 		local color = if i % 2 == 1 then stripe else Palette.linen
 		local sx = x - w / 2 + (i - 0.5) * sw
-		local p = fwedge(list, fr, "awning", sx, 3.05, -AWNING_OUT / 2, sw, 0.6, AWNING_OUT, color)
+		local p = fwedge(
+			list,
+			fr,
+			"awning",
+			sx,
+			3.05,
+			-AWNING_OUT / 2 - 0.01,
+			sw,
+			0.6,
+			AWNING_OUT - 0.02,
+			color
+		)
 		p.sway = "awning"
 	end
-	-- The valance along its front edge.
-	fblock(list, fr, "valance", x, 2.85, -AWNING_OUT + 0.02, w, 0.22, 0.04, stripe, "Fabric")
+	-- The valance along its front edge, stopping cleanly under the awning.
+	fblock(list, fr, "valance", x, 2.85, -AWNING_OUT + 0.02, w, 0.2, 0.04, stripe, "Fabric")
 end
 
 local function goods(list: List, fr: Frame, rng: Rng.Rng, x: number, w: number, kind: string)
@@ -268,7 +280,7 @@ local function window_bay(
 				y + 0.54,
 				-BALCONY_OUT + 0.03,
 				0.04,
-				0.88,
+				0.86,
 				0.04,
 				Palette.iron,
 				"Metal"
@@ -286,33 +298,33 @@ local function roof(list: List, fr: Frame, rng: Rng.Rng, length: number, h: numb
 		fr,
 		"cornice",
 		0,
-		h - 0.35,
-		-0.2,
-		length + 0.05,
-		0.35,
+		h - 0.32,
+		-0.225,
+		length - 0.02,
+		0.36,
 		0.45,
 		Palette.cornice,
 		"Limestone"
 	)
-	fblock(list, fr, "parapet", 0, h, 0.15, length, 0.8, 0.3, color, "Plaster")
+	fblock(list, fr, "parapet", 0, h, 0.15, length - 0.02, 0.8, 0.3, color, "Plaster")
 	fblock(
 		list,
 		fr,
 		"terrat",
 		0,
-		h - 0.05,
-		DEPTH / 2,
+		h,
+		(0.3 + DEPTH - 0.2) / 2,
 		length - 0.2,
-		0.1,
-		DEPTH - 0.4,
+		0.08,
+		DEPTH - 0.5,
 		Palette.terracotta,
 		"Brick"
 	)
 	-- A stair hut, a water tank and laundry on the roof.
 	local hx = Rng.range(rng, -length / 4, length / 4)
-	fblock(list, fr, "stair_hut", hx, h, DEPTH * 0.6, 2.4, 2.3, 2.6, color, "Plaster")
+	fblock(list, fr, "stair_hut", hx, h + 0.08, DEPTH * 0.6, 2.4, 2.3, 2.6, color, "Plaster")
 	local tx = Rng.range(rng, -length / 3, length / 3)
-	local tank = fr.origin + Piece.turn(fr.rot, vector.create(tx, h + 0.6, DEPTH * 0.3))
+	local tank = fr.origin + Piece.turn(fr.rot, vector.create(tx, h + 0.68, DEPTH * 0.3))
 	Piece.make(
 		list,
 		"water_tank",
@@ -323,7 +335,19 @@ local function roof(list: List, fr: Frame, rng: Rng.Rng, length: number, h: numb
 		"Concrete",
 		fr.rot + vector.create(0, math.pi / 2, 0)
 	)
-	fblock(list, fr, "chimney", -tx * 0.7, h, DEPTH * 0.8, 0.5, 1.4, 0.5, Palette.brick, "Brick")
+	fblock(
+		list,
+		fr,
+		"chimney",
+		-tx * 0.7,
+		h + 0.08,
+		DEPTH * 0.8,
+		0.5,
+		1.4,
+		0.5,
+		Palette.brick,
+		"Brick"
+	)
 	if Rng.chance(rng, 0.6) then
 		local lx = Rng.range(rng, -length / 4, length / 4)
 		fblock(list, fr, "roof_line", lx, h + 1.5, DEPTH * 0.45, 3, 0.03, 0.03, Palette.iron)
@@ -350,14 +374,26 @@ end
 local function building(list: List, f: Facade, rng: Rng.Rng): number
 	local fr = frame_of(f)
 	local floors = f.floors or Rng.int(rng, 4, 5)
-	local h = GROUND_FLOOR + floors * FLOOR + 0.3
+	local h = GROUND_FLOOR + floors * FLOOR + 0.3 + (f.height_bias or 0)
 	local color = Rng.pick(rng, Palette.FACADES)
 	local shutter = if Rng.chance(rng, 0.7) then Palette.shutter else Palette.shutter_blue
 	fblock(list, fr, "body", 0, 0, DEPTH / 2, f.length, h, DEPTH, color, "Plaster")
 	local bays = math.max(1, math.floor(f.length / BAY))
 	local bay_w = f.length / bays
 	if f.detail then
-		fblock(list, fr, "plinth", 0, 0, -0.04, f.length, 0.5, 0.1, Palette.plinth, "Granite")
+		fblock(
+			list,
+			fr,
+			"plinth",
+			0,
+			0,
+			-0.035,
+			f.length - 0.02,
+			0.5,
+			0.07,
+			Palette.plinth,
+			"Granite"
+		)
 		-- Ground floor: a doorway in one bay, shops in the rest.
 		local door = Rng.int(rng, 1, bays)
 		for i = 1, bays do
@@ -398,7 +434,7 @@ local function building(list: List, f: Facade, rng: Rng.Rng): number
 			0,
 			y - 0.08,
 			-0.06,
-			f.length,
+			f.length - 0.02,
 			0.16,
 			0.12,
 			Palette.cornice,
@@ -462,10 +498,10 @@ local function building(list: List, f: Facade, rng: Rng.Rng): number
 			fr,
 			"cornice",
 			0,
-			h - 0.3,
+			h - 0.28,
 			-0.15,
-			f.length + 0.05,
-			0.3,
+			f.length - 0.02,
+			0.32,
 			0.3,
 			Palette.cornice,
 			"Limestone"
@@ -489,6 +525,7 @@ function Buildings.run(list: List, f: Facade, rng: Rng.Rng)
 			detail = f.detail,
 			windows = f.windows,
 			floors = f.floors,
+			height_bias = f.height_bias,
 		}, rng)
 	end
 end

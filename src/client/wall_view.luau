@@ -24,7 +24,7 @@ local LINE_GAP = 0.4 -- m
 local LINE_HALF = 1.1 -- m either side of a lane
 local PAINT_Y = 0.04 -- m: over the plaça's own paint
 
-local WORDS = { "Un...", "dos...", "tres...", "PICA PARET!" }
+local WORDS = { "One...", "two...", "three...", "FREEZE!" }
 
 local SKIN = Color3.fromHex("#e8b996")
 local CARDIGAN = Color3.fromHex("#7a4a6e")
@@ -124,10 +124,12 @@ local function build(view: WallView)
 	local head = part(m, "iaia_head", SKIN, Vector3.new(0.27, 0.27, 0.27), Enum.PartType.Ball)
 	add(head, CFrame.new(0.1, 1.42, 0))
 	view.head = head
-	add(
-		part(m, "iaia_hair", SILVER, Vector3.new(0.28, 0.12, 0.28), Enum.PartType.Ball),
-		CFrame.new(0.07, 1.52, 0)
-	)
+	-- Roblox's Ball part is always round; the hair cap is an ellipsoid.
+	local hair = part(m, "iaia_hair", SILVER, Vector3.new(0.28, 0.12, 0.28))
+	local hair_mesh = Instance.new("SpecialMesh")
+	hair_mesh.MeshType = Enum.MeshType.Sphere
+	hair_mesh.Parent = hair
+	add(hair, CFrame.new(0.07, 1.52, 0))
 	add(
 		part(m, "iaia_bun", SILVER, Vector3.new(0.15, 0.15, 0.15), Enum.PartType.Ball),
 		CFrame.new(-0.06, 1.58, 0)
@@ -138,13 +140,14 @@ local function build(view: WallView)
 			CFrame.new(0.235, 1.44, side * 0.055)
 		)
 	end
-	-- The cane, in her right hand, down to the paving ahead of her.
+	-- The cane, in her right hand, down to the paving ahead of her (Cylinder
+	-- length is local X).
 	add(
 		part(
 			m,
 			"iaia_cane",
 			CANE,
-			Vector3.new(0.05, 0.86, 0.05),
+			Vector3.new(0.86, 0.05, 0.05),
 			Enum.PartType.Cylinder,
 			Enum.Material.Wood
 		),
@@ -286,7 +289,7 @@ function WallView.receive(view: WallView, s: any, own: number): boolean
 				stamp(view, "CAUGHT! BACK YOU GO", UiKit.MAGENTA)
 				Sounds.play("knot")
 			elseif p.touched then
-				stamp(view, "PICA!", UiKit.SAFFRON)
+				stamp(view, "SAFE!", UiKit.SAFFRON)
 				Sounds.play("big_pickup")
 				touched = true
 			end

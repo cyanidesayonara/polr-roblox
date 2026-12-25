@@ -331,4 +331,354 @@ T.test(
 	end
 )
 
+-- Exposed coplanar face overlaps (z-fighting): two pieces whose faces share
+-- the same outward normal and plane within COPLANAR_GAP and overlap in area,
+-- with part of the overlap visible outside other opaque blocks.
+local COPLANAR_GAP = 0.002
+local COPLANAR_AREA = 1e-4
+
+type Face = {
+	piece_idx: number,
+	name: string,
+	normal: vector,
+	d: number,
+	verts: { vector },
+	lo: vector,
+	hi: vector,
+}
+
+local function add_face(
+	out: { Face },
+	idx: number,
+	p: Piece.Piece,
+	local_n: vector,
+	local_verts: { vector }
+)
+	local n = vector.normalize(Piece.turn(p.rot, local_n))
+	local verts = {}
+	local lo = vector.create(math.huge, math.huge, math.huge)
+	local hi = -lo
+	for _, lv in local_verts do
+		local wv = p.at + Piece.turn(p.rot, lv)
+		table.insert(verts, wv)
+		lo = vector.min(lo, wv)
+		hi = vector.max(hi, wv)
+	end
+	table.insert(out, {
+		piece_idx = idx,
+		name = p.name,
+		normal = n,
+		d = vector.dot(n, verts[1]),
+		verts = verts,
+		lo = lo,
+		hi = hi,
+	})
+end
+
+local function piece_faces(list: { Piece.Piece }): { Face }
+	local out: { Face } = {}
+	for idx, p in list do
+		local h = p.size / 2
+		if p.shape == "block" then
+			add_face(out, idx, p, vector.create(0, 1, 0), {
+				vector.create(-h.x, h.y, -h.z),
+				vector.create(h.x, h.y, -h.z),
+				vector.create(h.x, h.y, h.z),
+				vector.create(-h.x, h.y, h.z),
+			})
+			add_face(out, idx, p, vector.create(0, -1, 0), {
+				vector.create(-h.x, -h.y, -h.z),
+				vector.create(-h.x, -h.y, h.z),
+				vector.create(h.x, -h.y, h.z),
+				vector.create(h.x, -h.y, -h.z),
+			})
+			add_face(out, idx, p, vector.create(1, 0, 0), {
+				vector.create(h.x, -h.y, -h.z),
+				vector.create(h.x, -h.y, h.z),
+				vector.create(h.x, h.y, h.z),
+				vector.create(h.x, h.y, -h.z),
+			})
+			add_face(out, idx, p, vector.create(-1, 0, 0), {
+				vector.create(-h.x, -h.y, -h.z),
+				vector.create(-h.x, h.y, -h.z),
+				vector.create(-h.x, h.y, h.z),
+				vector.create(-h.x, -h.y, h.z),
+			})
+			add_face(out, idx, p, vector.create(0, 0, 1), {
+				vector.create(-h.x, -h.y, h.z),
+				vector.create(-h.x, h.y, h.z),
+				vector.create(h.x, h.y, h.z),
+				vector.create(h.x, -h.y, h.z),
+			})
+			add_face(out, idx, p, vector.create(0, 0, -1), {
+				vector.create(-h.x, -h.y, -h.z),
+				vector.create(h.x, -h.y, -h.z),
+				vector.create(h.x, h.y, -h.z),
+				vector.create(-h.x, h.y, -h.z),
+			})
+		elseif p.shape == "wedge" then
+			add_face(out, idx, p, vector.create(0, -1, 0), {
+				vector.create(-h.x, -h.y, -h.z),
+				vector.create(-h.x, -h.y, h.z),
+				vector.create(h.x, -h.y, h.z),
+				vector.create(h.x, -h.y, -h.z),
+			})
+			add_face(out, idx, p, vector.create(0, 0, 1), {
+				vector.create(-h.x, -h.y, h.z),
+				vector.create(-h.x, h.y, h.z),
+				vector.create(h.x, h.y, h.z),
+				vector.create(h.x, -h.y, h.z),
+			})
+			add_face(out, idx, p, vector.create(1, 0, 0), {
+				vector.create(h.x, -h.y, -h.z),
+				vector.create(h.x, -h.y, h.z),
+				vector.create(h.x, h.y, h.z),
+			})
+			add_face(out, idx, p, vector.create(-1, 0, 0), {
+				vector.create(-h.x, -h.y, -h.z),
+				vector.create(-h.x, h.y, h.z),
+				vector.create(-h.x, -h.y, h.z),
+			})
+			add_face(out, idx, p, vector.create(0, p.size.z, -p.size.y), {
+				vector.create(-h.x, -h.y, -h.z),
+				vector.create(h.x, -h.y, -h.z),
+				vector.create(h.x, h.y, h.z),
+				vector.create(-h.x, h.y, h.z),
+			})
+		end
+	end
+	return out
+end
+
+local function poly_area(pts: { { number } }): number
+	local n = #pts
+	if n < 3 then
+		return 0
+	end
+	local a = 0
+	for i = 1, n do
+		local j = i % n + 1
+		a += pts[i][1] * pts[j][2] - pts[j][1] * pts[i][2]
+	end
+	return a * 0.5
+end
+
+local function ccw(pts: { { number } }): { { number } }
+	if poly_area(pts) >= 0 then
+		return pts
+	end
+	local rev = {}
+	for i = #pts, 1, -1 do
+		table.insert(rev, pts[i])
+	end
+	return rev
+end
+
+local function clip_poly(subject: { { number } }, clip: { { number } }): { { number } }
+	local out = subject
+	local cn = #clip
+	for i = 1, cn do
+		local a, b = clip[i], clip[i % cn + 1]
+		local ex, ey = b[1] - a[1], b[2] - a[2]
+		local inp = out
+		out = {}
+		if #inp == 0 then
+			break
+		end
+		local s = inp[#inp]
+		local s_in = ex * (s[2] - a[2]) - ey * (s[1] - a[1]) >= -1e-7
+		for _, e in inp do
+			local e_in = ex * (e[2] - a[2]) - ey * (e[1] - a[1]) >= -1e-7
+			if e_in then
+				if not s_in then
+					local ds = ex * (s[2] - a[2]) - ey * (s[1] - a[1])
+					local de = ex * (e[2] - a[2]) - ey * (e[1] - a[1])
+					local t = ds / (ds - de)
+					table.insert(out, { s[1] + (e[1] - s[1]) * t, s[2] + (e[2] - s[2]) * t })
+				end
+				table.insert(out, e)
+			elseif s_in then
+				local ds = ex * (s[2] - a[2]) - ey * (s[1] - a[1])
+				local de = ex * (e[2] - a[2]) - ey * (e[1] - a[1])
+				local t = ds / (ds - de)
+				table.insert(out, { s[1] + (e[1] - s[1]) * t, s[2] + (e[2] - s[2]) * t })
+			end
+			s = e
+			s_in = e_in
+		end
+	end
+	return out
+end
+
+local function overlap_samples(fa: Face, fb: Face): (number, { vector })
+	local ref = if math.abs(fa.normal.y) < 0.9
+		then vector.create(0, 1, 0)
+		else vector.create(1, 0, 0)
+	local u = vector.normalize(vector.cross(ref, fa.normal))
+	local v = vector.cross(fa.normal, u)
+	local pa, pb = {}, {}
+	for _, p in fa.verts do
+		table.insert(pa, { vector.dot(p, u), vector.dot(p, v) })
+	end
+	for _, p in fb.verts do
+		table.insert(pb, { vector.dot(p, u), vector.dot(p, v) })
+	end
+	local inter = clip_poly(ccw(pa), ccw(pb))
+	local area = math.abs(poly_area(inter))
+	if area <= COPLANAR_AREA then
+		return 0, {}
+	end
+	local min_u, max_u, min_v, max_v = math.huge, -math.huge, math.huge, -math.huge
+	local cu, cv = 0, 0
+	for _, pt in inter do
+		min_u = math.min(min_u, pt[1])
+		max_u = math.max(max_u, pt[1])
+		min_v = math.min(min_v, pt[2])
+		max_v = math.max(max_v, pt[2])
+		cu += pt[1]
+		cv += pt[2]
+	end
+	if max_u - min_u <= 0.001 or max_v - min_v <= 0.001 then
+		return 0, {}
+	end
+	cu /= #inter
+	cv /= #inter
+	local base = fa.normal * fa.d
+	local samples = { base + u * cu + v * cv }
+	for _, pt in inter do
+		local su = cu + (pt[1] - cu) * 0.85
+		local sv = cv + (pt[2] - cv) * 0.85
+		table.insert(samples, base + u * su + v * sv)
+	end
+	return area, samples
+end
+
+local function coplanar_overlaps(list: { Piece.Piece }, report: boolean): number
+	local pbounds = {}
+	for i, p in list do
+		local lo, hi = Piece.bounds(p)
+		pbounds[i] = { lo = lo, hi = hi }
+	end
+	local function buried(pt: vector, skip_a: number, skip_b: number): boolean
+		for idx, p in list do
+			if idx == skip_a or idx == skip_b or p.shape ~= "block" or (p.alpha or 0) > 0 then
+				continue
+			end
+			local b = pbounds[idx]
+			if
+				pt.x < b.lo.x
+				or pt.x > b.hi.x
+				or pt.y < b.lo.y
+				or pt.y > b.hi.y
+				or pt.z < b.lo.z
+				or pt.z > b.hi.z
+			then
+				continue
+			end
+			local lp = Piece.unturn(p.rot, pt - p.at)
+			local h = p.size / 2
+			if
+				math.abs(lp.x) < h.x - 1e-4
+				and math.abs(lp.y) < h.y - 1e-4
+				and math.abs(lp.z) < h.z - 1e-4
+			then
+				return true
+			end
+		end
+		return false
+	end
+	local buckets: { [string]: { Face } } = {}
+	for _, f in piece_faces(list) do
+		-- Ground undersides cannot be seen from above.
+		if f.normal.y < -0.9 and f.d >= -0.002 then
+			continue
+		end
+		local nx = if math.abs(f.normal.x) < 1e-3 then 0 else f.normal.x
+		local ny = if math.abs(f.normal.y) < 1e-3 then 0 else f.normal.y
+		local nz = if math.abs(f.normal.z) < 1e-3 then 0 else f.normal.z
+		local key = string.format("%.2f,%.2f,%.2f", nx, ny, nz)
+		local b = buckets[key]
+		if not b then
+			b = {}
+			buckets[key] = b
+		end
+		table.insert(b, f)
+	end
+	local bad = 0
+	for _, b in buckets do
+		table.sort(b, function(a, c)
+			return a.d < c.d
+		end)
+		for i = 1, #b do
+			local fa = b[i]
+			for j = i + 1, #b do
+				local fb = b[j]
+				if fb.d - fa.d > COPLANAR_GAP then
+					break
+				end
+				if fa.piece_idx == fb.piece_idx or vector.dot(fa.normal, fb.normal) < 0.999 then
+					continue
+				end
+				if
+					fa.hi.x + COPLANAR_GAP < fb.lo.x
+					or fb.hi.x + COPLANAR_GAP < fa.lo.x
+					or fa.hi.y + COPLANAR_GAP < fb.lo.y
+					or fb.hi.y + COPLANAR_GAP < fa.lo.y
+					or fa.hi.z + COPLANAR_GAP < fb.lo.z
+					or fb.hi.z + COPLANAR_GAP < fa.lo.z
+				then
+					continue
+				end
+				local area, samples = overlap_samples(fa, fb)
+				if area > COPLANAR_AREA then
+					local visible = false
+					for _, pt in samples do
+						if not buried(pt + fa.normal * 0.02, fa.piece_idx, fb.piece_idx) then
+							visible = true
+							break
+						end
+					end
+					if visible then
+						bad += 1
+						if report and bad <= 10 then
+							local c = samples[1]
+							T.ok(
+								false,
+								string.format(
+									"%s and %s share a face at %.1f,%.1f,%.1f (%.3f m2)",
+									fa.name,
+									fb.name,
+									c.x,
+									c.y,
+									c.z,
+									area
+								)
+							)
+						end
+					end
+				end
+			end
+		end
+	end
+	return bad
+end
+
+T.test("no exposed faces overlap on the same plane", function()
+	T.eq(coplanar_overlaps(pieces, true), 0, "coplanar overlapping faces")
+end)
+
+T.test("the coplanar check catches overlapping roofs and flush coping", function()
+	local planted: { Piece.Piece } = {}
+	-- Two roofs at the same height overlapping: caught.
+	Piece.box(planted, "roof_a", 0, 0, 0, 4, 8, 4, Palette.ochre)
+	Piece.box(planted, "roof_b", 2, 0, 1, 4, 8, 4, Palette.rose)
+	T.ok(coplanar_overlaps(planted, false) > 0, "overlapping roofs caught")
+	-- Two blocks sitting side by side without overlapping: clean.
+	local clean: { Piece.Piece } = {}
+	Piece.box(clean, "left", 0, 0, 0, 4, 8, 4, Palette.ochre)
+	Piece.box(clean, "right", 4, 0, 0, 4, 8, 4, Palette.rose)
+	Piece.box(clean, "on_top", 0, 8, 0, 4, 0.2, 4, Palette.terracotta)
+	T.eq(coplanar_overlaps(clean, false), 0, "abutting and stacked blocks clean")
+end)
+
 return T

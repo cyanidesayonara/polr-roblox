@@ -48,15 +48,15 @@ local ROUNDS: { [string]: Info } = {
 		color = UiKit.CORAL,
 	},
 	P = {
-		name = "PICA PARET",
-		goal = "Walk your human to the wall. Freeze when la iaia turns.",
+		name = "RED LIGHT, GREEN LIGHT",
+		goal = "Walk your human to the wall. Freeze when Grandma turns.",
 		chips = { { "BARK", "he stops" }, { "PLANT", "to brace" }, { "MOVE", "and back you go" } },
 		color = UiKit.MAGENTA,
 	},
 	N = {
-		name = "TIÓ DE NADAL",
-		goal = "Bark by the tió so he sings. Carry presents home.",
-		chips = { { "BARK", "he sings" }, { "GRAB", "a present" }, { "BOX", "is 3 pts" } },
+		name = "CHRISTMAS LOG",
+		goal = "Bark by the log so it drops gifts. Carry them home.",
+		chips = { { "BARK", "by the log" }, { "GRAB", "a gift" }, { "BOX", "is 3 pts" } },
 		color = UiKit.LEAF,
 	},
 }

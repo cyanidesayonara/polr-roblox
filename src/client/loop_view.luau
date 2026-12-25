@@ -43,7 +43,7 @@ local function paint(model: Model, at: Vector3, dir: Vector3)
 	local side = Vector3.new(-dir.Z, 0, dir.X)
 	for _, s in { 1, -1 } do
 		local back = (-dir + side * s).Unit
-		local mid = at + back * (CHEVRON_ARM / 2)
+		local mid = at + back * (CHEVRON_ARM / 2) + Vector3.new(0, if s == 1 then 0.002 else 0, 0)
 		local arm = Instance.new("Part")
 		arm.Name = "chevron"
 		arm.Anchored = true

@@ -9,7 +9,7 @@ thumbstick and two buttons: **Plant** and **Bark**.
 
 A spin-off of [Path of Leash Resistance](https://github.com/cyanidesayonara/path-of-leash-resistance)
 (and built from the 3D rope specification of [Path of Leash Resistance 2](https://github.com/cyanidesayonara/path-of-leash-resistance-2)).
-Nothing is published on Roblox yet.
+Early access on [Roblox](https://www.roblox.com/games/128697640891383).
 
 ## What you do
 
@@ -40,10 +40,10 @@ fill the places:
 - **Futbol a la plaça (Square football):** two teams, one big ball, two goals.
 - **La volta (The loop):** a race round the plaça while other dogs snag you on
   lampposts.
-- **Pica paret (Red light, green light):** walk your human to the wall and bark
-  him still before la iaia turns round.
-- **Tió de Nadal (the Christmas log):** bark by the log so he sings, then carry
-  the presents he drops to your human.
+- **Red light, green light (Pica paret):** walk your human to the wall and bark
+  him still before Grandma turns round.
+- **Christmas log (Tió de Nadal):** bark by the log so it drops gifts, then
+  carry them to your human.
 
 ## How it is built
 

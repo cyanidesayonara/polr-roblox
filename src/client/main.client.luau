@@ -624,7 +624,7 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 				if d.own then
 					GoalsView.note(goals_view, "goal")
 				end
-				PairView.say(v.pair, "GOL!", 1.8)
+				PairView.say(v.pair, "GOAL!", 1.8)
 				PairView.burst(v.pair, TagView.TEAM_COLORS[goal.team] or SAFFRON, 30)
 			end
 			local said = fresh_wall[d.id]
@@ -632,19 +632,19 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 				PairView.say(v.pair, "Caught!", 1.6)
 				PairView.burst(v.pair, MAGENTA, 18)
 			elseif said == "touched" then
-				PairView.say(v.pair, "Pica!", 1.4)
+				PairView.say(v.pair, "Safe!", 1.4)
 				PairView.burst(v.pair, SAFFRON, 20)
 			end
 			local gift = fresh_gift[d.id]
 			if gift then
-				PairView.say(v.pair, if gift == "box" then "A present! +3" else "Torró! +1", 1.6)
+				PairView.say(v.pair, if gift == "box" then "A present! +3" else "Treat! +1", 1.6)
 				PairView.burst(
 					v.pair,
 					if gift == "box" then MAGENTA else SAFFRON,
 					if gift == "box" then 26 else 16
 				)
 			elseif fresh_sang[d.id] then
-				PairView.say(v.pair, "Tió!", 0.8)
+				PairView.say(v.pair, "Gifts!", 0.8)
 			end
 			TioView.carry(tio_view, d.id, d.pose.dog_at)
 			if fresh_hurry[d.id] then

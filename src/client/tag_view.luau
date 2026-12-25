@@ -190,8 +190,8 @@ function TagView.round_name(next_round: unknown): string?
 		elseif next_round == "Tag" or next_round == "Tangle" then next_round :: string
 		elseif next_round == "Football" then "Square football"
 		elseif next_round == "Loop" then "The loop"
-		elseif next_round == "Wall" then "Pica paret"
-		elseif next_round == "Tio" then "Tió de Nadal"
+		elseif next_round == "Wall" then "Red light, green light"
+		elseif next_round == "Tio" then "Christmas log"
 		else nil
 end
 
@@ -522,13 +522,13 @@ function TagView.update_wall(view: TagView, shown: any)
 	common(
 		view,
 		shown,
-		"PICA PARET",
+		"RED LIGHT, GREEN LIGHT",
 		"Fetch frenzy",
 		"Everyone touched alike.",
 		if shown.phase == "scores" and me then `You touched the wall {me.touches} times` else nil
 	)
 	if shown.phase == "waiting" then
-		set_banner(view, "Pica paret: waiting for another dog", UiKit.NAVY)
+		set_banner(view, "Red light, green light: waiting for another dog", UiKit.NAVY)
 		view.clock.Text = "-:--"
 	elseif shown.phase == "playing" then
 		local touches = if me then `   Touches: {me.touches}` else ""
@@ -548,17 +548,17 @@ function TagView.update_tio(view: TagView, shown: any)
 			me = p
 		end
 	end
-	view.legend.Text = "WASD: Move   E: Bark (he sings)   H: Hide"
+	view.legend.Text = "WASD: Move   E: Bark (by the log)   H: Hide"
 	common(
 		view,
 		shown,
-		"TIÓ DE NADAL",
+		"CHRISTMAS LOG",
 		"Fetch frenzy",
 		"Everyone gave alike.",
-		if shown.phase == "scores" and me then `You barked {me.sung} times for the tió` else nil
+		if shown.phase == "scores" and me then `You barked {me.sung} times at the log` else nil
 	)
 	if shown.phase == "waiting" then
-		set_banner(view, "Tió de Nadal: waiting for another dog", UiKit.NAVY)
+		set_banner(view, "Christmas log: waiting for another dog", UiKit.NAVY)
 		view.clock.Text = "-:--"
 	elseif shown.phase == "playing" then
 		if me and me.carrying > 0 then
@@ -566,7 +566,7 @@ function TagView.update_tio(view: TagView, shown: any)
 		elseif #shown.presents > 0 then
 			set_banner(view, "Presents! Grab one", UiKit.MAGENTA)
 		else
-			set_banner(view, "Bark by the tió so he sings", UiKit.SAFFRON)
+			set_banner(view, "Bark by the Christmas log!", UiKit.SAFFRON)
 		end
 		view.clock.Text = mmss(shown.left)
 	end
