@@ -23,9 +23,17 @@ type List = { Piece.Piece }
 
 local GROUT_STEP = 2 -- m between grout lines on the paving
 local GROUT_W = 0.05
-local INLAY_Y = 0.005 -- flat inlays sit this far above the paving
-local INLAY_H = 0.012
+-- Flat paving inlays sit in distinct vertical layers under 0.03 m so none
+-- share a plane where they cross.
+local INLAY_H = 0.006
+local GROUT_X_TOP = 0.008
+local GROUT_Z_TOP = 0.011
+local BORDER_TOP = 0.014
+local PATH_A_TOP = 0.017
+local PATH_B_TOP = 0.020
+local RING_TOP = 0.023
 local BORDER_W = 0.8 -- the darker band of paving inside the wall
+local WALL_INSET = 0.2 -- perimeter wall half-thickness so border slabs stay clear of the walls
 local PILASTER_STEP = 4 -- m between the wall's pilasters
 local GARLAND_FLAGS = 11 -- pennants between two lamps
 local GARLAND_SAG = 0.65
@@ -44,8 +52,8 @@ local PITCH = {
 	fountain = 1.5, -- the basin's half width; the halfway line stops short
 }
 local LINE_W = 0.1
-local PAINT_Y = INLAY_Y + INLAY_H + 0.002 -- over the inlays, under 0.03 m
 local PAINT_H = 0.006
+local PAINT_Y = 0.029 - PAINT_H / 2 -- over every paving inlay and tree grate, under 0.03 m
 local CROSSBAR_Y = 1.0 -- m: the painted crossbar, under the coping
 
 local function yaw_rot(yaw: number): vector?
@@ -55,7 +63,7 @@ local function yaw_rot(yaw: number): vector?
 	return vector.create(0, yaw, 0)
 end
 
--- A flat inlay lying on the paving.
+-- A flat inlay lying on the paving with its top face at top_y.
 local function inlay(
 	list: List,
 	name: string,
@@ -64,6 +72,7 @@ local function inlay(
 	sx: number,
 	sz: number,
 	color: string,
+	top_y: number,
 	yaw: number?
 )
 	local p = Piece.make(
@@ -71,7 +80,7 @@ local function inlay(
 		name,
 		"block",
 		vector.create(sx, INLAY_H, sz),
-		vector.create(x, INLAY_Y + INLAY_H / 2, z),
+		vector.create(x, top_y - INLAY_H / 2, z),
 		color,
 		"SmoothPlastic",
 		if yaw then vector.create(0, yaw, 0) else nil
@@ -84,43 +93,66 @@ local function paving(list: List, s: SolidLike)
 	local top = c.y + h.y
 	local x0, x1, z0, z1 = c.x - h.x, c.x + h.x, c.z - h.z, c.z + h.z
 	Piece.make(list, "paving", "block", h * 2, c, Palette.panot, "Pavement")
-	-- A darker band inside the wall, like the plain slabs round a square.
+	-- A darker band inside the wall, like the plain slabs round a square,
+	-- inset clear of the wall blocks.
+	local inner_x = h.x - WALL_INSET
+	local inner_z = h.z - WALL_INSET
 	for _, side in { -1, 1 } do
 		inlay(
 			list,
 			"border_ns",
 			c.x,
-			c.z + side * (h.z - BORDER_W / 2),
-			h.x * 2,
+			c.z + side * (inner_z - BORDER_W / 2),
+			inner_x * 2,
 			BORDER_W,
-			Palette.panot_dark
+			Palette.panot_dark,
+			BORDER_TOP
 		)
 		inlay(
 			list,
 			"border_ew",
-			c.x + side * (h.x - BORDER_W / 2),
+			c.x + side * (inner_x - BORDER_W / 2),
 			c.z,
 			BORDER_W,
-			h.z * 2 - BORDER_W * 2,
-			Palette.panot_dark
+			inner_z * 2 - BORDER_W * 2,
+			Palette.panot_dark,
+			BORDER_TOP
 		)
 	end
 	-- Grout lines on a two-meter grid of big panots.
 	local x = x0 + GROUT_STEP
 	while x < x1 - 0.5 do
-		inlay(list, "grout_x", x, c.z, GROUT_W, h.z * 2 - BORDER_W * 2, Palette.grout)
+		inlay(
+			list,
+			"grout_x",
+			x,
+			c.z,
+			GROUT_W,
+			inner_z * 2 - BORDER_W * 2,
+			Palette.grout,
+			GROUT_X_TOP
+		)
 		x += GROUT_STEP
 	end
 	local z = z0 + GROUT_STEP
 	while z < z1 - 0.5 do
-		inlay(list, "grout_z", c.x, z, h.x * 2 - BORDER_W * 2, GROUT_W, Palette.grout)
+		inlay(
+			list,
+			"grout_z",
+			c.x,
+			z,
+			inner_x * 2 - BORDER_W * 2,
+			GROUT_W,
+			Palette.grout,
+			GROUT_Z_TOP
+		)
 		z += GROUT_STEP
 	end
 	-- Two diagonal paths of dark slabs crossing the square, corner to corner,
 	-- and a ring of mosaic chips round where the fountain stands.
-	local span = math.sqrt((h.x * 2) ^ 2 + (h.z * 2) ^ 2) - BORDER_W * 4
-	inlay(list, "path_a", c.x, c.z, span, 0.7, Palette.panot_dark, math.pi / 4)
-	inlay(list, "path_b", c.x, c.z, span, 0.7, Palette.panot_dark, -math.pi / 4)
+	local span = math.sqrt((inner_x * 2) ^ 2 + (inner_z * 2) ^ 2) - BORDER_W * 4
+	inlay(list, "path_a", c.x, c.z, span, 0.7, Palette.panot_dark, PATH_A_TOP, math.pi / 4)
+	inlay(list, "path_b", c.x, c.z, span, 0.7, Palette.panot_dark, PATH_B_TOP, -math.pi / 4)
 	local _ = top
 end
 
@@ -137,6 +169,7 @@ local function fountain_ring(list: List, c: vector, radius: number)
 			0.5,
 			0.28,
 			Palette.MOSAIC[(i - 1) % #Palette.MOSAIC + 1],
+			RING_TOP,
 			-a
 		)
 	end
@@ -310,13 +343,14 @@ local function lamppost(list: List, s: SolidLike, lamps: { vector })
 	)
 	for i = 0, 2 do
 		local a = i / 3 * math.pi * 2 + math.pi / 2
-		local ax, az = math.cos(a) * 0.45, math.sin(a) * 0.45
+		local dx, dz = math.cos(a), math.sin(a)
+		local ax, az = dx * 0.45, dz * 0.45
 		Piece.make(
 			list,
 			s.id .. "_arm",
 			"block",
-			vector.create(0.9, 0.05, 0.05),
-			vector.create(c.x + ax / 2, top - 0.15, c.z + az / 2),
+			vector.create(0.38, 0.05, 0.05),
+			vector.create(c.x + dx * 0.26, top - 0.15, c.z + dz * 0.26),
 			Palette.iron_green,
 			"Metal",
 			vector.create(0, -a, 0)
@@ -492,15 +526,33 @@ local function box_prop(list: List, s: SolidLike)
 		Piece.post(list, s.id .. "_rim", c.x, 0.93, c.z, h.x - 0.02, 0.05, Palette.iron, "Metal")
 	elseif kind == "perimeter" then
 		local rot = yaw_rot(s.yaw)
-		-- A low stone wall with a terracotta coping and pilasters.
-		Piece.make(list, s.id, "block", h * 2, c, Palette.plaster, "Limestone", rot)
 		local top = c.y + h.y
+		local coping_h = 0.14
+		-- Trim the north-south pair's perpendicular neighbors (east/west walls)
+		-- so bodies, copings and footings butt cleanly at the four corners.
+		local trim = if math.abs(math.sin(s.yaw)) > 0.5 then h.z * 2 else 0
+		local body_h = h.y * 2 - coping_h
+		-- A low stone wall stopping under its terracotta coping, with pilasters.
+		Piece.make(
+			list,
+			s.id,
+			"block",
+			vector.create(h.x * 2 - trim, body_h, h.z * 2),
+			vector.create(c.x, top - coping_h - body_h / 2, c.z),
+			Palette.plaster,
+			"Limestone",
+			rot
+		)
 		Piece.make(
 			list,
 			s.id .. "_coping",
 			"block",
-			vector.create(h.x * 2 + 0.1, 0.14, h.z * 2 + 0.1),
-			vector.create(c.x, top - 0.07, c.z),
+			vector.create(
+				if trim > 0 then h.x * 2 - trim - 0.1 else h.x * 2 + 0.1,
+				coping_h,
+				h.z * 2 + 0.1
+			),
+			vector.create(c.x, top - coping_h / 2, c.z),
 			Palette.terracotta,
 			"Brick",
 			rot
@@ -509,7 +561,11 @@ local function box_prop(list: List, s: SolidLike)
 			list,
 			s.id .. "_footing",
 			"block",
-			vector.create(h.x * 2 + 0.06, 0.2, h.z * 2 + 0.06),
+			vector.create(
+				if trim > 0 then h.x * 2 - trim - 0.06 else h.x * 2 + 0.06,
+				0.2,
+				h.z * 2 + 0.06
+			),
 			vector.create(c.x, 0.1, c.z),
 			Palette.plinth,
 			"Concrete",
@@ -581,7 +637,7 @@ local function garlands(list: List, lamps: { vector })
 			list,
 			"garland_string",
 			"block",
-			vector.create(vector.magnitude(d), 0.02, 0.02),
+			vector.create(math.max(0.1, vector.magnitude(d) - 0.12), 0.02, 0.02),
 			(a + b) / 2 - Y_UP * GARLAND_SAG * 0.7,
 			Palette.cream,
 			nil,
@@ -647,13 +703,14 @@ local function pitch(list: List)
 			Palette.deep,
 			"SmoothPlastic"
 		)
+		local post_h = CROSSBAR_Y - 0.07
 		for _, side in { -1, 1 } do
 			Piece.make(
 				list,
 				"goal_post",
 				"block",
-				vector.create(0.14, CROSSBAR_Y + 0.07, 0.016),
-				vector.create(m + side * w, (CROSSBAR_Y + 0.07) / 2, face + goal.out * 0.004),
+				vector.create(0.14, post_h, 0.016),
+				vector.create(m + side * w, post_h / 2, face + goal.out * 0.02),
 				goal.color,
 				"SmoothPlastic"
 			)
@@ -663,18 +720,23 @@ local function pitch(list: List)
 			"goal_crossbar",
 			"block",
 			vector.create(w * 2 + 0.14, 0.14, 0.016),
-			vector.create(m, CROSSBAR_Y, face + goal.out * 0.004),
+			vector.create(m, CROSSBAR_Y, face + goal.out * 0.02),
 			goal.color,
 			"SmoothPlastic"
 		)
 		local line_z = goal.z + goal.out * PITCH.line
-		paint(list, "goal_line", vector.create(m - w, 0, line_z), vector.create(m + w, 0, line_z))
+		paint(
+			list,
+			"goal_line",
+			vector.create(m - w - LINE_W / 2, 0, line_z),
+			vector.create(m + w + LINE_W / 2, 0, line_z)
+		)
 		for _, side in { -1, 1 } do
 			paint(
 				list,
 				"goal_box",
-				vector.create(m + side * w, 0, goal.z),
-				vector.create(m + side * w, 0, line_z)
+				vector.create(m + side * w, 0, goal.z + goal.out * 0.05),
+				vector.create(m + side * w, 0, line_z - goal.out * LINE_W / 2)
 			)
 		end
 	end

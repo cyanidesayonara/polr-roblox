@@ -1178,3 +1178,17 @@ goes to feel.
     `#ed3385`; Millie's collar is `#c8291f` and the series' red `#b82924`.
     Compare them in the game's light before changing either, then redraw the
     icon and thumbnails with them.
+63. **No flashing roofs, walls or paving in the flyover.** Reported
+    2026-12-25 after the first publish (place 128697640891383): textures
+    flashed as the intro camera zoomed in. A coplanar face overlap check
+    added to `tests/client/city_test.luau` (with a planted case) caught
+    over 1,000 exposed z-fighting pairs across the city: intersecting
+    corner and side building bodies and terraces at identical heights (up
+    to 60 m2), flush perimeter wall tops and copings (51 m2), sidewalk
+    kerbs flush with slabs and overlapping at corners, paving inlays all on
+    one plane, adjacent building cornices, lamppost arms, football goal
+    joints and festive star bars. Fixed across `src/client/city/`
+    (`buildings.luau`, `city.luau`, `placa.luau`, `streets.luau`,
+    `street_props.luau` and `festive.luau`) and verified with `tools/render`
+    on the intro keyframes.
+

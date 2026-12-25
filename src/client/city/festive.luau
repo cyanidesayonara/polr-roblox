@@ -91,9 +91,18 @@ local function star(list: List, name: string, c: vector, r: number, facing: vect
 	end
 	for k = 1, 5 do
 		local a, b = points[k], points[(k + 1) % 5 + 1]
-		-- Along the stroke, out to the points' tips.
+		-- Along the stroke, out to the points' tips, stepped slightly along
+		-- facing so crossing bars do not share a plane.
 		local d = vector.normalize(b - a)
-		local p = bar(list, name, a - d * STAR_BAR * 0.5, b + d * STAR_BAR * 0.5, STAR_BAR, color)
+		local lift = facing * ((k - 3) * 0.004)
+		local p = bar(
+			list,
+			name,
+			a - d * STAR_BAR * 0.5 + lift,
+			b + d * STAR_BAR * 0.5 + lift,
+			STAR_BAR,
+			color
+		)
 		p.glow = true
 	end
 end
@@ -203,7 +212,7 @@ local function wreaths(list: List, solids: { SolidLike })
 				"xmas_bow",
 				"block",
 				vector.create(0.16, 0.1, 0.04),
-				front + vector.create(side * 0.08, 0.02, 0),
+				front + vector.create(side * 0.08, 0.02, side * 0.004),
 				Palette.holly,
 				"Fabric",
 				vector.create(0, 0, side * 0.35)
