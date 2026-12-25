@@ -3,6 +3,9 @@
 -- here before anyone plays: the plaça's dressing is honest about what the
 -- leash meets, the camera always sees the pair, the world fits a phone and
 -- stays in the series' palette.
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+
 local Layout = require("../../src/sim/layout")
 local City = require("../../src/client/city/city")
 local Festive = require("../../src/client/city/festive")
@@ -679,6 +682,16 @@ T.test("the coplanar check catches overlapping roofs and flush coping", function
 	Piece.box(clean, "right", 4, 0, 0, 4, 8, 4, Palette.rose)
 	Piece.box(clean, "on_top", 0, 8, 0, 4, 0.2, 4, Palette.terracotta)
 	T.eq(coplanar_overlaps(clean, false), 0, "abutting and stacked blocks clean")
+end)
+
+-- Left out, a build falls back to Roblox's removed legacy look: glaring
+-- colors and no sun shadows. Studio's own templates hide that.
+T.test("the built place asks for modern lighting", function()
+	local project = serde.decode("json", fs.readFile("default.project.json"))
+	local light = project.tree.Lighting["$properties"]
+	T.eq(light.Technology, "Future")
+	T.eq(light.LightingStyle, "Realistic")
+	T.eq(light.PrioritizeLightingQuality, true)
 end)
 
 return T

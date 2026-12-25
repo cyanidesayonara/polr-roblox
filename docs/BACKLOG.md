@@ -1222,3 +1222,11 @@ goes to feel.
     and the picture renderer took it for solid, so no test or picture
     showed it. All three fixed, and `tests/client/breeds_test.luau` checks
     that a leash is solid.
+67. **Modern lighting in the published game.** Found 2026-12-26 while
+    filming: the published build had glaring colors, cream turned yellow
+    and no tone mapping. Studio's template places ask for modern lighting,
+    a place built by Rojo did not, so it fell back to `Compatibility`,
+    Roblox's stand-in for its removed legacy look (its API dump and
+    documentation, 2026-12-26). `default.project.json` now asks for it, and
+    `tests/client/city_test.luau` checks that it does. Still open: sun
+    shadows and the frame rate on a phone.
