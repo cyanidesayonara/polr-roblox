@@ -49,6 +49,19 @@ for _, dog in Goals.DOGS do
 	end)
 end
 
+T.test("every dog's mouth is under her nose", function()
+	for _, dog in Goals.DOGS do
+		local m = Breeds.build(dog.name, nil)
+		local mouth = Breeds.mouth(m)
+		for _, p in m.head do
+			if p.name == "dog_nose" then
+				T.ok(mouth.y < p.at.y, `{dog.name}'s is below it`)
+				T.ok(vector.magnitude(mouth - p.at) < 0.13, `{dog.name}'s is close to it`)
+			end
+		end
+	end
+end)
+
 T.test("no two dogs share a coat, and an unknown name is Millie", function()
 	local seen: { [string]: string } = {}
 	for _, dog in Goals.DOGS do

@@ -1222,3 +1222,18 @@ goes to feel.
     and the picture renderer took it for solid, so no test or picture
     showed it. All three fixed, and `tests/client/breeds_test.luau` checks
     that a leash is solid.
+68. **What a dog carries stays in her mouth, and treasures look like
+    treasures.** Santtu, 2026-12-26: carried things floated a couple of
+    feet behind a running dog, and neither the stick nor "the disk" looked
+    worth picking up. The Fetch frenzy message said only that a thing was
+    carried and where the dog was when it was sent; the view drew it
+    there, 0.59 m from her nose at the median even without a network
+    delay. The message now names the carrier (in the same byte), and
+    `fetch_view.luau` puts the thing in that dog's mouth as drawn, every
+    frame. The disk was the mark of a buried treasure: it is now a mound
+    with a bone or a ball sticking out that wriggles now and then. Sticks
+    have bark, a bend and a twig in leaf, and anything lying in the open
+    bobs over a bright disc (`treasures.luau`). Checked by
+    `tests/scenario/client_game_test.luau`,
+    `tests/client/treasures_test.luau` and `tests/sim/fetch_host_test.luau`.
+    Still open: a look in Studio and on a phone.

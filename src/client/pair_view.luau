@@ -49,6 +49,8 @@ export type PairView = {
 	still: number, -- s she has stood, for her habit
 	habit: number, -- how deep in it she is drawn, 0 to 1
 	neck: CFrame, -- her head turns about it
+	mouth: CFrame, -- the tip of her mouth, from her neck
+	head_at: CFrame, -- her neck as last drawn, her head turned
 	tail_at: CFrame, -- the root of her tail, raised
 	dog: { Piece },
 	collar: { BasePart }, -- the collar's parts, in the pair's color
@@ -415,6 +417,8 @@ function PairView.new(
 		still = 0,
 		habit = 0,
 		neck = neck,
+		mouth = neck:Inverse() * at(Breeds.mouth(shape)),
+		head_at = neck,
 		tail_at = at(shape.tail_root) * CFrame.Angles(-shape.tail_lift, 0, 0),
 		dog = dog,
 		collar = { collar_band },
@@ -561,6 +565,7 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		)
 		pricked = habit.ears
 	end
+	view.head_at = head_cf
 	for _, piece in view.dog_head do
 		move(piece.part, head_cf * piece.offset)
 	end
@@ -675,6 +680,12 @@ end
 function PairView.clip(view: PairView): Vector3
 	local band = view.collar[1]
 	return band.CFrame * Vector3.new(0, 0, band.Size.Z / 2)
+end
+
+-- The tip of her mouth as last drawn, facing where she looks: what she
+-- carries goes there.
+function PairView.mouth(view: PairView): CFrame
+	return view.head_at * view.mouth
 end
 
 -- The pair's color: her collar (and, in main, the leash).
