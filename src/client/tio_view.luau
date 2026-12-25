@@ -82,6 +82,22 @@ local function part(
 	return p
 end
 
+-- Roblox's Ball part is always a sphere of min(X, Y, Z); ellipsoids use a
+-- Block with a sphere SpecialMesh, as city_view.luau and pair_view.luau do.
+local function ellipsoid(
+	parent: Instance,
+	name: string,
+	color: Color3,
+	size: Vector3,
+	material: Enum.Material?
+): Part
+	local p = part(parent, name, color, size, Enum.PartType.Block, material)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	return p
+end
+
 -- The tió, facing south-west, toward the plaça.
 local function build(model: Model): BasePart
 	local at = TioRound.AT
@@ -112,11 +128,11 @@ local function build(model: Model): BasePart
 	put(face, CFrame.new(0, 0.55, -0.66) * CFrame.Angles(0, math.pi / 2, 0))
 	for _, side in { -1, 1 } do
 		put(
-			part(model, "tio_eye", FACE, Vector3.new(0.08, 0.1, 0.03), Enum.PartType.Ball),
+			ellipsoid(model, "tio_eye", FACE, Vector3.new(0.08, 0.1, 0.03)),
 			CFrame.new(side * 0.12, 0.65, -0.68)
 		)
 		put(
-			part(model, "tio_cheek", CHEEK, Vector3.new(0.09, 0.06, 0.02), Enum.PartType.Ball),
+			ellipsoid(model, "tio_cheek", CHEEK, Vector3.new(0.09, 0.06, 0.02)),
 			CFrame.new(side * 0.19, 0.53, -0.68)
 		)
 	end
@@ -127,14 +143,7 @@ local function build(model: Model): BasePart
 	)
 	-- The barretina: a red cap flopping forward, over the face end.
 	put(
-		part(
-			model,
-			"tio_hat",
-			HAT,
-			Vector3.new(0.5, 0.2, 0.5),
-			Enum.PartType.Ball,
-			Enum.Material.Fabric
-		),
+		ellipsoid(model, "tio_hat", HAT, Vector3.new(0.5, 0.2, 0.5), Enum.Material.Fabric),
 		CFrame.new(0, 0.86, -0.46)
 	)
 	put(
@@ -157,14 +166,14 @@ local function build(model: Model): BasePart
 		),
 		CFrame.new(0, 0.38, 0.3)
 	)
-	-- Two stick legs at the front.
+	-- Two stick legs at the front (Cylinder length is local X).
 	for _, side in { -1, 1 } do
 		put(
 			part(
 				model,
 				"tio_leg",
 				LOG,
-				Vector3.new(0.07, 0.42, 0.07),
+				Vector3.new(0.42, 0.07, 0.07),
 				Enum.PartType.Cylinder,
 				Enum.Material.Wood
 			),

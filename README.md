@@ -9,7 +9,7 @@ thumbstick and two buttons: **Plant** and **Bark**.
 
 A spin-off of [Path of Leash Resistance](https://github.com/cyanidesayonara/path-of-leash-resistance)
 (and built from the 3D rope specification of [Path of Leash Resistance 2](https://github.com/cyanidesayonara/path-of-leash-resistance-2)).
-Nothing is published on Roblox yet.
+Early access on [Roblox](https://www.roblox.com/games/128697640891383).
 
 ## What you do
 

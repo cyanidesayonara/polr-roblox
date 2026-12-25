@@ -1205,5 +1205,16 @@ goes to feel.
     and `README.md`; updated "GOL!" to "GOAL!" in `football_view.luau` and
     "plaça" to "square" in `invite_card.luau`. Goal ids (`paret`, `tio`)
     are unchanged so saved progress stays valid.
+65. **Grandma and Christmas log part shapes.** Found 2026-12-25 while
+    auditing client rigs before publishing the next build: Roblox's
+    `PartType.Cylinder` uses local X as its length and `PartType.Ball`
+    always draws a sphere of `min(X, Y, Z)`. Grandma's cane
+    (`wall_view.luau`, `0.05 x 0.86 x 0.05`) and the Christmas log's stick
+    legs (`tio_view.luau`, `0.07 x 0.42 x 0.07`) had X and Y swapped, and
+    Grandma's hair cap and the log's eyes, cheeks and cap used non-uniform
+    Balls. Switched the ellipsoids to blocks with a sphere `SpecialMesh`,
+    fixed the Cylinder axes, and added a shape-size check across every
+    round's workspace model in `tests/scenario/client_game_test.luau`.
+
 
 
