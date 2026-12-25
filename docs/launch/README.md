@@ -39,7 +39,7 @@ Roblox accepted it on 2026-12-23).
 > - Christmas log: bark by the log, then grab the presents
 >
 > Finish goals to earn new dogs and collars. Bot dogs fill the plaça
-> when it is quiet. Invite a friend and you both get the Friend coat.
+> when it is quiet. Invite a friend and you both get the Friend collar.
 >
 > WASD or stick to run, Space or PLANT to plant, E or BARK to bark.
 > Phone, tablet and computer.

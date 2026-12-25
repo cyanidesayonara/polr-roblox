@@ -6,6 +6,7 @@ local Breeds = require("../../src/client/breeds")
 local Fake = require("../lib/fake_roblox") :: any
 local Goals = require("../../src/sim/goals")
 local Millie = require("../../src/client/millie")
+local Piece = require("../../src/client/city/piece")
 local T = require("../lib/t")
 
 local MAX_PARTS = 60 -- as Millie's
@@ -125,6 +126,160 @@ T.test("each dog's leash is drawn to her own collar, and its human end is left a
 		end
 		T.ok(collar ~= nil and clip ~= nil, `{name} is on a leash`)
 		T.ok(best < collar.Size.Z, `{name}: clipped {best} m from her collar's middle`)
+	end
+end)
+
+local function face_overlap(a: { vector }, b: { vector }, n: vector): number
+	local ref = if math.abs(n.y) < 0.9 then vector.create(0, 1, 0) else vector.create(1, 0, 0)
+	local u = vector.normalize(vector.cross(ref, n))
+	local v = vector.cross(n, u)
+	local function area(pts: { { number } }): number
+		local s = 0
+		for i = 1, #pts do
+			local j = i % #pts + 1
+			s += pts[i][1] * pts[j][2] - pts[j][1] * pts[i][2]
+		end
+		return s * 0.5
+	end
+	local function project(verts: { vector }): { { number } }
+		local pts = {}
+		for _, p in verts do
+			table.insert(pts, { vector.dot(p, u), vector.dot(p, v) })
+		end
+		if area(pts) < 0 then
+			local rev = {}
+			for i = #pts, 1, -1 do
+				table.insert(rev, pts[i])
+			end
+			return rev
+		end
+		return pts
+	end
+	local out = project(a)
+	local clip = project(b)
+	for i = 1, #clip do
+		local p1, p2 = clip[i], clip[i % #clip + 1]
+		local ex, ey = p2[1] - p1[1], p2[2] - p1[2]
+		local inp = out
+		out = {}
+		if #inp == 0 then
+			break
+		end
+		local s = inp[#inp]
+		local s_in = ex * (s[2] - p1[2]) - ey * (s[1] - p1[1]) >= -1e-7
+		for _, e in inp do
+			local e_in = ex * (e[2] - p1[2]) - ey * (e[1] - p1[1]) >= -1e-7
+			if e_in then
+				if not s_in then
+					local ds = ex * (s[2] - p1[2]) - ey * (s[1] - p1[1])
+					local de = ex * (e[2] - p1[2]) - ey * (e[1] - p1[1])
+					local t = ds / (ds - de)
+					table.insert(out, { s[1] + (e[1] - s[1]) * t, s[2] + (e[2] - s[2]) * t })
+				end
+				table.insert(out, e)
+			elseif s_in then
+				local ds = ex * (s[2] - p1[2]) - ey * (s[1] - p1[1])
+				local de = ex * (e[2] - p1[2]) - ey * (e[1] - p1[1])
+				local t = ds / (ds - de)
+				table.insert(out, { s[1] + (e[1] - s[1]) * t, s[2] + (e[2] - s[2]) * t })
+			end
+			s, s_in = e, e_in
+		end
+	end
+	return math.abs(area(out))
+end
+
+T.test("no dog's body or head blocks overlap on the same plane", function()
+	local normals = {
+		vector.create(0, 1, 0),
+		vector.create(0, -1, 0),
+		vector.create(1, 0, 0),
+		vector.create(-1, 0, 0),
+		vector.create(0, 0, 1),
+		vector.create(0, 0, -1),
+	}
+	for _, dog in Goals.DOGS do
+		local m = Breeds.build(dog.name, TINT)
+		local list = {}
+		for _, p in m.body do
+			table.insert(list, p)
+		end
+		for _, p in m.head do
+			table.insert(list, p)
+		end
+		local faces = {}
+		for idx, p in list do
+			if p.shape ~= "block" then
+				continue
+			end
+			local h = p.size / 2
+			local quads = {
+				{
+					vector.create(-h.x, h.y, -h.z),
+					vector.create(h.x, h.y, -h.z),
+					vector.create(h.x, h.y, h.z),
+					vector.create(-h.x, h.y, h.z),
+				},
+				{
+					vector.create(-h.x, -h.y, -h.z),
+					vector.create(-h.x, -h.y, h.z),
+					vector.create(h.x, -h.y, h.z),
+					vector.create(h.x, -h.y, -h.z),
+				},
+				{
+					vector.create(h.x, -h.y, -h.z),
+					vector.create(h.x, -h.y, h.z),
+					vector.create(h.x, h.y, h.z),
+					vector.create(h.x, h.y, -h.z),
+				},
+				{
+					vector.create(-h.x, -h.y, -h.z),
+					vector.create(-h.x, h.y, -h.z),
+					vector.create(-h.x, h.y, h.z),
+					vector.create(-h.x, -h.y, h.z),
+				},
+				{
+					vector.create(-h.x, -h.y, h.z),
+					vector.create(-h.x, h.y, h.z),
+					vector.create(h.x, h.y, h.z),
+					vector.create(h.x, -h.y, h.z),
+				},
+				{
+					vector.create(-h.x, -h.y, -h.z),
+					vector.create(h.x, -h.y, -h.z),
+					vector.create(h.x, h.y, -h.z),
+					vector.create(-h.x, h.y, -h.z),
+				},
+			}
+			for q, qv in quads do
+				local n = vector.normalize(Piece.turn(p.rot, normals[q]))
+				local verts = {}
+				for _, lv in qv do
+					table.insert(verts, p.at + Piece.turn(p.rot, lv))
+				end
+				table.insert(faces, {
+					idx = idx,
+					name = p.name,
+					n = n,
+					d = vector.dot(n, verts[1]),
+					verts = verts,
+				})
+			end
+		end
+		for i = 1, #faces do
+			local fa = faces[i]
+			for j = i + 1, #faces do
+				local fb = faces[j]
+				if
+					fa.idx ~= fb.idx
+					and vector.dot(fa.n, fb.n) > 0.999
+					and math.abs(fa.d - fb.d) < 0.001
+				then
+					local a = face_overlap(fa.verts, fb.verts, fa.n)
+					T.ok(a <= 1e-5, `{dog.name}: {fa.name} and {fb.name} share a plane ({a} m2)`)
+				end
+			end
+		end
 	end
 end)
 

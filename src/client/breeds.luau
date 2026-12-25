@@ -72,7 +72,7 @@ local function collar(body: List, tint: string?, wide: number, y: number, z: num
 		"dog_lining",
 		Millie.LINING,
 		v(wide - 0.013, 0.022, wide - 0.013),
-		v(0, y - 0.04, z + 0.017),
+		v(0, y - 0.04, z + 0.014),
 		rot
 	)
 	block(body, "dog_tag", GOLD_TAG, v(0.05, 0.062, 0.014), v(0, y - 0.066, z - wide / 2 + 0.024))
@@ -153,10 +153,10 @@ local function pep(tint: string?): Millie.Millie
 	collar(body, tint, 0.205, 0.45, -0.25, 0.3)
 	local head: List = {}
 	block(head, "dog_head", fur, v(0.24, 0.2, 0.17), v(0, 0.61, -0.31))
-	block(head, "dog_face", fur, v(0.246, 0.19, 0.07), v(0, 0.605, -0.4))
-	block(head, "dog_stripe", white, v(0.06, 0.12, 0.012), v(0, 0.645, -0.437))
-	block(head, "dog_cheeks", white, v(0.2, 0.08, 0.05), v(0, 0.55, -0.425))
-	block(head, "dog_muzzle", white, v(0.14, 0.105, 0.12), v(0, 0.565, -0.49))
+	block(head, "dog_face", fur, v(0.246, 0.19, 0.07), v(0, 0.606, -0.4))
+	block(head, "dog_stripe", white, v(0.06, 0.12, 0.012), v(0, 0.645, -0.439))
+	block(head, "dog_cheeks", white, v(0.2, 0.08, 0.05), v(0, 0.555, -0.425))
+	block(head, "dog_muzzle", white, v(0.14, 0.105, 0.12), v(0, 0.569, -0.49))
 	block(head, "dog_snout", white, v(0.1, 0.078, 0.09), v(0, 0.565, -0.585))
 	block(head, "dog_nose", Millie.DARK, v(0.063, 0.045, 0.036), v(0, 0.595, -0.63))
 	eyes(head, 0.07, 0.65, -0.436, white)
@@ -184,7 +184,7 @@ local function pipa(tint: string?): Millie.Millie
 	block(body, "dog_body", c.fur, v(0.18, 0.25, 0.27), v(0, 0.52, -0.13))
 	block(body, "dog_waist", c.fur, v(0.13, 0.14, 0.28), v(0, 0.57, 0.12))
 	block(body, "dog_rump", c.fur, v(0.17, 0.19, 0.17), v(0, 0.55, 0.28))
-	block(body, "dog_blaze", c.pale, v(0.1, 0.16, 0.02), v(0, 0.48, -0.268))
+	block(body, "dog_blaze", c.pale, v(0.104, 0.16, 0.02), v(0, 0.48, -0.268))
 	for _, s in
 		{
 			{ 0.186, 0.17, 0.563, -0.2 },
@@ -202,8 +202,8 @@ local function pipa(tint: string?): Millie.Millie
 	collar(body, tint, 0.15, 0.68, -0.275, 0.45)
 	local head: List = {}
 	block(head, "dog_head", c.fur, v(0.17, 0.155, 0.17), v(0, 0.845, -0.35))
-	block(head, "dog_face", c.pale, v(0.174, 0.145, 0.06), v(0, 0.84, -0.44))
-	block(head, "dog_muzzle", c.pale, v(0.105, 0.085, 0.14), v(0, 0.81, -0.535))
+	block(head, "dog_face", c.pale, v(0.174, 0.145, 0.06), v(0, 0.843, -0.44))
+	block(head, "dog_muzzle", c.pale, v(0.105, 0.085, 0.14), v(0, 0.816, -0.535))
 	block(head, "dog_snout", c.pale, v(0.078, 0.064, 0.13), v(0, 0.803, -0.665))
 	block(head, "dog_nose", Millie.DARK, v(0.054, 0.04, 0.034), v(0, 0.825, -0.735))
 	eyes(head, 0.056, 0.875, -0.472, c.pale)
@@ -314,11 +314,11 @@ local function duna(tint: string?): Millie.Millie
 	block(body, "dog_patch", c.white, v(0.186, 0.07, 0.09), v(0, 0.553, 0.27))
 	block(body, "dog_patch", c.white, v(0.1, 0.012, 0.1), v(0, 0.582, 0.05))
 	block(body, "dog_neck", c.fur, v(0.115, 0.28, 0.12), v(0, 0.63, -0.27), v(-0.4, 0, 0))
-	block(body, "dog_bib", c.white, v(0.085, 0.24, 0.02), v(0, 0.61, -0.332), v(-0.4, 0, 0))
+	block(body, "dog_bib", c.white, v(0.085, 0.24, 0.02), v(0, 0.61, -0.338), v(-0.4, 0, 0))
 	collar(body, tint, 0.165, 0.62, -0.265, 0.4)
 	local head: List = {}
 	block(head, "dog_head", c.fur, v(0.185, 0.17, 0.16), v(0, 0.785, -0.33))
-	block(head, "dog_face", c.fur, v(0.19, 0.16, 0.065), v(0, 0.78, -0.42))
+	block(head, "dog_face", c.fur, v(0.19, 0.16, 0.065), v(0, 0.783, -0.42))
 	block(head, "dog_stripe", c.white, v(0.045, 0.11, 0.012), v(0, 0.81, -0.455))
 	block(head, "dog_muzzle", c.white, v(0.12, 0.095, 0.13), v(0, 0.745, -0.51))
 	block(head, "dog_snout", c.white, v(0.088, 0.07, 0.12), v(0, 0.74, -0.63))
@@ -466,7 +466,7 @@ local function tito(tint: string?): Millie.Millie
 	local head: List = {}
 	block(head, "dog_head", c.fur, v(0.21, 0.175, 0.16), v(0, 0.57, -0.2))
 	block(head, "dog_face", c.fur, v(0.2, 0.14, 0.04), v(0, 0.56, -0.29))
-	block(head, "dog_muzzle", c.pale, v(0.095, 0.07, 0.075), v(0, 0.525, -0.335))
+	block(head, "dog_muzzle", c.pale, v(0.095, 0.07, 0.075), v(0, 0.528, -0.335))
 	block(head, "dog_nose", Millie.DARK, v(0.045, 0.035, 0.028), v(0, 0.55, -0.375))
 	eyes(head, 0.062, 0.6, -0.312, c.pale)
 	local one, toe = leg(c.fur, c.white, 0.26, 0.046, 0.04)
@@ -505,8 +505,8 @@ local function perla(tint: string?): Millie.Millie
 	local head: List = {}
 	block(head, "dog_head", c.black, v(0.205, 0.175, 0.16), v(0, 0.68, -0.29))
 	block(head, "dog_face", c.black, v(0.2, 0.15, 0.055), v(0, 0.675, -0.38))
-	block(head, "dog_cheeks", c.tan, v(0.206, 0.07, 0.05), v(0, 0.63, -0.39))
-	block(head, "dog_stripe", c.white, v(0.045, 0.11, 0.012), v(0, 0.7, -0.412))
+	block(head, "dog_cheeks", c.tan, v(0.21, 0.07, 0.05), v(0, 0.633, -0.39))
+	block(head, "dog_stripe", c.white, v(0.045, 0.11, 0.012), v(0, 0.7, -0.414))
 	block(head, "dog_muzzle", c.tan, v(0.125, 0.09, 0.11), v(0, 0.64, -0.46))
 	block(head, "dog_snout", c.white, v(0.095, 0.07, 0.07), v(0, 0.637, -0.545))
 	block(head, "dog_nose", Millie.DARK, v(0.058, 0.043, 0.034), v(0, 0.665, -0.583))

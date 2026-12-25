@@ -1191,7 +1191,11 @@ goes to feel.
     (`buildings.luau`, `city.luau`, `placa.luau`, `streets.luau`,
     `street_props.luau` and `festive.luau`) and verified with `tools/render`
     on the intro keyframes. Also stepped chevron arm tips in
-    `src/client/loop_view.luau`.
+    `src/client/loop_view.luau`, separated the crossed football bands in
+    `src/client/football_view.luau`, stopped human back hair cleanly under
+    the crown in `src/client/pair_view.luau`, and cleared coplanar block
+    faces across all nine dogs (`src/client/breeds.luau`, guarded in
+    `tests/client/breeds_test.luau`).
 64. **Plain-English prompts for kids everywhere.** Santtu, 2026-12-25:
     renamed "Pica paret" / "la iaia" to "Red light, green light" /
     "Grandma" (with "One... two... three... FREEZE!" and "SAFE!" in
