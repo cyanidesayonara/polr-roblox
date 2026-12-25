@@ -24,7 +24,7 @@ local LINE_GAP = 0.4 -- m
 local LINE_HALF = 1.1 -- m either side of a lane
 local PAINT_Y = 0.04 -- m: over the plaça's own paint
 
-local WORDS = { "Un...", "dos...", "tres...", "PICA PARET!" }
+local WORDS = { "One...", "two...", "three...", "FREEZE!" }
 
 local SKIN = Color3.fromHex("#e8b996")
 local CARDIGAN = Color3.fromHex("#7a4a6e")
@@ -286,7 +286,7 @@ function WallView.receive(view: WallView, s: any, own: number): boolean
 				stamp(view, "CAUGHT! BACK YOU GO", UiKit.MAGENTA)
 				Sounds.play("knot")
 			elseif p.touched then
-				stamp(view, "PICA!", UiKit.SAFFRON)
+				stamp(view, "SAFE!", UiKit.SAFFRON)
 				Sounds.play("big_pickup")
 				touched = true
 			end

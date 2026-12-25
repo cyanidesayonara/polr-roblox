@@ -40,10 +40,10 @@ fill the places:
 - **Futbol a la plaça (Square football):** two teams, one big ball, two goals.
 - **La volta (The loop):** a race round the plaça while other dogs snag you on
   lampposts.
-- **Pica paret (Red light, green light):** walk your human to the wall and bark
-  him still before la iaia turns round.
-- **Tió de Nadal (the Christmas log):** bark by the log so he sings, then carry
-  the presents he drops to your human.
+- **Red light, green light (Pica paret):** walk your human to the wall and bark
+  him still before Grandma turns round.
+- **Christmas log (Tió de Nadal):** bark by the log so it drops gifts, then
+  carry them to your human.
 
 ## How it is built
 

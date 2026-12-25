@@ -123,7 +123,7 @@ function InviteCard.new(player_gui: Instance): InviteCard
 		CoPlay.close(view.card)
 		frame.Visible = false
 		local options = Instance.new("ExperienceInviteOptions")
-		options.PromptMessage = "Bring a dog to the plaça"
+		options.PromptMessage = "Bring a dog to the square"
 		pcall(function()
 			SocialService:PromptGameInvite(Players.LocalPlayer, options)
 		end)

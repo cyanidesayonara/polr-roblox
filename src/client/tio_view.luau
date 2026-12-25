@@ -16,7 +16,7 @@ local UiKit = require("./ui_kit")
 local TioView = {}
 
 -- His song, a line every quarter of the verse; the last is the call.
-local LINES = { "Tió, tió...", "bring torró...", "nuts and mató...", "TIÓ!" }
+local LINES = { "Log, log...", "drop some treats...", "gifts and sweets...", "PRESENTS!" }
 local STAMP_SECONDS = 1.6
 local CARRY_Y = 0.62 -- m: on a dog's back
 local BOB = 0.04 -- m
@@ -361,7 +361,7 @@ function TioView.receive(view: TioView, s: any, own: number): number
 	for _, g in s.given do
 		if g.id == own then
 			gave = if g.kind == "box" then TioRound.POINTS_BOX else TioRound.POINTS_TORRO
-			stamp(view, if g.kind == "box" then "A PRESENT! +3" else "TORRÓ! +1")
+			stamp(view, if g.kind == "box" then "A PRESENT! +3" else "TREAT! +1")
 			Sounds.play("big_pickup")
 		end
 	end

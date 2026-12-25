@@ -168,8 +168,11 @@ T.test("rounds turned off in Configs leave How to play", function()
 	T.ok(how ~= nil, "the menu opened")
 	how.Activated:Fire()
 	T.ok(Fake.shows(place.player_gui, "FETCH FRENZY"), "Fetch frenzy is listed")
-	T.ok(Fake.shows(place.player_gui, "TIÓ DE NADAL"), "the tió is listed")
-	T.ok(not Fake.shows(place.player_gui, "PICA PARET"), "Pica paret is off")
+	T.ok(Fake.shows(place.player_gui, "CHRISTMAS LOG"), "Christmas log is listed")
+	T.ok(
+		not Fake.shows(place.player_gui, "RED LIGHT, GREEN LIGHT"),
+		"Red light, green light is off"
+	)
 	T.ok(Fake.shows(place.player_gui, "SQUARE FOOTBALL"), "Square football is on")
 end)
 

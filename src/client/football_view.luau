@@ -74,7 +74,7 @@ function FootballView.new(world: Instance, player_gui: Instance): FootballView
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local gol = UiKit.text(
 		gui,
-		"GOL!",
+		"GOAL!",
 		UDim2.fromOffset(420, 140),
 		UDim2.fromScale(0.5, 0.3),
 		120,
@@ -127,7 +127,7 @@ end
 
 local function stamp(view: FootballView, team: number, own: boolean)
 	local label = view.gol
-	label.Text = if own then "GOL! YOURS!" else `GOL! {FootballRound.NAMES[team] or ""}`
+	label.Text = if own then "GOAL! YOURS!" else `GOAL! {FootballRound.NAMES[team] or ""}`
 	label.TextColor3 = if team == 2 then UiKit.TURQUOISE else UiKit.SAFFRON
 	label.Visible = true
 	label.Rotation = -12

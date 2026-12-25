@@ -1190,5 +1190,16 @@ goes to feel.
     joints and festive star bars. Fixed across `src/client/city/`
     (`buildings.luau`, `city.luau`, `placa.luau`, `streets.luau`,
     `street_props.luau` and `festive.luau`) and verified with `tools/render`
-    on the intro keyframes.
+    on the intro keyframes. Also stepped chevron arm tips in
+    `src/client/loop_view.luau`.
+64. **Plain-English prompts for kids everywhere.** Santtu, 2026-12-25:
+    renamed "Pica paret" / "la iaia" to "Red light, green light" /
+    "Grandma" (with "One... two... three... FREEZE!" and "SAFE!" in
+    `wall_view.luau`) and "Tió de Nadal" / "torró" / "mató" to "Christmas
+    log" / "Treat" across `round_card.luau`, `tag_view.luau`,
+    `tio_view.luau`, `main.client.luau`, `goals.luau`, `docs/launch/README.md`
+    and `README.md`; updated "GOL!" to "GOAL!" in `football_view.luau` and
+    "plaça" to "square" in `invite_card.luau`. Goal ids (`paret`, `tio`)
+    are unchanged so saved progress stays valid.
+
 
