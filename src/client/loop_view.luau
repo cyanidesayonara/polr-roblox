@@ -141,12 +141,12 @@ function LoopView.receive(view: LoopView, s: any, own: number, name: (id: number
 	end
 	if f.id == own then
 		stamp(view, `{ordinal(f.place)}!`, if f.place == 1 then UiKit.SAFFRON else UiKit.CORAL, 120)
-		Sounds.play("big_pickup")
+		Sounds.play("win")
 		return f.place
 	end
 	if f.place == 1 then
 		stamp(view, `{string.upper(name(f.id))} IS IN`, UiKit.CREAM, 64)
-		Sounds.play("pickup")
+		Sounds.play("point")
 	end
 	return 0
 end

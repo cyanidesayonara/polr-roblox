@@ -1352,7 +1352,7 @@ goes to feel.
     dig and sniff shows; the sign and the trail are the player's own. On
     screen only: `src/client/fetch_view.luau`, `dig_view.luau` and
     `scent.luau`, checked by `tests/client/feedback_test.luau`. Still open: a
-    scratching sound, and a look on a phone.
+    look on a phone.
 78. **Pigeons that look like pigeons.** Built 2026-12-26: Santtu took them for
     paper money, two flat grey slabs with a ball. They have a neck, a head
     that pecks, a beak, a tail, legs and wings that fold along the body on
@@ -1364,3 +1364,17 @@ goes to feel.
     the light row, a gold disc by whoever leads alone and gold on their name
     tag. A phone shows four, always with yours
     (`src/client/standings.luau`).
+80. **Sounds that sound like the thing.** Santtu, 2026-12-27: many sounded
+    like placeholders and some were annoying. They were: tags, wraps,
+    pickups, digs, knots, kicks and menu buttons were one "suction pop" at
+    different speeds. Now each event has its own clip: a slap, a zipping
+    strap, jaws, paws in soil, a rope, a beach ball, a real splash; points,
+    wins and buttons are soft tones; digging scratches; barks take turns
+    between four clips. All from Roblox's licensed library.
+    Measured in Studio, because an ear was not at hand: the old whistle put
+    99% of its energy at 3 to 4 kHz, where ears are most sensitive, and the
+    old splash and bark were 20 and 4 times quieter than the rest. Volumes
+    now even the clips out as a phone speaker plays them, above 400 Hz.
+    `src/client/sounds.luau`, checked by `tests/client/sounds_test.luau`.
+    Still open: Santtu's ear, and Millie's own bark, which the library
+    cannot stand in for well.

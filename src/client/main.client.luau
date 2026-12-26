@@ -692,7 +692,7 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 			local took = fetch_view.took[d.id]
 			if took then
 				PairView.say(v.pair, `Got a {took.kind}!`, 1.2)
-				Sounds.play(if took.dug then "unearth" else "pickup", d.pose.dog_at, d.id)
+				Sounds.play(if took.dug then "unearth" else "snatch", d.pose.dog_at, d.id)
 			end
 			local ev = fresh_fetch
 			if ev and ev.by == d.id then
@@ -704,7 +704,7 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 					elseif ev.kind == "ball" then "Ball! +1"
 					else "Bone! +1"
 				PairView.say(v.pair, word, 1.2)
-				Sounds.play(if ev.kind == "stick" then "big_pickup" else "pickup", d.pose.dog_at)
+				Sounds.play(if ev.kind == "stick" then "win" else "point", d.pose.dog_at)
 				PairView.burst(v.pair, SAFFRON, if ev.kind == "stick" then 26 else 16)
 			end
 		end

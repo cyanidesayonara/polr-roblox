@@ -381,7 +381,7 @@ local function dogs_page(m: Menu)
 		m.hooks.dog(),
 		function(name: string)
 			m.hooks.pick_dog(name)
-			Sounds.play("pickup")
+			Sounds.play("click")
 			Menu.set_open(m, false)
 		end
 	)
@@ -422,7 +422,7 @@ local function settings_page(m: Menu)
 	cycle_button(list, 1, "Sound", SOUND, s.sound, function(i)
 		s.sound = i
 		Sounds.set_gain(SOUND[i][2])
-		Sounds.play("pickup")
+		Sounds.play("click")
 	end)
 	cycle_button(list, 2, "Camera", CAMERA, s.camera, function(i)
 		s.camera = i

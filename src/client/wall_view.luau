@@ -284,10 +284,10 @@ function WallView.receive(view: WallView, s: any, own: number): boolean
 		if p.id == own then
 			if p.caught then
 				stamp(view, "CAUGHT! BACK YOU GO", UiKit.MAGENTA)
-				Sounds.play("knot")
+				Sounds.play("caught")
 			elseif p.touched then
 				stamp(view, "SAFE!", UiKit.SAFFRON)
-				Sounds.play("big_pickup")
+				Sounds.play("win")
 				touched = true
 			end
 		end

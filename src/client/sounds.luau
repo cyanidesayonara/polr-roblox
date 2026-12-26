@@ -1,9 +1,15 @@
 --!strict
--- The party's sound (BACKLOG item 37). Every sound comes from Roblox's
--- licensed library (Pro Sound Effects and APM Music), free in any
--- experience, so nothing is uploaded. Each is one row of LIBRARY: swapping
--- one, as Millie's own bark will be once Santtu records it, is a one-line
--- change.
+-- The party's sound (BACKLOG items 37 and 80). Every clip comes from
+-- Roblox's licensed library (Pro Sound Effects, APM Music and Roblox's own
+-- interface set), free in any experience, so nothing is uploaded. Each
+-- sound is one row of LIBRARY: swapping one, as Millie's own bark will be
+-- once Santtu records it, is a one-line change.
+--
+-- The volumes even the clips out: measured in Studio above 400 Hz, which is
+-- all a phone speaker plays, each comes out near 0.1 (the whistle half that).
+--
+-- What happens in the square is a recording of that thing: soil, water, a
+-- ball. What the game tells you (a point, a win, a button) is a soft tone.
 --
 -- Built on the audio API (AudioPlayer, Wire, AudioEmitter, AudioListener):
 -- a sound with a place plays from there and is heard from the camera, so a
@@ -18,104 +24,186 @@ export type Name =
 	"bark"
 	| "tag"
 	| "wrap"
-	| "pickup"
-	| "big_pickup"
+	| "snatch"
+	| "dig"
 	| "unearth"
+	| "point"
+	| "win"
 	| "knot"
 	| "splash"
+	| "kick"
+	| "caught"
+	| "drop"
 	| "whistle"
 	| "scores"
+	| "click"
 
 type Row = {
-	id: number, -- a Roblox library asset
-	what: string, -- its name in the library
+	clips: { number }, -- Roblox library assets; each play takes another
+	what: string, -- their name in the library
 	speed: number, -- playback speed, which also sets the pitch
-	volume: number,
+	volume: number, -- 0 to 10; the clips themselves differ tenfold
 	length: number, -- seconds at speed 1, until the clip has loaded
 	gap: number, -- least seconds between two plays from one source
+	from: number?, -- seconds of silence to skip at the clip's start
+	vary: number?, -- the pitch differs by up to this share each time
 }
 
 Sounds.LIBRARY = {
-	-- A stand-in until Millie's own bark: a short gruff bark, pitched up.
+	-- Stand-ins until Millie's own bark: short gruff barks, pitched up. The
+	-- library has no plain dog. They were recorded very quietly.
 	bark = {
-		id = 9113955372,
-		what = "Coyotes Gruff Barking 8 (Pro Sound Effects)",
+		clips = { 9113955372, 9113955728, 9113956187, 9113955093 },
+		what = "Coyotes Gruff Barking 8, 11, 13, 6 (Pro Sound Effects)",
 		speed = 1.25,
-		volume = 1.5, -- 0.7 was too quiet (PR 56 playtest)
-		length = 0.65,
+		volume = 5,
+		length = 0.7,
 		gap = 0.3,
+		vary = 0.04,
 	},
+	-- A slap on the back.
 	tag = {
-		id = 9119668978,
-		what = "Suction Pop 3 (Pro Sound Effects)",
+		clips = { 9120200599, 9120200453 },
+		what = "Towel Cracks Low Intensity 3, 1 (Pro Sound Effects)",
 		speed = 1,
-		volume = 1,
-		length = 0.46,
-		gap = 0.1,
-	},
-	wrap = {
-		id = 9119668978,
-		what = "Suction Pop 3 (Pro Sound Effects)",
-		speed = 0.7,
-		volume = 1.2,
-		length = 0.46,
-		gap = 0.1,
-	},
-	pickup = {
-		id = 9119668978,
-		what = "Suction Pop 3 (Pro Sound Effects)",
-		speed = 1.45,
-		volume = 0.9,
-		length = 0.46,
-		gap = 0.1,
-	},
-	big_pickup = {
-		id = 9040476898,
-		what = "Early Bird - Hit1 (APM Music)",
-		speed = 1,
-		volume = 0.8,
-		length = 2.63,
-		gap = 0.5,
-	},
-	unearth = {
-		id = 9119668978,
-		what = "Suction Pop 3 (Pro Sound Effects)",
-		speed = 0.85,
 		volume = 1.1,
-		length = 0.46,
+		length = 0.7,
 		gap = 0.1,
+		vary = 0.06,
+	},
+	-- The leash zips tight round someone's legs.
+	wrap = {
+		clips = { 9113215550 },
+		what = "Auto Seatbelt Movement 4 (Pro Sound Effects)",
+		speed = 1,
+		volume = 2,
+		length = 0.97,
+		gap = 0.1,
+		from = 0.08,
+		vary = 0.05,
+	},
+	-- Her jaws close on a treasure.
+	snatch = {
+		clips = { 9119055727, 9119057147 },
+		what = "Shark Bite Smaller Teeth Snaps 2, 18 (Pro Sound Effects)",
+		speed = 1,
+		volume = 0.4,
+		length = 0.33,
+		gap = 0.1,
+		vary = 0.08,
+	},
+	-- Paws in soil, slowed until it is soil: a hard scrape and a soft one,
+	-- a pair of strokes each (0.3 s, dog_motion.luau).
+	dig = {
+		clips = { 9119317644, 9119316977 },
+		what = "Snow Scrape Multiple Short Slides 11, 3 (Pro Sound Effects)",
+		speed = 0.75,
+		volume = 0.9,
+		length = 0.65,
+		gap = 0.28,
+		from = 0.08,
+		vary = 0.12,
+	},
+	-- Soil flies as the treasure comes out.
+	unearth = {
+		clips = { 9114116826 },
+		what = "Dirt Throw 2 (Pro Sound Effects)",
+		speed = 0.8,
+		volume = 0.4,
+		length = 1.26,
+		gap = 0.1,
+		from = 0.08,
+		vary = 0.08,
+	},
+	point = {
+		clips = { 15675059323 },
+		what = "Roblox_UI_Bright_Click (Roblox)",
+		speed = 1,
+		volume = 1.6,
+		length = 0.37,
+		gap = 0.1,
+	},
+	-- Yours only: a goal, a first place, a big stick, a present.
+	win = {
+		clips = { 1848317869 },
+		what = "Helping Hands - Mnemonic1B (APM Music)",
+		speed = 1,
+		volume = 0.5,
+		length = 5.08,
+		gap = 0.5,
 	},
 	knot = {
-		id = 9119668978,
-		what = "Suction Pop 3 (Pro Sound Effects)",
-		speed = 1.2,
-		volume = 0.9,
-		length = 0.46,
+		clips = { 9118717475 },
+		what = "Rope Impacts 4 (Pro Sound Effects)",
+		speed = 1,
+		volume = 0.5,
+		length = 2.04,
 		gap = 0.2,
+		from = 0.66,
+		vary = 0.06,
 	},
 	splash = {
-		id = 9125703162,
-		what = "Mud Puddle Splash Shallow Water Impacts Hits 19 (Pro Sound Effects)",
+		clips = { 9119481909 },
+		what = "Splash Thunking Impact 1 (Pro Sound Effects)",
+		speed = 1,
+		volume = 1.2,
+		length = 2.3,
+		gap = 0.5,
+		from = 0.05,
+		vary = 0.05,
+	},
+	-- The ball is a big soft one.
+	kick = {
+		clips = { 9113379681, 9113380306 },
+		what = "Beach Ball 1, 13 (Pro Sound Effects)",
+		speed = 1,
+		volume = 1.5,
+		length = 0.34,
+		gap = 0.1,
+		vary = 0.08,
+	},
+	caught = {
+		clips = { 15675081158 },
+		what = "Roblox_UI_Cute_Goodbye (Roblox)",
 		speed = 1,
 		volume = 1,
-		length = 0.81,
-		gap = 0.5,
+		length = 0.28,
+		gap = 0.3,
 	},
+	-- The Tió lets its presents go.
+	drop = {
+		clips = { 9119668978 },
+		what = "Suction Pop 3 (Pro Sound Effects)",
+		speed = 0.8,
+		volume = 0.9,
+		length = 0.47,
+		gap = 0.1,
+	},
+	-- Slowed and quiet: at full pitch all of a whistle sits where ears are
+	-- most sensitive.
 	whistle = {
-		id = 9117261163,
-		what = "Pealess Whistle Referee Fox 40 4 (Pro Sound Effects)",
-		speed = 1,
-		volume = 0.6,
-		length = 0.62,
+		clips = { 9117265190 },
+		what = "Pealess Whistle Referee Tornado 635 9 (Pro Sound Effects)",
+		speed = 0.75,
+		volume = 0.35,
+		length = 0.48,
 		gap = 1,
 	},
 	scores = {
-		id = 9045111746,
-		what = "Funky Escapade - Tag5 (APM Music)",
+		clips = { 9045119921 },
+		what = "Mascot Party - Mnemonic1 (APM Music)",
 		speed = 1,
-		volume = 0.6,
-		length = 3.55,
+		volume = 0.8,
+		length = 3.87,
 		gap = 1,
+	},
+	click = {
+		clips = { 15675037413 },
+		what = "Roblox_UI_Paper_Swipe (Roblox)",
+		speed = 1,
+		volume = 0.8,
+		length = 0.62,
+		gap = 0.05,
 	},
 } :: { [Name]: Row }
 
@@ -123,9 +211,12 @@ Sounds.LIBRARY = {
 -- from your own pair, the plaça is about 40 across.
 local FALLOFF = { [0] = 1, [20] = 1, [45] = 0.45, [80] = 0 }
 
+local CLIP_END = 60 -- s, past the end of every clip
+
 local output: AudioDeviceOutput? = nil
 local listener: AudioListener? = nil
-local templates: { [Name]: AudioPlayer } = {}
+local templates: { [Name]: { AudioPlayer } } = {}
+local turns: { [Name]: number } = {} -- which clip played last
 local last_played: { [string]: number } = {}
 -- The menu's sound setting: 1 on, 0.4 quiet, 0 off.
 local gain = 1
@@ -141,7 +232,7 @@ local function wire(from: Instance, to: Instance, parent: Instance)
 	w.Parent = parent
 end
 
--- Makes the output, the camera's listener and one loaded player per sound.
+-- Makes the output, the camera's listener and one loaded player per clip.
 -- Call once on the client.
 function Sounds.start()
 	local out = Instance.new("AudioDeviceOutput")
@@ -158,14 +249,16 @@ function Sounds.start()
 	folder.Parent = SoundService
 	local list: { Instance } = {}
 	for name, row in Sounds.LIBRARY do
-		local p = Instance.new("AudioPlayer")
-		p.Name = name
-		p.Asset = `rbxassetid://{row.id}`
-		p.PlaybackSpeed = row.speed
-		p.Volume = row.volume
-		p.Parent = folder
-		templates[name] = p
-		table.insert(list, p)
+		templates[name] = {}
+		for _, id in row.clips do
+			local p = Instance.new("AudioPlayer")
+			p.Name = name
+			p.Asset = `rbxassetid://{id}`
+			p.PlaybackRegion = NumberRange.new(row.from or 0, CLIP_END)
+			p.Parent = folder
+			table.insert(templates[name], p)
+			table.insert(list, p)
+		end
 	end
 	task.spawn(function()
 		pcall(function()
@@ -177,8 +270,11 @@ end
 -- Which sounds have loaded, for the agent-run Studio check.
 function Sounds.ready(): { [string]: boolean }
 	local out = {}
-	for name, p in templates do
-		out[name] = p.IsReady
+	for name, clips in templates do
+		out[name] = true
+		for _, p in clips do
+			out[name] = out[name] and p.IsReady
+		end
 	end
 	return out
 end
@@ -187,9 +283,9 @@ end
 -- dog barking every tick still barks at most every row.gap seconds. pitch:
 -- times the row's speed, for a dog's own bark.
 function Sounds.play(name: Name, at: Vector3?, source: (string | number)?, pitch: number?)
-	local template = templates[name]
+	local clips = templates[name]
 	local out = output
-	if template == nil or out == nil or gain <= 0 then
+	if clips == nil or out == nil or gain <= 0 then
 		return
 	end
 	local row = Sounds.LIBRARY[name]
@@ -199,9 +295,13 @@ function Sounds.play(name: Name, at: Vector3?, source: (string | number)?, pitch
 		return
 	end
 	last_played[key] = now
+	local turn = (turns[name] or 0) % #clips + 1
+	turns[name] = turn
+	local template = clips[turn]
 	local player = template:Clone()
 	player.Volume = row.volume * gain
-	local speed = row.speed * (pitch or 1)
+	local vary = row.vary or 0
+	local speed = row.speed * (pitch or 1) * (1 + vary * (2 * math.random() - 1))
 	player.PlaybackSpeed = speed
 	local holder: Instance
 	if at and listener then
