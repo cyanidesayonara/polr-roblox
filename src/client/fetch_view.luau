@@ -82,7 +82,7 @@ local function build(parent: Instance, id: number, kind: string, look: Treasures
 		disc.Shape = Enum.PartType.Cylinder
 		disc.Size = Vector3.new(0.03, wide, wide)
 		disc.Color = SAFFRON
-		disc.Material = Enum.Material.Neon
+		disc.Material = Enum.Material.SmoothPlastic
 		disc.Transparency = DISC_CLEAR
 		disc.Anchored = true
 		disc.CanCollide = false
