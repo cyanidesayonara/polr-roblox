@@ -15,10 +15,10 @@ on, so drop the line of any round in `RoundsOff` and mind the "seven".
 **Title:** Leash Fiesta: A Path of Leash Resistance Game (decision 18;
 Roblox accepted it on 2026-12-23).
 
-**Description** (drafted 2026-12-26 for Santtu to edit; the page was given
-the text before this one on 2026-12-22). 957 characters, as the page is said
-to take about 1,000. Only the first lines show at first, and Roblox asks for
-the genre and what the game is in the first sentence:
+**Description** (on the page since 2026-12-26, compared with Roblox's public
+game info that day). 909 characters, as the page is said to take about
+1,000. Only the first lines show at first, and Roblox asks for the genre and
+what the game is in the first sentence:
 
 > A party game where you are the dog. Your human is on the phone, and the
 > leash between you is a real rope.
@@ -44,10 +44,8 @@ the genre and what the game is in the first sentence:
 > Phone, tablet and computer.
 >
 > WASD or stick to run, Space or PLANT to plant, E or BARK to bark.
->
-> Early access. A Path of Leash Resistance game.
 
-Changed from the text on the page: it opens on the genre and the
+Changed from the text before it: it opens on the genre and the
 joke instead of the rules, has the words people search for (party game,
 minigames, friends), says "up to 8 players", counts the dogs and says there
 is nothing to buy. That last line has to go if a pass is ever sold (`Coats.PASS_ID`).
@@ -159,7 +157,7 @@ first take that "FREEZE!" and the like are in the picture.
 
 ## Waits on Santtu's yes
 
-- Put the new description on the page and upload the thumbnails.
+- Upload the thumbnails.
 - Nominate the game for Standout Games.
 - After a day live: the Referral Rewards banner and an invite notification
   string (item 28), the Configs keys (items 27 and 34) and the real-phone

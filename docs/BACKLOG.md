@@ -473,9 +473,9 @@ goes to feel.
     crossed by the fountain); bots rarely tangle for long, so the other
     two and the video are stand-ins until a session with people is
     recorded. A new description and promo text were drafted 2026-12-26
-    (`docs/launch/README.md`) for Santtu to edit. A new 14 s video, filmed in
-    Studio, is uploaded since 2026-12-26. Still open: the description on the
-    page and the thumbnails.
+    (`docs/launch/README.md`), and the description is on the page. A new 14 s
+    video, filmed in Studio, is uploaded since 2026-12-26. Still open: the
+    thumbnails.
 30. **Whirl push-out jumps.** Found 2026-12-15 while measuring item 25:
     during a whirl with the leash on a solid, a body can jump up to
     0.43 m in one tick (50 m/s) when it is pushed out, a visible pop. Done
