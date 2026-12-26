@@ -1258,3 +1258,9 @@ goes to feel.
     assets. Checked by `tests/client/soft_shadow_test.luau` and looked at
     in `tools/photo`, on a computer's screen and a phone's. Still open: the
     look and the frame rate in Studio, then on a phone.
+70. **Soft shadows for the rest.** Built 2026-12-26, so nothing floats next
+    to the dogs: the football, Grandma, the Christmas log and Tofu stand on
+    item 69's ovals too, two parts each. Tofu's stays on the paving when
+    she is up on a perch, as most perches are narrower than it. Checked by
+    `tests/client/soft_shadow_test.luau` and looked at close up with the
+    headless renderer. Still open: the look in Studio, with item 69's.

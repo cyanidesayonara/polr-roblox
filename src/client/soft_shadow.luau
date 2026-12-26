@@ -1,8 +1,8 @@
 --!strict
--- The soft dark spot under a dog or a human. Roblox's own sun shadows are
+-- The soft dark spot under a figure or the football. Roblox's own sun shadows are
 -- faint smudges at this scale and a figure without one seems to float, so
 -- each stands on two see-through ovals, the darker inside the wider.
--- src/client/pair_view.luau moves them with everything else.
+-- Each view moves its own with everything else it draws.
 local SoftShadow = {}
 
 local COLOR = Color3.fromHex("#14203d") -- the palette's navy: shade is never grey

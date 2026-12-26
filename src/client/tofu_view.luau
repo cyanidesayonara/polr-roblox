@@ -2,6 +2,7 @@
 -- Draws Tofu the cat (src/client/city/tofu.luau): sitting tall with her
 -- tail flicking, stretched out in a dart, or napping in her basket.
 local Piece = require("./city/piece")
+local SoftShadow = require("./soft_shadow")
 local Tofu = require("./city/tofu")
 
 local TofuView = {}
@@ -23,6 +24,7 @@ export type TofuView = {
 	eyes: { Held },
 	legs: { Held },
 	tail: { Held },
+	shade: { SoftShadow.Layer },
 	clock: number,
 	sit: number, -- 0 standing to 1 sitting
 	nap: number, -- 0 to 1
@@ -74,6 +76,7 @@ function TofuView.new(parent: Instance): TofuView
 		eyes = all(b.eyes),
 		legs = legs,
 		tail = all(b.tail),
+		shade = SoftShadow.new(folder, "cat_shade", 0.28, 0.6, 0),
 		clock = 0,
 		sit = 1,
 		nap = 0,
@@ -120,6 +123,9 @@ function TofuView.update(view: TofuView, dt: number, dogs: { vector }): (number?
 		* CFrame.new(0, (Tofu.HIP.y - SIT_DROP * view.sit) * SCALE, Tofu.HIP.z * SCALE)
 		* CFrame.Angles(SIT * view.sit + (if cat.up then 0.25 else 0), 0, 0)
 	put(view.body, hip)
+	-- Down on the paving, even when she is up: most perches are narrower
+	-- than it, and from there they hide it.
+	put(view.shade, SoftShadow.ground(v3(cat.at), view.yaw))
 	for i, h in view.legs do
 		local at = Tofu.LEGS[i]
 		local front = i <= 2

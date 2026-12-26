@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Sim = ReplicatedStorage:WaitForChild("Sim")
 local TioRound = require(Sim:WaitForChild("tio_round"))
 
+local SoftShadow = require("./soft_shadow")
 local Sounds = require("./sounds")
 local UiKit = require("./ui_kit")
 
@@ -104,6 +105,9 @@ local function build(model: Model): BasePart
 	local root = CFrame.new(at.x, 0, at.z) * CFrame.Angles(0, math.rad(225), 0)
 	local function put(p: BasePart, c: CFrame)
 		p.CFrame = root * c
+	end
+	for _, layer in SoftShadow.new(model, "tio_shade", 0.85, 1.4, 0) do
+		put(layer.part, layer.offset)
 	end
 	-- The log lies along local z, his face at -z.
 	put(
