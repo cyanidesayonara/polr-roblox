@@ -1266,4 +1266,6 @@ goes to feel.
     item 69's ovals too, two parts each. Tofu's stays on the paving when
     she is up on a perch, as most perches are narrower than it. Checked by
     `tests/client/soft_shadow_test.luau` and looked at close up with the
-    headless renderer. Still open: the look in Studio, with item 69's.
+    headless renderer. Seen in Studio 2026-12-26: under the ball as it
+    rolls, under Grandma and the log, and on the paving under Tofu on her
+    perch, in her jump and in her dart. Still open: a look on a phone.
