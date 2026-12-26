@@ -1340,3 +1340,26 @@ goes to feel.
     (`CityView.light`). In Studio the share of the picture at full
     brightness fell from about 60% to 1% at levels 1, 5 and 10, and from 21% to
     1% at 21. Still open: a look on a phone.
+77. **Digging and sniffing you can see.** Built 2026-12-26, after Santtu found
+    it hard to tell what a button did. By a mound, a sign over it says which
+    button digs and fills as she does; she turns to the mound and digs with
+    both front paws, soil flies out behind her, the mound shakes and sinks
+    and the treasure rises out of it. A bark puts her nose down at once and
+    draws a gold trail to what she smells, under a column of light; too soon
+    after the last, she says how many seconds are left. With a treasure in
+    her mouth the banner and her human both say where it goes. Every dog's
+    dig and sniff shows; the sign and the trail are the player's own. On
+    screen only: `src/client/fetch_view.luau`, `dig_view.luau` and
+    `scent.luau`, checked by `tests/client/feedback_test.luau`. Still open: a
+    scratching sound, and a look on a phone.
+78. **Pigeons that look like pigeons.** Built 2026-12-26: Santtu took them for
+    paper money, two flat grey slabs with a ball. They have a neck, a head
+    that pecks, a beak, a tail, legs and wings that fold along the body on
+    the ground and open to fly, in grey, white and brown
+    (`src/client/pigeon_view.luau`). The flock moves in one engine call and
+    costs no measurable time in Studio.
+79. **Who leads, while you play.** Built 2026-12-26: a list on the left in
+    every round, best first, with everyone's points (laps in The loop), yours
+    the light row, a gold disc by whoever leads alone and gold on their name
+    tag. A phone shows four, always with yours
+    (`src/client/standings.luau`).

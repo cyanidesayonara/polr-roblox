@@ -60,6 +60,7 @@ export type PairView = {
 	character: DogCharacter.Character,
 	still: number, -- s she has stood, for her habit
 	habit: number, -- how deep in it she is drawn, 0 to 1
+	work: DogMotion.Work,
 	neck: CFrame, -- her head turns about it
 	mouth: CFrame, -- the tip of her mouth, from her neck
 	head_at: CFrame, -- her neck as last drawn, her head turned
@@ -143,6 +144,9 @@ local SPEECH_PX = 26
 local NAME_PX, NAME_LEAST = 13, 10
 
 local function speech_size(label: TextLabel, k: number)
+	local room = Instance.new("UIPadding")
+	room.PaddingLeft, room.PaddingRight = UDim.new(0, 7 * k), UDim.new(0, 7 * k)
+	room.Parent = label
 	local fit = Instance.new("UITextSizeConstraint")
 	fit.MaxTextSize = math.floor(SPEECH_PX * k)
 	fit.Parent = label
@@ -438,6 +442,7 @@ function PairView.new(
 		character = DogCharacter.of(breed or "Millie"),
 		still = 0,
 		habit = 0,
+		work = { dig = 0, sniff = 0 },
 		neck = neck,
 		mouth = neck:Inverse() * at(Breeds.mouth(shape)),
 		head_at = neck,
@@ -497,6 +502,9 @@ export type Pose = {
 	tug_state: number,
 	flung: boolean,
 	stopped: boolean?,
+	digs: boolean?,
+	sniffs: boolean?,
+	calls: boolean?, -- the human wants what she carries
 }
 
 local function flat_step(prev: Vector3?, now: Vector3, dt: number): number
@@ -547,14 +555,13 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		* CFrame.new(0, gait.lift, 0)
 		* CFrame.Angles(gait.pitch, 0, gait.roll)
 	-- Her habit, while she stands with nothing to do.
-	view.still = if pose.planted or dog_run > STILL then 0 else view.still + dt
+	local works = pose.planted or pose.sniffs or dog_run > STILL
+	view.still = if works then 0 else view.still + dt
 	local drop = if pose.planted then HABIT_DROP else HABIT_RATE
 	view.habit += (DogCharacter.depth(view.still) - view.habit) * (1 - math.exp(-drop * dt))
 	-- One over the other while she drops the habit to plant.
 	local poses = {}
-	if gait.brace > 0.01 then
-		table.insert(poses, DogMotion.braced(gait.brace))
-	end
+	DogMotion.work(poses, view.work, gait.brace, pose.digs, pose.sniffs, view.clock, dt)
 	if view.habit > 0.01 then
 		table.insert(poses, DogCharacter.pose(view.character.habit, view.habit, view.clock))
 	end
@@ -688,6 +695,7 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		then "Whoa!"
 		elseif SAYS[pose.tug_state] then SAYS[pose.tug_state]
 		elseif pose.stopped then "Huh?"
+		elseif pose.calls then "Over here!"
 		else nil
 	view.human_bubble.Visible = says ~= nil
 	view.human_bubble.Text = says or ""
@@ -717,6 +725,11 @@ end
 function PairView.set_name(view: PairView, text: string)
 	view.name_label.Text = text
 	view.name_label.Visible = #text > 0
+end
+
+-- Gold for whoever leads the round.
+function PairView.set_lead(view: PairView, on: boolean)
+	view.name_label.TextColor3 = if on then SAFFRON else INK
 end
 
 -- Hides the name and the speech (the title's flyover, where they covered the
