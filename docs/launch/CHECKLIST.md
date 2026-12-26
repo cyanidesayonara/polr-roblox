@@ -93,6 +93,8 @@ something that takes a day.
       the way to pull a round that breaks after launch. "" turns all
       rounds back on.
     - `BotLevel` (string): "auto".
+    Later, to try on a phone: `FigureShadows` (boolean), false to spare the
+    dogs and humans their sun shadows if frames drop (BACKLOG item 71).
 12. **The content questionnaire** (Creator Hub, the experience,
     Audience or Maturity): answers in `README.md`, "Maturity
     questionnaire". Tió de Nadal is the family version: dogs sing and he

@@ -1269,3 +1269,17 @@ goes to feel.
     headless renderer. Seen in Studio 2026-12-26: under the ball as it
     rolls, under Grandma and the log, and on the paving under Tofu on her
     perch, in her jump and in her dart. Still open: a look on a phone.
+71. **A switch for the figures' sun shadows.** Built 2026-12-26: up to 40
+    parts of every pair cast a shadow of the sun that hardly shows (item
+    67), and with item 69's ovals they may not be needed. The
+    `FigureShadows` Configs key, or Net's attribute in Studio, turns them
+    off live, pair by pair; unset, nothing changes.
+    `tools/studio/shadow_cost.luau` measures both kinds of shadow in Studio
+    (docs/TOOLING.md). Checked by `tests/tools/shadow_cost_test.luau` and
+    `tests/scenario/client_game_test.luau`. Measured in Studio 2026-12-26
+    (Tag, four pairs, a laptop): in the half of the
+    run where the graphics quality held still, 60 frames a second as built,
+    60 without the figures' sun shadows and 58 without the ovals. The sun
+    shadows added about 2 of 109 shadow draw calls; what either costs is
+    lost in the noise. The switch works live. Still open: the same on a
+    phone, then decide which stays on.

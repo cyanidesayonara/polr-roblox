@@ -444,9 +444,23 @@ local function display_name(uid: number): string
 	return ""
 end
 
-local function new_pair(uid: number, color: Color3): PairView.PairView
-	return PairView.new(workspace, color, display_name(uid), winter_wear, dog_of(uid))
+-- Net's FigureShadows attribute, when false, spares the dogs and humans
+-- their sun shadows (src/server/analytics.luau sets it live from Configs).
+local function sun_shadows(): boolean
+	return Net:GetAttribute("FigureShadows") ~= false
 end
+
+local function new_pair(uid: number, color: Color3): PairView.PairView
+	local pair = PairView.new(workspace, color, display_name(uid), winter_wear, dog_of(uid))
+	PairView.set_sun_shadows(pair, sun_shadows())
+	return pair
+end
+
+Net:GetAttributeChangedSignal("FigureShadows"):Connect(function()
+	for _, v in views do
+		PairView.set_sun_shadows(v.pair, sun_shadows())
+	end
+end)
 
 -- Where every dog was last drawn, by player id, for the winner's moment.
 local dog_at: { [number]: Vector3 } = {}
