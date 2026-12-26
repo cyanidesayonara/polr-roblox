@@ -216,6 +216,20 @@ does not throttle when hot, and its GPU is a laptop's; so the soak judges
 counts and growth, which carry over, and the baseline phone's 15 minutes
 (Santtu) stays the check for heat and real frame rate.
 
+### What the shadows cost
+
+`tools/studio/shadow_cost.luau` compares the game as built, without the
+dogs' and humans' sun shadows and without the soft ovals under them
+(BACKLOG items 69 to 71). Run it like the soak, on a cool laptop with the
+game view in front: `return Cost.start()` appended, then after a minute
+`return Cost.report()`. The three take turns four times, so a laptop that
+warms up weighs on all alike. Tested in
+`tests/tools/shadow_cost_test.luau`.
+
+On a phone, the published game's `FigureShadows` Configs key (a boolean)
+turns the figures' sun shadows off and on live; in Studio, Net's attribute
+of the same name does.
+
 ## The leash lab
 
 Every scripted leash scenario (`tests/lib/leash_scenario.luau`: heel,

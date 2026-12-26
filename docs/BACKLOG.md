@@ -1264,3 +1264,12 @@ goes to feel.
     she is up on a perch, as most perches are narrower than it. Checked by
     `tests/client/soft_shadow_test.luau` and looked at close up with the
     headless renderer. Still open: the look in Studio, with item 69's.
+71. **A switch for the figures' sun shadows.** Built 2026-12-26: up to 40
+    parts of every pair cast a shadow of the sun that hardly shows (item
+    67), and with item 69's ovals they may not be needed. The
+    `FigureShadows` Configs key, or Net's attribute in Studio, turns them
+    off live, pair by pair; unset, nothing changes.
+    `tools/studio/shadow_cost.luau` measures both kinds of shadow in Studio
+    (docs/TOOLING.md). Checked by `tests/tools/shadow_cost_test.luau` and
+    `tests/scenario/client_game_test.luau`. Still open: measure in Studio
+    and on a phone, then decide which stays on.

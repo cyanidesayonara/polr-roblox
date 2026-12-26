@@ -68,6 +68,7 @@ export type PairView = {
 	human: { Piece },
 	dog_shade: { SoftShadow.Layer },
 	human_shade: { SoftShadow.Layer },
+	casters: { BasePart }, -- the parts that cast the sun's shadow
 	human_head: BasePart,
 	human_legs: { { part: BasePart, shoe: BasePart, hip: Vector3, sign: number } },
 	human_arm_l: BasePart,
@@ -426,6 +427,12 @@ function PairView.new(
 		wear_on(folder, human, wear.human)
 	end
 	local human_bubble, name_label = human_overhead(head, display_name or "")
+	local casters = {}
+	for _, d in folder:GetDescendants() do
+		if d:IsA("BasePart") and d.CastShadow then
+			table.insert(casters, d)
+		end
+	end
 	folder.Parent = parent
 	return {
 		folder = folder,
@@ -446,6 +453,7 @@ function PairView.new(
 		human = human,
 		dog_shade = dog_shade,
 		human_shade = human_shade,
+		casters = casters,
 		human_head = head,
 		human_legs = human_legs,
 		human_arm_l = human_arm_l,
@@ -702,6 +710,13 @@ function PairView.set_tags(view: PairView, on: boolean)
 	for _, label in { view.name_label, view.dog_bubble } do
 		local gui = label.Parent :: BillboardGui
 		gui.Enabled = on
+	end
+end
+
+-- Whether the pair casts the sun's shadows; the soft ones stay either way.
+function PairView.set_sun_shadows(view: PairView, on: boolean)
+	for _, p in view.casters do
+		p.CastShadow = on
 	end
 end
 
