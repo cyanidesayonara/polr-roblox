@@ -968,8 +968,9 @@ goes to feel.
     the fountain's rim and the plaça behind. `tools/icon_wordmark.py` sets LEASH FIESTA over
     it in Bricolage Grotesque (OFL, fetched, not in the repo). Checked by
     eye at 512, 150, 100 and 50 px. Open: the series line is left off at
-    icon size (docs/SERIES.md asks for it near the title); nothing is
-    uploaded.
+    icon size (docs/SERIES.md asks for it near the title). Both were taken
+    again in Studio on 2026-12-27, closer to Millie, to match the
+    thumbnails.
 52. **How to play and Goals follow the rounds that are on.** Item 50's
     gap, closed 2026-12-21: the server publishes the rounds it plays as
     Net's `RoundsOn` ("Fetch,Tag,..."; a locked round alone; Tangle and

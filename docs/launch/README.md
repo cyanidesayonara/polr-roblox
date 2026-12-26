@@ -89,22 +89,21 @@ Drafts for Santtu, 2026-12-26. Nothing is posted.
 
 ## Icon
 
-Two 512 by 512 drafts, from the headless renderer with the wordmark set
-over it (`lune run tools/icon`, then `tools/icon_wordmark.py`, which
-says where to get the font):
+Two, 512 by 512, photographed in Studio on 2026-12-27 with the game's own
+figures, plaça and light, with the wordmark set over them
+(`tools/icon_wordmark.py`, which says where to get the font):
 
 | File | Shows | When |
 |---|---|---|
 | `icon.png` | Millie planted on the plaça's paving, her red leash up to your human on the phone; LEASH FIESTA above | All year |
 | `icon-christmas.png` | The same with her hat, his beanie and scarf and the plaça's lights | Until Reis (6 January) |
 
-Both read at 100 px. The figures are stand-ins built from
-`src/client/pair_view.luau`'s numbers, and the renderer is not Roblox's
-lighting, so a capture of the same pose from Studio would be truer; the
-lettering follows docs/SERIES.md (Bricolage Grotesque, the leash red and
-the ink, cream rim, brown drop, a slight upward tilt) but leaves off the
-series line, which cannot be read at icon size. Santtu's call whether
-that is allowed.
+Both read at 100 px. In the plain one a sliver of the fountain that showed
+behind her ear is painted over with the wall beside it. The lettering
+follows docs/SERIES.md (Bricolage Grotesque, the leash red and the ink,
+cream rim, brown drop, a slight upward tilt) but leaves off the series line,
+which cannot be read at icon size. `lune run tools/icon` still draws a
+version of the scene without Studio, as the first icons were.
 
 ## Thumbnails
 
