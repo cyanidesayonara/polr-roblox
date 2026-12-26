@@ -70,9 +70,10 @@ end
 
 -- From the back of her collar to his hand.
 local back = -vector.normalize(DOG_FACING)
+local grip = PairView.grip(pair)
 Staging.leash(
 	stage,
-	{ DOG_AT + vector.create(0, 0.56, 0) - back * 0.16, HAND },
+	{ DOG_AT + vector.create(0, 0.56, 0) - back * 0.16, vector.create(grip.X, grip.Y, grip.Z) },
 	LEASH_SAG,
 	Millie.COLLAR
 )

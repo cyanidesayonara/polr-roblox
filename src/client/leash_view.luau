@@ -5,7 +5,8 @@ local LeashView = {}
 
 local WIDTH = 0.07
 -- The sim clips the leash inside the dog, at one height for all of them.
--- Drawn, it ends at her own collar, and this many points ease up to it.
+-- Drawn, it ends at her own collar, and this many points ease up to it; so
+-- does its other end to your human's hand (leash_arm.luau).
 local EASED = 6
 
 export type LeashView = { attachments: { Attachment }, beams: { Beam } }
@@ -43,14 +44,20 @@ function LeashView.set_color(view: LeashView, color: Color3)
 	end
 end
 
--- clip: where it clips to her collar, on screen; points are left alone.
-function LeashView.update(view: LeashView, points: { Vector3 }, clip: Vector3)
-	local off = clip - points[1]
+-- clip: where it clips to her collar, on screen, and grip: the hand that
+-- holds it; points are left alone.
+function LeashView.update(view: LeashView, points: { Vector3 }, clip: Vector3, grip: Vector3)
+	local last = #view.attachments
+	local off, held = clip - points[1], grip - points[last]
 	for i, a in view.attachments do
 		local p = points[i]
 		if i <= EASED then
 			local t = 1 - (i - 1) / EASED
 			p += off * (t * t * (3 - 2 * t))
+		end
+		if last - i < EASED then
+			local t = 1 - (last - i) / EASED
+			p += held * (t * t * (3 - 2 * t))
 		end
 		a.Position = p
 	end

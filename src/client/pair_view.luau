@@ -4,12 +4,13 @@
 -- earned (src/client/breeds.luau), her collar in the pair's color; she
 -- squats when she plants, and looks about when she stands. The human is the
 -- series' default "him" (brown hair, blue shirt, slate trousers, off-white
--- sneakers), eyes on the phone, the leash reel where the sim holds it.
+-- sneakers), eyes on the phone, the leash in his left hand.
 -- Bubbles over their heads say what the leash conversation is doing.
 local Breeds = require("./breeds")
 local DogCharacter = require("./dog_character")
 local Millie = require("./millie")
 local CityPiece = require("./city/piece")
+local LeashArm = require("./leash_arm")
 local SoftShadow = require("./soft_shadow")
 local WinterWear = require("./winter_wear")
 
@@ -86,6 +87,8 @@ export type PairView = {
 	dog_yaw: number?, -- where she is drawn facing
 	dog_phase: number,
 	human_phase: number,
+	arm_turn: number?, -- where round him his leash hand is drawn
+	grip: Vector3, -- that hand, as last drawn
 	last_dog: Vector3?,
 	last_human: Vector3?,
 	was_planted: boolean,
@@ -394,7 +397,7 @@ function PairView.new(
 	end
 	local human_legs = { human_leg("human_leg_l", -0.11, 1), human_leg("human_leg_r", 0.11, -1) }
 	local human_shade = SoftShadow.new(folder, "human_shade", HUMAN_FOOTING.X, HUMAN_FOOTING.Z, 0)
-	-- The leash's reel, where the sim holds the leash.
+	-- The leash's reel, in his left hand.
 	local hand = part(folder, "human_reel", NAVY, Vector3.new(0.14, 0.14, 0.14), Enum.PartType.Ball)
 	local dust = emitter(
 		dog_body,
@@ -471,6 +474,8 @@ function PairView.new(
 		dog_yaw = nil,
 		dog_phase = 0,
 		human_phase = 0,
+		arm_turn = nil,
+		grip = Vector3.zero,
 		last_dog = nil,
 		last_human = nil,
 		was_planted = false,
@@ -643,21 +648,19 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		move(leg.part, hip * CFrame.new(0, -0.42, 0))
 		move(leg.shoe, hip * CFrame.new(0, -0.8, -0.04))
 	end
-	local arm_swing = -math.sin(view.human_phase) * math.rad(20) * human_walk
-	move(
-		view.human_arm_l,
-		human_cf
-			* CFrame.new(-0.3, 1.38, 0)
-			* CFrame.Angles(arm_swing, 0, 0)
-			* CFrame.new(0, -0.24, 0)
-	)
+	local reel = frame(pose.human_at, pose.human_facing):PointToObjectSpace(pose.hand)
+	view.arm_turn = LeashArm.step(view.arm_turn, reel.X, reel.Z, dt)
+	local arm, grip =
+		LeashArm.pose(view.arm_turn :: number, math.sin(view.human_phase) * human_walk)
+	view.grip = human_cf * grip
+	move(view.human_arm_l, human_cf * arm)
 	local phone_pitch = if pose.stopped or pose.flung then math.rad(-5) else math.rad(-30)
 	move(
 		view.human_phone,
 		human_cf * CFrame.new(0.18, 1.4, -0.28) * CFrame.Angles(phone_pitch, 0, 0)
 	)
 
-	move(view.hand, CFrame.new(pose.hand))
+	move(view.hand, CFrame.new(view.grip))
 	workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	-- Tactile dust while sprinting, brake puff on plant, whoosh trail while flung.
 	view.dust.Rate = if dog_run > 0.6 then 12 else 0
@@ -724,6 +727,11 @@ end
 function PairView.clip(view: PairView): Vector3
 	local band = view.collar[1]
 	return band.CFrame * Vector3.new(0, 0, band.Size.Z / 2)
+end
+
+-- Where your human holds the leash, as last drawn.
+function PairView.grip(view: PairView): Vector3
+	return view.grip
 end
 
 -- The tip of her mouth as last drawn, facing where she looks: what she

@@ -701,7 +701,7 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 		end
 		PairView.update(v.pair, d.pose, dt)
 		FetchView.hold(fetch_view, d.id, PairView.mouth(v.pair))
-		LeashView.update(v.leash, d.rope, PairView.clip(v.pair))
+		LeashView.update(v.leash, d.rope, PairView.clip(v.pair), PairView.grip(v.pair))
 		if d.own then
 			focus_dog, focus_human = d.pose.dog_at, d.pose.human_at
 			-- Seconds from this client starting to its own pair on screen

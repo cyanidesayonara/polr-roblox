@@ -73,7 +73,8 @@ function Staging.pair(stage: Stage, look: Look): (vector, vector)
 		}, STEP)
 	end
 	local clip = PairView.clip(view)
-	return vector.create(clip.X, clip.Y, clip.Z), hand
+	local grip = PairView.grip(view)
+	return vector.create(clip.X, clip.Y, clip.Z), vector.create(grip.X, grip.Y, grip.Z)
 end
 
 -- A leash through points, hanging sag meters at the middle of each stretch.

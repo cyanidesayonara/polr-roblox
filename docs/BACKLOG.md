@@ -1287,3 +1287,14 @@ goes to feel.
     lost in the noise. The switch works live. Settled 2026-12-26 (Santtu):
     both shadows stay on, so there is no key in Configs. The switch stays,
     for a phone that runs slow or hot. Still open: a look on a phone.
+72. **A hand on the leash, clean hats.** Built 2026-12-26, after Santtu saw
+    both in the Studio thumbnails. The sim holds the leash at a point 45 cm
+    round your human (`HumanSim.hand`), where his arm never went: in bot
+    rounds the ball hung a median 54 cm from his arm as he walked and 75 cm
+    as he was thrown. Now his left arm reaches round to the leash's side
+    and the leash's last points ease up to that hand
+    (`src/client/leash_arm.luau`); the sim is untouched and he has no more
+    parts. Checked by `tests/client/leash_arm_test.luau`. The pairs' hats
+    and scarves and the log's hat are plain now: Roblox's Fabric drew the
+    white trims dark gray. Still open: a look on a phone; Grandma's
+    clothes and the log's blanket are Fabric and as muddy.
