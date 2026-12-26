@@ -1,8 +1,8 @@
 # Launch kit (BACKLOG item 29)
 
-Everything here is a draft for Santtu. Nothing has been uploaded or
-published: each step below that touches Roblox needs his yes, and he does
-it in the Creator Hub himself.
+Drafts for Santtu. The game is live (early access, 16+); what here is not
+on its page yet is listed at the end. Each step below that touches
+Roblox needs Santtu's yes, and happens in the Creator Hub.
 
 ## Metadata
 
@@ -10,27 +10,26 @@ Search is semantic and a mismatch between the page and the game causes
 bounces (docs/research/roblox-party-game-lessons.md, lesson 13), so this
 describes only what is in the game. Updated 2026-12-21 for the Christmas
 early access (`CHECKLIST.md`): the round list must match the rounds left
-on, so drop the line of any round in `RoundsOff`.
+on, so drop the line of any round in `RoundsOff` and mind the "seven".
 
 **Title:** Leash Fiesta: A Path of Leash Resistance Game (decision 18;
 Roblox accepted it on 2026-12-23).
 
-**Short description (first lines, which show on the game page):**
+**Description** (drafted 2026-12-26 for Santtu to edit; the page was given
+the text before this one on 2026-12-22). 957 characters, as the page is said
+to take about 1,000. Only the first lines show at first, and Roblox asks for
+the genre and what the game is in the first sentence:
 
-> You are a dog on a leash, and your human is on the other end. Run, plant
-> your paws and whirl round lampposts in a sunny Barcelona plaça, in quick
-> party rounds that change every few minutes. Early access.
-
-**Full description** (under 900 characters: the page is said to take about
-1,000):
-
-> You are a dog on a leash, and your human is on the other end. Run,
-> plant your paws and whirl round lampposts in a sunny Barcelona plaça
-> (square). The leash is a real rope: it wraps, tangles and pulls.
+> A party game where you are the dog. Your human is on the phone, and the
+> leash between you is a real rope.
 >
-> Quick rounds, and you vote for the next one:
+> Run, plant your paws and whirl your human round a lamppost in a sunny
+> Barcelona plaça (square). Your leash wraps, tangles and pulls, and so does
+> everyone else's.
 >
-> - Fetch frenzy: dig up bones and bring them home
+> Seven quick minigames, and you vote for the next one:
+>
+> - Fetch frenzy: dig up bones and carry them home
 > - Tag: touch a dog, or wrap your leash round their human
 > - Tangle: more knots, more points
 > - Square football: two teams, one big ball
@@ -38,13 +37,20 @@ Roblox accepted it on 2026-12-23).
 > - Red light, green light: freeze when Grandma looks
 > - Christmas log: bark by the log, then grab the presents
 >
-> Finish goals to earn new dogs and collars. Bot dogs fill the plaça
-> when it is quiet. Invite a friend and you both get the Friend collar.
+> You start as Millie. Finish goals to earn eight more dogs. There is
+> nothing to buy.
 >
-> WASD or stick to run, Space or PLANT to plant, E or BARK to bark.
+> Play with friends, up to 8 players. Bots fill the square when it is quiet.
 > Phone, tablet and computer.
 >
+> WASD or stick to run, Space or PLANT to plant, E or BARK to bark.
+>
 > Early access. A Path of Leash Resistance game.
+
+Changed from the text on the page: it opens on the genre and the
+joke instead of the rules, has the words people search for (party game,
+minigames, friends), says "up to 8 players", counts the dogs and says there
+is nothing to buy. That last line has to go if a pass is ever sold (`Coats.PASS_ID`).
 
 **Genre:** Party and casual, with minigames as the subgenre if the
 Creator Hub list offers it. Check the current list when publishing, as the
@@ -59,6 +65,29 @@ violence beyond cartoon tag (dogs touch each other), no blood, no crude
 humor, no romance, no gambling or paid random items, no free-form user
 content beyond Roblox chat, and one fixed-price cosmetic pass hook that is
 off (`Coats.PASS_ID = 0`). Expect the Minimal rating.
+
+## Promo text
+
+Drafts for Santtu, 2026-12-26. Nothing is posted.
+
+**One line** (a link, a bio, the caption of the new video):
+
+> You are a dog. Your human is on the phone. Whirl them round a lamppost.
+
+**A post, for friends:**
+
+> I made a Roblox game. You are a dog, your human is on the phone and the
+> leash between you is a real rope that wraps round lampposts, benches and
+> other people. Seven quick party rounds in a sunny Barcelona square, on
+> phone or computer. It is early access, free and 16+ for now.
+
+**What is new** (all of it live since 2026-12-26):
+
+> - Leashes are solid and easy to follow
+> - What your dog picks up stays in her mouth
+> - Bones, balls and big sticks look worth digging for
+> - Warmer, calmer light over the square
+> - Dogs and humans stand on soft shadows
 
 ## Icon
 
@@ -102,35 +131,36 @@ before judging it, as the personalization needs that long.
 
 ## Gameplay video
 
-`out/launch/gameplay-draft.mp4` (30 s, 1920x1080, no sound, not in git):
-two takes of bots-only play with the same follow camera. It is a draft.
-Studio's recorder drops frames (418 of about 1,000 in one take), the camera
-is a stand-in for a director, and bots do not show off whirls and wraps the
-way players do. For the real one, record a session with people at full
-frame rate, for example with the Roblox client's own recorder, and keep it
-to what a player sees.
+`out/launch/gameplay-2.mp4` (14 s, 1920x1080, 60 frames a second, no sound,
+not in git), uploaded by Santtu on 2026-12-26. Five shots of bots playing:
+a whirl round a lamppost (Tag), a bone dug up and carried home (Fetch
+frenzy), four leashes in a knot (Tangle), a goal (Square football) and
+"FREEZE!" (Red light, green light). It replaces the first one of the same
+day, which had the see-through leashes.
 
-## How the old captures and the video were made
+Roblox takes 3 video uploads a month and a rejected one counts: 1 is left
+until 2027-01-25.
 
-1. `rojo build` a place, Play solo in Studio (three bots join).
-2. Hide the HUD and Roblox's core UI from the client.
-3. Bind a render step after the camera rig that frames the two pairs
-   nearest each other (preferring pairs whose leashes cross) from a low
-   three-quarter view, 7 to 16 m back.
-4. Record 30 s takes with the Studio MCP server's `video_capture`; the
-   files land in `%LOCALAPPDATA%\Roblox\tmp-capture-storage\mcp`.
-5. Pull stills and cut the video with ffmpeg:
-   `crop=1536:864:0:64,scale=1920:1080:flags=lanczos`.
+## How the video was made
 
-The recorder stopped answering after four takes (request timeouts) until
-Studio was restarted.
+The kit is in `out/film2/` on Santtu's laptop, not in git. It copies the
+game, plays bots-only rounds from fixed seeds one film frame at a time, puts
+the camera on rails and hides the interface.
+
+1. Find moments in the rounds without Studio, then look at each shot with
+   the headless renderer until the framing is right.
+2. Play one shot at a time in Studio, each film frame drawn twice, while
+   ffmpeg records the window. A strip under the picture carries the frame's
+   number, so a missing frame shows. A shot takes about 15 s of play.
+3. Keep one picture for each film frame, crop to 16:9 and join the shots.
+
+The renderer does not draw the words over people's heads, so check in the
+first take that "FREEZE!" and the like are in the picture.
 
 ## Waits on Santtu's yes
 
-- Settle the title.
-- Publish the place, upload the thumbnails and the video, and fill in the
-  description, genre, devices and maturity questionnaire.
-- Nominate the game for Standout Games once it is live.
+- Put the new description on the page and upload the thumbnails.
+- Nominate the game for Standout Games.
 - After a day live: the Referral Rewards banner and an invite notification
   string (item 28), the Configs keys (items 27 and 34) and the real-phone
   soak (item 26).
