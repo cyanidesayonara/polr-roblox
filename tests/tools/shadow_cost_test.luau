@@ -31,6 +31,9 @@ T.test("each kind of shadow is told by what leaving it out saves", function()
 	local said = table.concat(Cost.judge(samples(gpu, 200)), "\n")
 	T.ok(string.find(said, "sun shadows cost 1.50 ms", 1, true), said)
 	T.ok(string.find(said, "the ovals cost too little to tell", 1, true), said)
+	gpu["no ovals"] = 5.2 -- slower without them can only be noise
+	said = table.concat(Cost.judge(samples(gpu, 200)), "\n")
+	T.ok(string.find(said, "the ovals cost too little to tell", 1, true), said)
 end)
 
 T.test("a Studio in the background, or a run cut short, gives no verdict", function()
@@ -47,6 +50,17 @@ T.test("a Studio slowed down by a hot laptop gives no verdict", function()
 	local said = table.concat(Cost.judge(samples(gpu, 100, 5)), "\n")
 	T.ok(string.find(said, "not measured: 5 frames a second", 1, true), said)
 	T.ok(not string.find(said, "too little to tell", 1, true), said)
+end)
+
+T.test("a graphics quality still climbing gives no verdict", function()
+	local gpu = { ["as built"] = 4.5, ["no sun shadows"] = 3.0, ["no ovals"] = 4.4 }
+	local run = samples(gpu, 200, 60, 105)
+	for i = 1, #Cost.LOOKS do
+		run[i].shadow_calls = 0
+	end
+	local said = table.concat(Cost.judge(run), "\n")
+	T.ok(string.find(said, "quality was still moving (0 to 105", 1, true), said)
+	T.ok(not string.find(said, "ms a frame", 1, true), said)
 end)
 
 T.test("it says when no sun shadow was drawn to measure", function()

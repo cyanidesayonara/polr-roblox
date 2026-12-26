@@ -222,7 +222,9 @@ counts and growth, which carry over, and the baseline phone's 15 minutes
 dogs' and humans' sun shadows and without the soft ovals under them
 (BACKLOG items 69 to 71). Run it like the soak, on a cool laptop with the
 game view in front: `return Cost.start()` appended, then after a minute
-`return Cost.report()`. The three take turns four times, so a laptop that
+`return Cost.report()`. Let Play run about 40 s first: Studio's automatic
+graphics quality climbs that long, and the report refuses a run it moved
+in, or one a hot laptop slowed down. The three take turns four times, so a laptop that
 warms up weighs on all alike. Tested in
 `tests/tools/shadow_cost_test.luau`.
 

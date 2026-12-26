@@ -22,6 +22,10 @@ Cost.DRAWN_MIN = 60
 -- frames a second with the graphics chip slowed down), and its times say
 -- nothing of the shadows.
 Cost.FPS_MIN = 30
+-- Studio's automatic graphics quality climbs for half a minute or so after
+-- Play (2026-12-26: from 0 to 105 shadow draw calls), and samples from both
+-- sides of a step do not compare. This far apart, the run is not settled.
+Cost.DRIFT = 1.5
 -- Below this a difference in the graphics chip's time is noise.
 Cost.GPU_NOISE_MS = 0.2
 
@@ -91,6 +95,24 @@ function Cost.judge(samples: { Sample }): { string }
 		)
 		return lines
 	end
+	local least, highest = math.huge, 0
+	for _, s in samples do
+		if s.look == "as built" then
+			least = math.min(least, s.shadow_calls)
+			highest = math.max(highest, s.shadow_calls)
+		end
+	end
+	if highest > math.max(least, 1) * Cost.DRIFT then
+		table.insert(
+			lines,
+			string.format(
+				"not measured: Studio's graphics quality was still moving (%.0f to %.0f shadow draw calls), run it again",
+				least,
+				highest
+			)
+		)
+		return lines
+	end
 	if of["as built"].shadow_calls < 1 then
 		table.insert(
 			lines,
@@ -101,7 +123,7 @@ function Cost.judge(samples: { Sample }): { string }
 		local ms = of["as built"].gpu_ms - of[pick[1]].gpu_ms
 		table.insert(
 			lines,
-			if math.abs(ms) < Cost.GPU_NOISE_MS
+			if ms < Cost.GPU_NOISE_MS -- quicker with it on is noise too
 				then `{pick[2]} cost too little to tell`
 				else string.format("%s cost %.2f ms a frame", pick[2], ms)
 		)

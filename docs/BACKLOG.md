@@ -1276,5 +1276,10 @@ goes to feel.
     off live, pair by pair; unset, nothing changes.
     `tools/studio/shadow_cost.luau` measures both kinds of shadow in Studio
     (docs/TOOLING.md). Checked by `tests/tools/shadow_cost_test.luau` and
-    `tests/scenario/client_game_test.luau`. Still open: measure in Studio
-    and on a phone, then decide which stays on.
+    `tests/scenario/client_game_test.luau`. Measured in Studio 2026-12-26
+    (Tag, four pairs, a laptop): in the half of the
+    run where the graphics quality held still, 60 frames a second as built,
+    60 without the figures' sun shadows and 58 without the ovals. The sun
+    shadows added about 2 of 109 shadow draw calls; what either costs is
+    lost in the noise. The switch works live. Still open: the same on a
+    phone, then decide which stays on.
