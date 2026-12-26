@@ -10,8 +10,8 @@ local COLOR = Color3.fromHex("#14203d") -- the palette's navy: shade is never gr
 -- see-through, and how high its middle lies. All over the paint each round
 -- puts on the stones, whose highest tops out at 0.052 m (loop_view.luau).
 local LAYERS = {
-	{ scale = 1.25, clear = 0.7, y = 0.056 },
-	{ scale = 0.8, clear = 0.55, y = 0.062 },
+	{ scale = 1.25, clear = 0.78, y = 0.056 },
+	{ scale = 0.8, clear = 0.66, y = 0.062 },
 }
 local THICK = 0.004 -- m
 
