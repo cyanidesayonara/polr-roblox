@@ -473,8 +473,9 @@ goes to feel.
     crossed by the fountain); bots rarely tangle for long, so the other
     two and the video are stand-ins until a session with people is
     recorded. A new description and promo text were drafted 2026-12-26
-    (`docs/launch/README.md`) for Santtu to edit. Still open: putting them
-    on the page, the thumbnails and a new video.
+    (`docs/launch/README.md`) for Santtu to edit. A new 14 s video, filmed in
+    Studio, is uploaded since 2026-12-26. Still open: the description on the
+    page and the thumbnails.
 30. **Whirl push-out jumps.** Found 2026-12-15 while measuring item 25:
     during a whirl with the leash on a solid, a body can jump up to
     0.43 m in one tick (50 m/s) when it is pushed out, a visible pop. Done
@@ -1115,9 +1116,9 @@ goes to feel.
     changes (a new round, your turn at being it, la iaia looking), and the
     goals chip is gone from phones; the menu has the count.
     Untried on a real phone.
-    Still open: the launch video shows the old Millie and needs a Studio
-    session (the thumbnails: item 59). The parts' cost on a
-    phone needs the soak (item 26).
+    The video of 2026-12-26 shows her as she is now (item 29). Still open:
+    the thumbnails (item 59), and the parts' cost on a phone, which needs
+    the soak (item 26).
 57. **Nine dogs.** Built 2026-12-22, at Santtu's ask (decision 16):
     `src/client/breeds.luau` has Pipa, Mochi, Bruna, Tito, Perla and Duna
     from PoLR 1 and Pep the corgi and Lola the bichon from PoLR 2's sheet, 31 to 43 parts
