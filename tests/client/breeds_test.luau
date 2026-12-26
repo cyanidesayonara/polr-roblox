@@ -122,17 +122,19 @@ T.test("each dog's leash is drawn to her own collar, and its human end is left a
 		Fake.run(place, 4)
 		local collar, best = nil, math.huge
 		local clip = nil
-		for _, a in place.workspace.Terrain:GetChildren() do
-			if a.Name ~= "leash_1" then
+		for _, leash in place.workspace:GetChildren() do
+			if leash.Name ~= "Leash" then
 				continue
 			end
+			local first = leash:GetChildren()[1]
+			local start = first.CFrame.Position - first.CFrame.RightVector * (first.Size.X / 2)
 			for _, pair in place.workspace:GetChildren() do
 				local band = pair.Name == "Pair" and pair:FindFirstChild("dog_collar")
 				local breed = band and pair:FindFirstChild("dog_stripe")
 				if band and (name == "Tito" or breed) then
-					local d = (band.CFrame.Position - a.Position).Magnitude
+					local d = (band.CFrame.Position - start).Magnitude
 					if d < best then
-						collar, best, clip = band, d, a
+						collar, best, clip = band, d, first
 					end
 				end
 			end
@@ -145,16 +147,14 @@ end)
 T.test("a leash is solid: nothing shows through what pulls", function()
 	local place = Fake.game({ net_attributes = { Round = "Fetch" } })
 	Fake.run(place, 2)
-	local beams = 0
-	for _, b in place.workspace:GetDescendants() do
-		if b.ClassName == "Beam" then
-			beams += 1
-			for _, k in b.Transparency.Keypoints do
-				T.eq(k.Value, 0, `{b:GetFullName()} is see-through`)
-			end
+	local links = 0
+	for _, p in place.workspace:GetDescendants() do
+		if p.Name == "leash_link" then
+			links += 1
+			T.eq(p.Transparency, 0, `{p:GetFullName()} is see-through`)
 		end
 	end
-	T.ok(beams > 0, "there are leashes to look at")
+	T.ok(links > 0, "there are leashes to look at")
 end)
 
 local function face_overlap(a: { vector }, b: { vector }, n: vector): number

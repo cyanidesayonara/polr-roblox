@@ -570,7 +570,7 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 			local color = if d.own then own_coat else seat_color(d.seat)
 			v = {
 				pair = new_pair(d.id, color),
-				leash = LeashView.new(#d.rope, color),
+				leash = LeashView.new(color),
 				seat = d.seat,
 			}
 			views[d.id] = v
@@ -701,7 +701,7 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 		end
 		PairView.update(v.pair, d.pose, dt)
 		FetchView.hold(fetch_view, d.id, PairView.mouth(v.pair))
-		LeashView.update(v.leash, d.rope, PairView.clip(v.pair), PairView.grip(v.pair))
+		LeashView.update(v.leash, d.rope, PairView.clip(v.pair), PairView.grip(v.pair), dt)
 		if d.own then
 			focus_dog, focus_human = d.pose.dog_at, d.pose.human_at
 			-- Seconds from this client starting to its own pair on screen

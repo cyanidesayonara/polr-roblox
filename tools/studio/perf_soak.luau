@@ -24,10 +24,11 @@ Perf.BUDGET = {
 	growth_mb = 50,
 	-- What each pair draws. Parts in its Pair folder: 54 to 66 by breed, 65
 	-- to 77 in winter clothes (2026-12-26, tests/client/pair_parts_test.luau).
-	-- Leash beams (in Terrain) 23 and particle emitters 3, measured at four
-	-- pairs in Studio (2026-12-15).
+	-- Leash links (in its Leash folder) 66, though a short leash shows few of
+	-- them (src/client/leash_view.luau). Particle emitters 3, measured at
+	-- four pairs in Studio (2026-12-15).
 	parts_per_pair = 80,
-	beams_per_pair = 30,
+	links_per_pair = 70,
 	emitters_per_pair = 4,
 }
 Perf.MAX_PAIRS = 8
@@ -51,7 +52,7 @@ export type Sample = {
 	lua_mb: number,
 	pairs: number,
 	parts: number,
-	beams: number,
+	links: number,
 	emitters: number,
 	scene_parts: number, -- parts outside the pairs: the map and the treasures
 }
@@ -87,7 +88,7 @@ function Perf.judge(samples: { Sample }, budget: typeof(Perf.BUDGET)?): ({ strin
 	local last = samples[#samples]
 	local most = { draw_calls = 0, triangles = 0, pairs = 0, scene_parts = 0 }
 	local frames = {}
-	local per = { parts = 0, beams = 0, emitters = 0 }
+	local per = { parts = 0, links = 0, emitters = 0 }
 	for _, s in samples do
 		most.pairs = math.max(most.pairs, s.pairs)
 		most.scene_parts = math.max(most.scene_parts, s.scene_parts)
@@ -122,9 +123,9 @@ function Perf.judge(samples: { Sample }, budget: typeof(Perf.BUDGET)?): ({ strin
 	table.insert(
 		summary,
 		string.format(
-			"per pair: %.1f parts, %.1f beams, %.1f emitters",
+			"per pair: %.1f parts, %.1f links, %.1f emitters",
 			per.parts,
-			per.beams,
+			per.links,
 			per.emitters
 		)
 	)
@@ -160,7 +161,7 @@ function Perf.judge(samples: { Sample }, budget: typeof(Perf.BUDGET)?): ({ strin
 			string.format("memory grew %.0f MB, over %d: a leak?", growth, b.growth_mb)
 		)
 	end
-	for _, k in { "parts", "beams", "emitters" } do
+	for _, k in { "parts", "links", "emitters" } do
 		local cap = (b :: any)[`{k}_per_pair`]
 		if per[k] > cap then
 			table.insert(issues, string.format("%.1f %s a pair, over %d", per[k], k, cap))
@@ -211,12 +212,13 @@ local function store(): StringValue
 end
 
 local function count(): (number, number, number, number, number)
-	local parts, beams, emitters, scene_parts = 0, 0, 0, 0
+	local parts, links, emitters, scene_parts = 0, 0, 0, 0
 	local pairs_drawn = 0
 	-- PairView puts each pair's folder, named Pair, in the workspace, and
-	-- LeashView its beams in Terrain: the only beams there are.
+	-- LeashView its links in one named Leash.
 	for _, c in workspace:GetChildren() do
 		local mine = c:IsA("Folder") and c.Name == "Pair"
+		local leash = c:IsA("Folder") and c.Name == "Leash"
 		if mine then
 			pairs_drawn += 1
 		end
@@ -224,21 +226,21 @@ local function count(): (number, number, number, number, number)
 			if d:IsA("BasePart") then
 				if mine then
 					parts += 1
+				elseif leash then
+					links += 1
 				else
 					scene_parts += 1
 				end
-			elseif d:IsA("Beam") then
-				beams += 1
 			elseif d:IsA("ParticleEmitter") and mine then
 				emitters += 1
 			end
 		end
 	end
-	return parts, beams, emitters, scene_parts, pairs_drawn
+	return parts, links, emitters, scene_parts, pairs_drawn
 end
 
 local function sample(t0: number, frame_ms: number, fps: number): Sample
-	local parts, beams, emitters, scene_parts, pairs_drawn = count()
+	local parts, links, emitters, scene_parts, pairs_drawn = count()
 	return {
 		t = os.clock() - t0,
 		draw_calls = Stats.SceneDrawcallCount
@@ -255,7 +257,7 @@ local function sample(t0: number, frame_ms: number, fps: number): Sample
 		lua_mb = Stats:GetMemoryUsageMbForTag(Enum.DeveloperMemoryTag.LuaHeap),
 		pairs = pairs_drawn,
 		parts = parts,
-		beams = beams,
+		links = links,
 		emitters = emitters,
 		scene_parts = scene_parts,
 	}

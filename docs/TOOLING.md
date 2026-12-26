@@ -194,7 +194,7 @@ soak (BACKLOG item 26), run the same way:
    `return Perf.start(15)` appended in place of its last line. It samples
    every 5 s in the background: draw calls and triangles (scene, shadows
    and UI), the slowest frame since the last sample, total memory and the
-   Lua heap, the parts, beams and particle emitters for each pair drawn,
+   Lua heap, the parts, leash links and particle emitters for each pair drawn,
    and the map's other parts. In the background Studio draws almost
    nothing, so the soak takes the highest draw calls and triangles of any
    sample: keep Studio's game view in front for a minute or two of it.
@@ -208,8 +208,8 @@ The budget is in `Perf.BUDGET`, its rules tested under Lune in
 triangles (Roblox's example budget for a baseline device), eight pairs
 at the cost per pair measured must stay under the draw calls too, memory
 may grow at most 50 MB from the first minute to the last, and per pair
-the parts, beams and emitters stay under their caps (at most 77, 23 and 3,
-capped at 80, 30 and 4). `tests/client/pair_parts_test.luau` counts every
+the parts, leash links and emitters stay under their caps (at most 77, 66 and 3,
+capped at 80, 70 and 4). `tests/client/pair_parts_test.luau` counts every
 dog's parts in winter clothes against the cap.
 
 Studio is not the phone. Its memory holds client and server together, it

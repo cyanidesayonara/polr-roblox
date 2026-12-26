@@ -326,7 +326,8 @@ local function lamppost(list: List, s: SolidLike, lamps: { vector })
 	local c, h = s.center, s.half
 	local r = h.x
 	local top = c.y + h.y
-	Piece.post(list, s.id .. "_foot", c.x, 0, c.z, r + 0.08, 0.35, Palette.iron_green, "Metal")
+	-- Its foot is slim enough for a leash wound at the sim's radius to show.
+	Piece.post(list, s.id .. "_foot", c.x, 0, c.z, r + 0.03, 0.35, Palette.iron_green, "Metal")
 	Piece.post(list, s.id .. "_shaft", c.x, 0.35, c.z, r, top - 0.35, Palette.iron_green, "Metal")
 	Piece.post(list, s.id .. "_ring", c.x, 1.6, c.z, r + 0.04, 0.1, Palette.iron_green, "Metal")
 	-- Above head height: arms and three lanterns, modernista style.

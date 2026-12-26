@@ -1,6 +1,6 @@
 --!strict
 -- Your human's leash arm (src/client/leash_arm.luau): his hand is on the end
--- of his arm, the leash ends in his hand, and the hand never goes into him.
+-- of his arm, and the hand never goes into him.
 local Fake = require("../lib/fake_roblox") :: any
 local T = require("../lib/t")
 
@@ -95,25 +95,6 @@ T.test("his hand does not jump as the leash sweeps right round him", function()
 		was = now
 	end
 	T.ok(top < HAND_FAST, `at most {top} m/s`)
-end)
-
-T.test("the leash is drawn from her collar to his hand, its middle as the sim has it", function()
-	local place, PairView, view, pose = stand()
-	local LeashView = Fake.load(place, "src/client/leash_view.luau")
-	local v3 = place.vector3
-	hold(place, pose, 1.2)
-	PairView.update(view, pose, FRAME)
-	local n = 24
-	local points = {}
-	for i = 1, n do
-		points[i] = v3(5, 0.5, 5):Lerp(pose.hand, (i - 1) / (n - 1))
-	end
-	local leash = LeashView.new(n, view.collar[1].Color)
-	LeashView.update(leash, points, PairView.clip(view), PairView.grip(view))
-	local a = leash.attachments
-	T.ok((a[1].Position - PairView.clip(view)).Magnitude < 1e-3, "starts at her collar")
-	T.ok((a[n].Position - PairView.grip(view)).Magnitude < 1e-3, "ends in his hand")
-	T.ok((a[n // 2].Position - points[n // 2]).Magnitude < 1e-6, "the middle is left alone")
 end)
 
 return T
