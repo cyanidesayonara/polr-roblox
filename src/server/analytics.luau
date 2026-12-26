@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Net = ReplicatedStorage:WaitForChild("Net")
 local Sim = ReplicatedStorage:WaitForChild("Sim")
 local Funnel = require(Sim:WaitForChild("funnel"))
 local PartyHost = require(Sim:WaitForChild("party_host"))
@@ -113,6 +114,18 @@ local function knobs_of(snapshot: any): PartyHost.Knobs
 	return k :: PartyHost.Knobs
 end
 
+-- The FigureShadows key, true or false, goes to every client as Net's
+-- attribute of the same name (src/client/main.client.luau): a way to try
+-- the frame rate without the figures' sun shadows on a real phone, live.
+local function share_look(snapshot: any)
+	local ok, v = pcall(function()
+		return snapshot:GetValue("FigureShadows")
+	end)
+	if ok and typeof(v) == "boolean" then
+		Net:SetAttribute("FigureShadows", v)
+	end
+end
+
 -- Reads Configs now and whenever they are published again; nothing set
 -- keeps the game's own values. Without Configs (Studio, or an unpublished
 -- place) it says so once and the game plays as written.
@@ -125,6 +138,7 @@ function Analytics.watch_configs(host: PartyHost.PartyHost)
 		return
 	end
 	PartyHost.tune(host, knobs_of(snapshot))
+	share_look(snapshot)
 	local function say_rounds_off()
 		local off = table.concat(PartyHost.off_list(host), ", ")
 		print(`analytics: rounds off: {if off == "" then "none" else off}`)
@@ -136,6 +150,7 @@ function Analytics.watch_configs(host: PartyHost.PartyHost)
 		end)
 		if refreshed then
 			PartyHost.tune(host, knobs_of(snapshot))
+			share_look(snapshot)
 			say_rounds_off()
 		end
 	end)

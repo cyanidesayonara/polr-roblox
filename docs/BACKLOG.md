@@ -1249,3 +1249,40 @@ goes to feel.
     `tests/client/treasures_test.luau` and `tests/sim/fetch_host_test.luau`.
     Seen in Studio 2026-12-26: at most 0.22 m from a nose over 564 frames
     of carrying, at 58 frames a second. Still open: a look on a phone.
+69. **Soft shadows under dogs and humans.** Built 2026-12-26: Roblox draws
+    the sun's shadows, but at this scale they are faint smudges (Studio,
+    2026-12-26; softer or harder ones and darker ambient light hardly
+    helped), so figures seemed to float. `src/client/soft_shadow.luau`
+    puts two see-through navy ovals under each, the darker inside the
+    wider, sized to each dog's stance. They lie over the rounds' paint and
+    stay flat when she squats or her human flies. Four parts more a pair,
+    casting no shadow and moved in the pair's one `BulkMoveTo`; no uploaded
+    assets. Checked by `tests/client/soft_shadow_test.luau` and looked at
+    in `tools/photo`, on a computer's screen and a phone's. Seen in Studio
+    2026-12-26, on a computer's screen and a simulated Galaxy A06: the first
+    mix (0.7 and 0.55 see-through) showed its rims, so both ovals are
+    lighter now, in two even steps. No flicker over the paint, no shine.
+    Still open: the frame rate, then a look on a phone.
+70. **Soft shadows for the rest.** Built 2026-12-26, so nothing floats next
+    to the dogs: the football, Grandma, the Christmas log and Tofu stand on
+    item 69's ovals too, two parts each. Tofu's stays on the paving when
+    she is up on a perch, as most perches are narrower than it. Checked by
+    `tests/client/soft_shadow_test.luau` and looked at close up with the
+    headless renderer. Seen in Studio 2026-12-26: under the ball as it
+    rolls, under Grandma and the log, and on the paving under Tofu on her
+    perch, in her jump and in her dart. Still open: a look on a phone.
+71. **A switch for the figures' sun shadows.** Built 2026-12-26: up to 40
+    parts of every pair cast a shadow of the sun that hardly shows (item
+    67), and with item 69's ovals they may not be needed. The
+    `FigureShadows` Configs key, or Net's attribute in Studio, turns them
+    off live, pair by pair; unset, nothing changes.
+    `tools/studio/shadow_cost.luau` measures both kinds of shadow in Studio
+    (docs/TOOLING.md). Checked by `tests/tools/shadow_cost_test.luau` and
+    `tests/scenario/client_game_test.luau`. Measured in Studio 2026-12-26
+    (Tag, four pairs, a laptop): in the half of the
+    run where the graphics quality held still, 60 frames a second as built,
+    60 without the figures' sun shadows and 58 without the ovals. The sun
+    shadows added about 2 of 109 shadow draw calls; what either costs is
+    lost in the noise. The switch works live. Settled 2026-12-26 (Santtu):
+    both shadows stay on, so there is no key in Configs. The switch stays,
+    for a phone that runs slow or hot. Still open: a look on a phone.

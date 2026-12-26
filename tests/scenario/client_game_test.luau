@@ -229,6 +229,40 @@ T.test("dressed for Christmas only while the lights are up", function()
 	T.eq(part(own_pair(off), "hat_trim"), nil, "no hat in summer")
 end)
 
+T.test("FigureShadows in Configs takes the figures' sun shadows off and back, live", function()
+	local configs: { [string]: any } = { FigureShadows = false }
+	local place = Fake.game({ configs = configs })
+	local function casting(): (number, number)
+		local n, ovals = 0, 0
+		for _, f in place.workspace:GetChildren() do
+			if f.Name == "Pair" then
+				for _, d in f:GetDescendants() do
+					if d:IsA("BasePart") then
+						n += if d.CastShadow then 1 else 0
+						ovals += if string.match(d.Name, "_shade$") then 1 else 0
+					end
+				end
+			end
+		end
+		return n, ovals
+	end
+	Fake.run(place, 2)
+	T.eq(pairs_in(place), 4, "four pairs")
+	local n, ovals = casting()
+	T.eq(n, 0, "no figure casts one")
+	T.eq(ovals, 16, "the soft ones stay")
+	configs.FigureShadows = true
+	place.config_snapshot.UpdateAvailable:Fire()
+	Fake.run(place, 0.1)
+	n = casting()
+	T.ok(n > 60, `they are back ({n} parts)`)
+	T.ok(n < 4 * 40, `and only the parts that had one ({n})`)
+
+	local plain = Fake.game({})
+	Fake.run(plain, 0.5)
+	T.eq(plain.net:GetAttribute("FigureShadows"), nil, "unset, nothing changes")
+end)
+
 T.test("idle past AwaySeconds a bot walks the dog; a key takes her back", function()
 	local place = Fake.game({ net_attributes = { AwaySeconds = 20 } })
 	Fake.run(place, 22)

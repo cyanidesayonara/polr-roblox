@@ -10,6 +10,7 @@ local Breeds = require("./breeds")
 local DogCharacter = require("./dog_character")
 local Millie = require("./millie")
 local CityPiece = require("./city/piece")
+local SoftShadow = require("./soft_shadow")
 local WinterWear = require("./winter_wear")
 
 local UiKit = require("./ui_kit")
@@ -40,6 +41,11 @@ local SHADOW_LEAST = 0.14 -- m along its longest side, for a part to cast one
 local STILL = 0.05 -- the share of a run under which she stands
 local HABIT_RATE = 12 -- 1/s, how fast she drops her habit to move
 
+-- Their footing for the soft shadow: hers reaches this far past her hips,
+-- side to side and end to end; his is the same for every human.
+local PAST_HIPS = Vector3.new(0.3, 0, 0.45)
+local HUMAN_FOOTING = Vector3.new(0.8, 0, 0.7)
+
 type Piece = { part: BasePart, offset: CFrame }
 
 export type PairView = {
@@ -60,6 +66,9 @@ export type PairView = {
 	dog_ears: { { pieces: { Piece }, hinge: CFrame } },
 	dog_tail: { { part: BasePart, long: number, curl: number } },
 	human: { Piece },
+	dog_shade: { SoftShadow.Layer },
+	human_shade: { SoftShadow.Layer },
+	casters: { BasePart }, -- the parts that cast the sun's shadow
 	human_head: BasePart,
 	human_legs: { { part: BasePart, shoe: BasePart, hip: Vector3, sign: number } },
 	human_arm_l: BasePart,
@@ -320,6 +329,14 @@ function PairView.new(
 			phase = if i == 1 or i == 4 then 0 else math.pi,
 		})
 	end
+	local front, back = shape.hips[1], shape.hips[3]
+	local dog_shade = SoftShadow.new(
+		folder,
+		"dog_shade",
+		2 * math.max(math.abs(front.x), math.abs(back.x)) + PAST_HIPS.X,
+		back.z - front.z + PAST_HIPS.Z,
+		(front.z + back.z) / 2
+	)
 	local dog_tail = {}
 	for _, t in shape.tail do
 		table.insert(
@@ -376,6 +393,7 @@ function PairView.new(
 		}
 	end
 	local human_legs = { human_leg("human_leg_l", -0.11, 1), human_leg("human_leg_r", 0.11, -1) }
+	local human_shade = SoftShadow.new(folder, "human_shade", HUMAN_FOOTING.X, HUMAN_FOOTING.Z, 0)
 	-- The leash's reel, where the sim holds the leash.
 	local hand = part(folder, "human_reel", NAVY, Vector3.new(0.14, 0.14, 0.14), Enum.PartType.Ball)
 	local dust = emitter(
@@ -409,6 +427,12 @@ function PairView.new(
 		wear_on(folder, human, wear.human)
 	end
 	local human_bubble, name_label = human_overhead(head, display_name or "")
+	local casters = {}
+	for _, d in folder:GetDescendants() do
+		if d:IsA("BasePart") and d.CastShadow then
+			table.insert(casters, d)
+		end
+	end
 	folder.Parent = parent
 	return {
 		folder = folder,
@@ -427,6 +451,9 @@ function PairView.new(
 		dog_ears = dog_ears,
 		dog_tail = dog_tail,
 		human = human,
+		dog_shade = dog_shade,
+		human_shade = human_shade,
+		casters = casters,
 		human_head = head,
 		human_legs = human_legs,
 		human_arm_l = human_arm_l,
@@ -590,6 +617,11 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		tail_cf *= CFrame.new(0, 0, t.long)
 	end
 
+	local dog_ground = SoftShadow.ground(pose.dog_at, yaw)
+	for _, layer in view.dog_shade do
+		move(layer.part, dog_ground * layer.offset)
+	end
+
 	local human_walk = if pose.flung or pose.stopped then 0 else math.clamp(human_speed / 1.4, 0, 1)
 	view.human_phase += dt * (3 + 7 * human_walk)
 	local human_bob = math.abs(math.sin(view.human_phase)) * 0.025 * human_walk
@@ -599,6 +631,11 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	end
 	for _, piece in view.human do
 		move(piece.part, human_cf * piece.offset)
+	end
+	local faces = pose.human_facing
+	local human_ground = SoftShadow.ground(pose.human_at, math.atan2(-faces.X, -faces.Z))
+	for _, layer in view.human_shade do
+		move(layer.part, human_ground * layer.offset)
 	end
 	for _, leg in view.human_legs do
 		local swing = math.sin(view.human_phase) * leg.sign * math.rad(24) * human_walk
@@ -673,6 +710,13 @@ function PairView.set_tags(view: PairView, on: boolean)
 	for _, label in { view.name_label, view.dog_bubble } do
 		local gui = label.Parent :: BillboardGui
 		gui.Enabled = on
+	end
+end
+
+-- Whether the pair casts the sun's shadows; the soft ones stay either way.
+function PairView.set_sun_shadows(view: PairView, on: boolean)
+	for _, p in view.casters do
+		p.CastShadow = on
 	end
 end
 

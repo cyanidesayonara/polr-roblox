@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Sim = ReplicatedStorage:WaitForChild("Sim")
 local WallRound = require(Sim:WaitForChild("wall_round"))
 
+local SoftShadow = require("./soft_shadow")
 local Sounds = require("./sounds")
 local UiKit = require("./ui_kit")
 
@@ -85,6 +86,9 @@ local function build(view: WallView)
 	local m = view.model
 	local function add(p: BasePart, at: CFrame)
 		table.insert(view.parts, { part = p, at = at })
+	end
+	for _, layer in SoftShadow.new(m, "iaia_shade", 0.7, 0.7, 0) do
+		add(layer.part, layer.offset)
 	end
 	for _, side in { -1, 1 } do
 		add(

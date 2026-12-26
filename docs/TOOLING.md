@@ -208,13 +208,30 @@ The budget is in `Perf.BUDGET`, its rules tested under Lune in
 triangles (Roblox's example budget for a baseline device), eight pairs
 at the cost per pair measured must stay under the draw calls too, memory
 may grow at most 50 MB from the first minute to the last, and per pair
-the parts, beams and emitters stay under their caps (20, 23 and 3 at
-first measure, capped at 30, 30 and 4).
+the parts, beams and emitters stay under their caps (at most 77, 23 and 3,
+capped at 80, 30 and 4). `tests/client/pair_parts_test.luau` counts every
+dog's parts in winter clothes against the cap.
 
 Studio is not the phone. Its memory holds client and server together, it
 does not throttle when hot, and its GPU is a laptop's; so the soak judges
 counts and growth, which carry over, and the baseline phone's 15 minutes
 (Santtu) stays the check for heat and real frame rate.
+
+### What the shadows cost
+
+`tools/studio/shadow_cost.luau` compares the game as built, without the
+dogs' and humans' sun shadows and without the soft ovals under them
+(BACKLOG items 69 to 71). Run it like the soak, on a cool laptop with the
+game view in front: `return Cost.start()` appended, then after a minute
+`return Cost.report()`. Let Play run about 40 s first: Studio's automatic
+graphics quality climbs that long, and the report refuses a run it moved
+in, or one a hot laptop slowed down. The three take turns four times, so a laptop that
+warms up weighs on all alike. Tested in
+`tests/tools/shadow_cost_test.luau`.
+
+On a phone, the published game's `FigureShadows` Configs key (a boolean)
+turns the figures' sun shadows off and on live; in Studio, Net's attribute
+of the same name does.
 
 ## The leash lab
 
