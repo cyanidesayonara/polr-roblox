@@ -117,7 +117,7 @@ local REPLACED_EFFECTS = {
 function CityView.light()
 	Lighting.ClockTime = CLOCK_TIME
 	Lighting.GeographicLatitude = 41.4
-	Lighting.Brightness = 2.6
+	Lighting.Brightness = 2.4
 	Lighting.Ambient = Color3.fromHex("#4a5470")
 	Lighting.OutdoorAmbient = Color3.fromHex("#8f99b4")
 	Lighting.ColorShift_Top = Color3.fromHex("#fff1d6")
@@ -150,9 +150,12 @@ function CityView.light()
 	atmosphere.Glare = 0.2
 	atmosphere.Haze = 1.4
 	local grade = effect("ColorCorrectionEffect", "PlacaGrade") :: ColorCorrectionEffect
-	grade.Saturation = 0.12
-	grade.Contrast = 0.06
-	grade.Brightness = 0.02
+	-- Mild, and a touch down: on the lower graphics qualities nothing softens
+	-- the highlights, and a stronger grade washes out the pale paving and the
+	-- white dogs on it.
+	grade.Saturation = 0.06
+	grade.Contrast = 0.05
+	grade.Brightness = -0.02
 	grade.TintColor = Color3.fromHex("#fff6ea")
 	local bloom = effect("BloomEffect", "PlacaBloom") :: BloomEffect
 	bloom.Intensity = 0.35

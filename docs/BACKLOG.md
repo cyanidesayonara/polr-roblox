@@ -1332,3 +1332,11 @@ goes to feel.
     `spring.luau`, checked by `tests/client/motion_test.luau`. A pair costs
     what it did, about 0.14 ms a frame in Studio. Still open: a look in
     Studio in play and on a phone.
+76. **No glare on low graphics quality.** Found 2026-12-26 while checking
+    the build with items 73 to 75: on the lower qualities the paving went a
+    glaring yellow and the white dogs nearly vanished on it. The final color
+    grade pushed the pale colors past full brightness, and nothing there
+    softens them. The grade is milder now and the sun a little lower
+    (`CityView.light`). In Studio the share of the picture at full
+    brightness fell from about 60% to 1% at levels 1, 5 and 10, and from 21% to
+    1% at 21. Still open: a look on a phone.
