@@ -38,10 +38,10 @@ local CLEAR_Y = 2.3
 local FOCUS_STEPS = 10
 local MAX_PIECES = 4200
 local MAX_SHADOW_CASTERS = 3200
--- Enum.Material names the city may use.
+-- Enum.Material names the city may use. Not Pavement, Grass or Fabric: their
+-- bold textures drew the eye off the dogs (Studio, 2026-12-26).
 local MATERIALS = {
 	SmoothPlastic = true,
-	Pavement = true,
 	Concrete = true,
 	Limestone = true,
 	Brick = true,
@@ -50,9 +50,7 @@ local MATERIALS = {
 	DiamondPlate = true,
 	CorrodedMetal = true,
 	Wood = true,
-	Grass = true,
 	Glass = true,
-	Fabric = true,
 	Plaster = true,
 	Asphalt = true,
 	Rubber = true,

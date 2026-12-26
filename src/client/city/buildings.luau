@@ -94,7 +94,7 @@ local function fwedge(
 	color: string
 ): Piece.Piece
 	local at = fr.origin + Piece.turn(fr.rot, vector.create(x, y0 + sy / 2, z))
-	return Piece.make(list, name, "wedge", vector.create(sx, sy, sz), at, color, "Fabric", fr.rot)
+	return Piece.make(list, name, "wedge", vector.create(sx, sy, sz), at, color, nil, fr.rot)
 end
 
 local function awning(list: List, fr: Frame, x: number, w: number, stripe: string)
@@ -118,7 +118,7 @@ local function awning(list: List, fr: Frame, x: number, w: number, stripe: strin
 		p.sway = "awning"
 	end
 	-- The valance along its front edge, stopping cleanly under the awning.
-	fblock(list, fr, "valance", x, 2.85, -AWNING_OUT + 0.02, w, 0.2, 0.04, stripe, "Fabric")
+	fblock(list, fr, "valance", x, 2.85, -AWNING_OUT + 0.02, w, 0.2, 0.04, stripe)
 end
 
 local function goods(list: List, fr: Frame, rng: Rng.Rng, x: number, w: number, kind: string)
@@ -153,8 +153,7 @@ local function goods(list: List, fr: Frame, rng: Rng.Rng, x: number, w: number, 
 			(w - 0.5) / n - 0.16,
 			0.1,
 			0.5,
-			Rng.pick(rng, colors),
-			"Grass"
+			Rng.pick(rng, colors)
 		)
 	end
 end
@@ -213,8 +212,7 @@ local function laundry(list: List, fr: Frame, rng: Rng.Rng, x: number, y: number
 			0.3,
 			Rng.range(rng, 0.35, 0.5),
 			0.02,
-			Rng.pick(rng, colors),
-			"Fabric"
+			Rng.pick(rng, colors)
 		)
 		p.sway = "laundry"
 	end
@@ -362,8 +360,7 @@ local function roof(list: List, fr: Frame, rng: Rng.Rng, length: number, h: numb
 				0.45,
 				0.55,
 				0.03,
-				Rng.pick(rng, { Palette.linen, Palette.sky_cloth, Palette.coral, Palette.cream }),
-				"Fabric"
+				Rng.pick(rng, { Palette.linen, Palette.sky_cloth, Palette.coral, Palette.cream })
 			)
 			p.sway = "laundry"
 		end

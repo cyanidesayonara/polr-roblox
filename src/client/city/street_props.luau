@@ -174,8 +174,7 @@ local function street_tree(list: List, rng: Rng.Rng, x: number, z: number)
 				h + Rng.range(rng, 0, 1.1),
 				z + Rng.range(rng, -0.7, 0.7)
 			),
-			Rng.pick(rng, { Palette.foliage, Palette.foliage_dark, Palette.leaf_dark }),
-			"Grass"
+			Rng.pick(rng, { Palette.foliage, Palette.foliage_dark, Palette.leaf_dark })
 		)
 		p.fade = true
 		p.sway = "leaves"
@@ -264,11 +263,10 @@ local function flower_stall(list: List, x: number, z: number)
 			"ball",
 			vector.create(0.42, 0.32, 0.42),
 			vector.create(x - 0.96 + (i - 1) * 0.48, 1.18, z),
-			blooms[i],
-			"Grass"
+			blooms[i]
 		)
 	end
-	Piece.box(list, "stall_canopy", x, 2.2, z, 2.8, 0.1, 1.6, Palette.cream, "Fabric")
+	Piece.box(list, "stall_canopy", x, 2.2, z, 2.8, 0.1, 1.6, Palette.cream)
 	for _, sx in { -1, 1 } do
 		Piece.post(list, "stall_pole", x + sx * 1.3, 0.8, z + 0.7, 0.04, 1.4, Palette.iron, "Metal")
 	end

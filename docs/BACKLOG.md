@@ -1309,3 +1309,12 @@ goes to feel.
     the log's blanket are plain now too (item 72). Checked by
     `tests/client/leash_view_test.luau`. Still open: a look, and the frame
     rate, on a phone.
+74. **A calmer city.** Built 2026-12-26, after Santtu found the pictures too
+    busy and the figures hard to tell from the background. Studio showed
+    why: Roblox's Pavement drew big brown stones with dark joints over our
+    pale paving, Grass speckled every tree, Fabric muddied the awnings, and
+    three hundred windows were near black. Paving, trees, flowers, awnings
+    and laundry are plain now, the paving a tone darker so white paws show,
+    and the glass is a soft blue. Stone walls, wood and iron keep their
+    textures. Checked by `tests/client/city_test.luau`, which no longer
+    lets those three materials in. Still open: a look on a phone.

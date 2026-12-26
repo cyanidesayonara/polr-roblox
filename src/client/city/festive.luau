@@ -200,8 +200,7 @@ local function wreaths(list: List, solids: { SolidLike })
 				"ball",
 				vector.create(0.2, 0.17, 0.2),
 				l.at + vector.create(math.cos(a) * r, WREATH_Y, math.sin(a) * r),
-				if k % 2 == 0 then Palette.pine else Palette.pine_dark,
-				"Grass"
+				if k % 2 == 0 then Palette.pine else Palette.pine_dark
 			)
 		end
 		-- A red bow on the side the camera sees.
@@ -214,7 +213,7 @@ local function wreaths(list: List, solids: { SolidLike })
 				vector.create(0.16, 0.1, 0.04),
 				front + vector.create(side * 0.08, 0.02, side * 0.004),
 				Palette.holly,
-				"Fabric",
+				nil,
 				vector.create(0, 0, side * 0.35)
 			)
 		end
@@ -223,7 +222,7 @@ end
 
 local function tree(list: List)
 	local c = Festive.TREE_AT
-	Piece.box(list, "xmas_tree_tub", c.x, 0, c.z, 0.7, 0.5, 0.7, Palette.holly, "Fabric")
+	Piece.box(list, "xmas_tree_tub", c.x, 0, c.z, 0.7, 0.5, 0.7, Palette.holly)
 	Piece.post(list, "xmas_tree_trunk", c.x, 0.5, c.z, 0.1, 0.5, Palette.trunk, "Wood")
 	for i, t in TREE_TIERS do
 		Piece.make(
@@ -232,8 +231,7 @@ local function tree(list: List)
 			"ball",
 			vector.create(t[2] * 2, t[3], t[2] * 2),
 			vector.create(c.x, t[1], c.z),
-			if i % 2 == 0 then Palette.pine_dark else Palette.pine,
-			"Grass"
+			if i % 2 == 0 then Palette.pine_dark else Palette.pine
 		)
 	end
 	-- Baubles round the tiers, a golden angle apart so they spread.

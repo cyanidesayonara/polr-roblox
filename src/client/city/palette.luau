@@ -15,9 +15,9 @@ local Palette = {
 	leaf = "#8bcb3c",
 	coral = "#ff6b5a",
 	-- Stone and paving.
-	panot = "#d9cdb4",
-	panot_dark = "#c4b597",
-	grout = "#b3a385",
+	panot = "#c2b394",
+	panot_dark = "#b0a07e",
+	grout = "#a08f6e",
 	kerb = "#a99f90",
 	sidewalk = "#cfc3ab",
 	asphalt = "#4a4a52",
@@ -40,7 +40,7 @@ local Palette = {
 	shutter_blue = "#5a7a96",
 	wood = "#a66e3f",
 	wood_dark = "#6e4a2c",
-	glass = "#26324a",
+	glass = "#5b6f8c",
 	roller = "#8a8f8c", -- a shop's roll-down shutter
 	-- Green things.
 	leaf_dark = "#69a62d",
