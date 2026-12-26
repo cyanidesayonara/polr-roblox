@@ -18,6 +18,10 @@ Cost.SETTLE = 1 -- s after a change before it counts
 Cost.MEASURE = 4 -- s
 -- In the background Studio draws almost nothing (tools/studio/perf_soak.luau).
 Cost.DRAWN_MIN = 60
+-- Below this Studio is held back, by a hot laptop for one (2026-12-26: 5
+-- frames a second with the graphics chip slowed down), and its times say
+-- nothing of the shadows.
+Cost.FPS_MIN = 30
 -- Below this a difference in the graphics chip's time is noise.
 Cost.GPU_NOISE_MS = 0.2
 
@@ -75,6 +79,23 @@ function Cost.judge(samples: { Sample }): { string }
 	if most < Cost.DRAWN_MIN then
 		table.insert(lines, "not measured: Studio stayed in the background")
 		return lines
+	end
+	local slow = math.huge
+	for _, look in Cost.LOOKS do
+		slow = math.min(slow, of[look].fps)
+	end
+	if slow < Cost.FPS_MIN then
+		table.insert(
+			lines,
+			string.format("not measured: %.0f frames a second, is the laptop hot?", slow)
+		)
+		return lines
+	end
+	if of["as built"].shadow_calls < 1 then
+		table.insert(
+			lines,
+			"Studio counted no shadow draw calls: its graphics quality may leave sun shadows out"
+		)
 	end
 	for _, pick in { { "no sun shadows", "the figures' sun shadows" }, { "no ovals", "the ovals" } } do
 		local ms = of["as built"].gpu_ms - of[pick[1]].gpu_ms
