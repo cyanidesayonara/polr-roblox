@@ -1228,5 +1228,22 @@ goes to feel.
     a place built by Rojo did not, so it fell back to `Compatibility`,
     Roblox's stand-in for its removed legacy look (its API dump and
     documentation, 2026-12-26). `default.project.json` now asks for it, and
-    `tests/client/city_test.luau` checks that it does. Still open: sun
-    shadows and the frame rate on a phone.
+    `tests/client/city_test.luau` checks that it does. In Studio
+    it held 60 frames a second at every graphics quality (2026-12-26).
+    Still open: sun shadows do not show, and the frame rate on a phone.
+68. **What a dog carries stays in her mouth, and treasures look like
+    treasures.** Santtu, 2026-12-26: carried things floated a couple of
+    feet behind a running dog, and neither the stick nor "the disk" looked
+    worth picking up. The Fetch frenzy message said only that a thing was
+    carried and where the dog was when it was sent; the view drew it
+    there, 0.59 m from her nose at the median even without a network
+    delay. The message now names the carrier (in the same byte), and
+    `fetch_view.luau` puts the thing in that dog's mouth as drawn, every
+    frame. The disk was the mark of a buried treasure: it is now a mound
+    with a bone or a ball sticking out that wriggles now and then. Sticks
+    have bark, a bend and a twig in leaf, and anything lying in the open
+    bobs over a bright disc (`treasures.luau`). Checked by
+    `tests/scenario/client_game_test.luau`,
+    `tests/client/treasures_test.luau` and `tests/sim/fetch_host_test.luau`.
+    Seen in Studio 2026-12-26: at most 0.22 m from a nose over 564 frames
+    of carrying, at 58 frames a second. Still open: a look on a phone.

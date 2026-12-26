@@ -143,6 +143,49 @@ for _, r in ROUNDS do
 	end)
 end
 
+T.test("a dog carries things in her mouth, not behind her", function()
+	local MOUTH = 0.35 -- m from her nose to the middle of what she holds
+	local place = Fake.game({ net_attributes = { Round = "Fetch" } })
+	Fake.run(place, 6)
+	local checked, moving, furthest = 0, 0, 0
+	local was: { [any]: any } = {}
+	for _ = 1, 12 * 20 do
+		Fake.run(place, 1 / 20)
+		local noses = {}
+		for _, f in place.workspace:GetChildren() do
+			if f.Name == "Pair" then
+				local at = f:FindFirstChild("dog_nose").CFrame.Position
+				local before = was[f]
+				table.insert(
+					noses,
+					{ at = at, ran = before ~= nil and (at - before).Magnitude > 0.1 }
+				)
+				was[f] = at
+			end
+		end
+		for _, item in place.workspace:FindFirstChild("FetchItems"):GetChildren() do
+			local disc = item:FindFirstChild("disc")
+			if disc and disc.Transparency == 1 then
+				local near, ran = math.huge, false
+				local held = item:FindFirstChild("stick") or item:GetChildren()[1]
+				for _, n in noses do
+					-- The stick's first length lies to one side of its middle.
+					local off = if held.Name == "stick" then 0.27 else 0
+					local d = (n.at - held.CFrame * Fake.Types.v3(off, 0, 0)).Magnitude
+					if d < near then
+						near, ran = d, n.ran
+					end
+				end
+				checked += 1
+				moving += if ran then 1 else 0
+				furthest = math.max(furthest, near)
+			end
+		end
+	end
+	T.ok(checked > 50 and moving > 25, `the bots carried things ({checked}, {moving} on the run)`)
+	T.ok(furthest < MOUTH, `at most {furthest} m from her nose`)
+end)
+
 T.test("a round ends on the scoreboard with a vote, and a vote reaches the server", function()
 	local place = Fake.game({ configs = FAST })
 	Fake.run(place, ROUND_SECONDS + 2)

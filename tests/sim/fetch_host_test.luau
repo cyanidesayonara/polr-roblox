@@ -74,6 +74,30 @@ T.test("digging, sniffing and scoring round-trip through FetchHost.message", fun
 	T.eq(FetchHost.read(FetchHost.message(h)).event, nil, "event sent only once")
 end)
 
+T.test("the message names whose dog carries what", function()
+	local h = FetchHost.new(3)
+	local ids = { 11, -2, 33, 44, 55, 66, 77, 88 }
+	for _, id in ids do
+		FetchHost.join(h, id)
+	end
+	for _, it in FetchHost.read(FetchHost.message(h)).items do
+		T.eq(it.carrier, 0, "on the ground")
+	end
+	for i in ids do
+		local it = h.round.items[i]
+		it.carrier = i
+		it.buried = false
+	end
+	local shown = FetchHost.read(FetchHost.message(h)).items
+	for i, id in ids do
+		T.eq(shown[i].carrier, id, `item {i}`)
+		T.eq(shown[i].kind, h.round.items[i].kind, "and still what it is")
+		T.eq(shown[i].buried, false, "out of the ground")
+	end
+	T.eq(shown[9].carrier, 0, "the rest lie where they were")
+	T.eq(shown[9].buried, h.round.items[9].buried, "buried or not")
+end)
+
 T.test("scoreboard runs for REST seconds and returns true when finished", function()
 	local h = FetchHost.new(2)
 	FetchHost.join(h, 7)
