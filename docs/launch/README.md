@@ -108,24 +108,33 @@ that is allowed.
 
 ## Thumbnails
 
-Three scenes, 1920x1080, posed with the game's own dogs, humans and plaça
-and drawn by the headless renderer (`lune run tools/thumbnails
---scene=whirl`, with `--festive` for the Christmas one):
+Three scenes, 1920x1080, photographed in Studio on 2026-12-26 with the
+game's own dogs, humans, leashes, plaça and light:
 
 | File | Shows | Order |
 |---|---|---|
-| `thumb-whirl.jpg` | Millie stands, her leash round the lamppost, your human in the air; Lola tilts her head at it | 1: what no other game has |
-| `thumb-cross.jpg` | Millie and Pipa run at you, their leashes crossed, Pep behind | 2: the party |
+| `thumb-cross.jpg` | Millie and Pipa run at you, their leashes crossed, Pep behind | 1: the game at a glance |
+| `thumb-whirl.jpg` | Millie looks back as your human, thrown, is yanked by the leash she wound round the lamppost | 2: what no other game has |
 | `thumb-dogs.jpg` | All nine dogs on one human's leashes | 3: what there is to earn |
 
 Each has a `-christmas` twin (hats, scarves and lights) to use until Reis (6
-January).
+January). They show the round leash and the calmer city (BACKLOG items 73
+and 74), so upload them once those are in the published game.
 
-They are posed, and the renderer is not Roblox's lighting: they show what is
-in the game, in moments that happen in it (the ninefold dog walk is a group
-picture). A capture of people playing, from a 1920x1080 Studio or client
-window, is still worth adding. Leave each thumbnail live at least 7 days
-before judging it, as the personalization needs that long.
+On the page now: one older thumbnail, the Christmas whirl drawn by the
+headless renderer (seen in Roblox's public thumbnail list, 2026-12-26). It
+shows your human in the air, which never happens in the game, so take it
+down when the new ones go up.
+
+They are posed, in moments that happen in the game (the ninefold dog walk is
+a group picture). A capture of people playing is still worth adding. Leave
+each thumbnail live at least 7 days before judging it, as the
+personalization needs that long.
+
+The kit is in `out/photo/` on Santtu's laptop, not in git: it builds a place
+from `src/`, poses a scene in Studio and photographs the window.
+`lune run tools/thumbnails` still draws the same three without Studio, for a
+rough look only.
 
 ## Gameplay video
 
@@ -157,7 +166,8 @@ first take that "FREEZE!" and the like are in the picture.
 
 ## Waits on Santtu's yes
 
-- Upload the thumbnails.
+- Upload the new thumbnails, once items 73 and 74 are published, and take
+  the old whirl down.
 - Nominate the game for Standout Games.
 - After a day live: the Referral Rewards banner and an invite notification
   string (item 28), the Configs keys (items 27 and 34) and the real-phone

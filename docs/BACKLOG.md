@@ -474,8 +474,8 @@ goes to feel.
     two and the video are stand-ins until a session with people is
     recorded. A new description and promo text were drafted 2026-12-26
     (`docs/launch/README.md`), and the description is on the page. A new 14 s
-    video, filmed in Studio, is uploaded since 2026-12-26. Still open: the
-    thumbnails.
+    video, filmed in Studio, is uploaded since 2026-12-26. Still open: uploading
+    the new thumbnails (item 59).
 30. **Whirl push-out jumps.** Found 2026-12-15 while measuring item 25:
     during a whirl with the leash on a solid, a body can jump up to
     0.43 m in one tick (50 m/s) when it is pushed out, a visible pop. Done
@@ -1156,7 +1156,9 @@ goes to feel.
     whirl, crossed leashes, all nine dogs), each plain and for Christmas,
     into `docs/launch/`. `tools/lib/staging.luau` poses pairs and leashes
     for them and for the icon. The three old Studio
-    captures are gone, at Santtu's word.
+    captures are gone, at Santtu's word. Since 2026-12-26 the six pictures in
+    `docs/launch/` are photographs of the real game in Studio, with your
+    human on the ground as he always is.
 60. **Lighter pairs.** Built 2026-12-22: a dog and her human (60 to 72
     parts in winter clothes) move in one `BulkMoveTo` a frame, as the city
     already did, not one engine call a part; Tofu too. Parts under 14 cm
