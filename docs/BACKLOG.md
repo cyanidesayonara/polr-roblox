@@ -472,7 +472,9 @@ goes to feel.
     `out/launch/` (not in git). One thumbnail is strong (two leashes
     crossed by the fountain); bots rarely tangle for long, so the other
     two and the video are stand-ins until a session with people is
-    recorded. Nothing is uploaded; the title is still open (docs/PLAN.md).
+    recorded. A new description and promo text were drafted 2026-12-26
+    (`docs/launch/README.md`) for Santtu to edit. Still open: putting them
+    on the page, the thumbnails and a new video.
 30. **Whirl push-out jumps.** Found 2026-12-15 while measuring item 25:
     during a whirl with the leash on a solid, a body can jump up to
     0.43 m in one tick (50 m/s) when it is pushed out, a visible pop. Done

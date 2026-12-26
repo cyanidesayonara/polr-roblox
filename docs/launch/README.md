@@ -1,8 +1,8 @@
 # Launch kit (BACKLOG item 29)
 
-Everything here is a draft for Santtu. Nothing has been uploaded or
-published: each step below that touches Roblox needs his yes, and he does
-it in the Creator Hub himself.
+Drafts for Santtu. The game is live (early access, 16+); what here is not
+on its page yet is listed at the end. Each step below that touches
+Roblox needs Santtu's yes, and happens in the Creator Hub.
 
 ## Metadata
 
@@ -10,27 +10,26 @@ Search is semantic and a mismatch between the page and the game causes
 bounces (docs/research/roblox-party-game-lessons.md, lesson 13), so this
 describes only what is in the game. Updated 2026-12-21 for the Christmas
 early access (`CHECKLIST.md`): the round list must match the rounds left
-on, so drop the line of any round in `RoundsOff`.
+on, so drop the line of any round in `RoundsOff` and mind the "seven".
 
 **Title:** Leash Fiesta: A Path of Leash Resistance Game (decision 18;
 Roblox accepted it on 2026-12-23).
 
-**Short description (first lines, which show on the game page):**
+**Description** (drafted 2026-12-26 for Santtu to edit; the page was given
+the text before this one on 2026-12-22). 908 characters, as the page is said
+to take about 1,000. Only the first lines show at first, so the opening
+paragraph has to say what the game is by itself:
 
-> You are a dog on a leash, and your human is on the other end. Run, plant
-> your paws and whirl round lampposts in a sunny Barcelona plaça, in quick
-> party rounds that change every few minutes. Early access.
-
-**Full description** (under 900 characters: the page is said to take about
-1,000):
-
-> You are a dog on a leash, and your human is on the other end. Run,
-> plant your paws and whirl round lampposts in a sunny Barcelona plaça
-> (square). The leash is a real rope: it wraps, tangles and pulls.
+> You are a dog. Your human is on the phone. The leash between you is a
+> real rope.
 >
-> Quick rounds, and you vote for the next one:
+> Run, plant your paws and whirl your human round a lamppost in a sunny
+> Barcelona plaça (square). Your leash wraps, tangles and pulls, and so does
+> everyone else's.
 >
-> - Fetch frenzy: dig up bones and bring them home
+> Seven quick rounds, and you vote for the next one:
+>
+> - Fetch frenzy: dig up bones and carry them home
 > - Tag: touch a dog, or wrap your leash round their human
 > - Tangle: more knots, more points
 > - Square football: two teams, one big ball
@@ -38,13 +37,19 @@ Roblox accepted it on 2026-12-23).
 > - Red light, green light: freeze when Grandma looks
 > - Christmas log: bark by the log, then grab the presents
 >
-> Finish goals to earn new dogs and collars. Bot dogs fill the plaça
-> when it is quiet. Invite a friend and you both get the Friend collar.
+> You start as Millie. Goals earn you eight more dogs. There is nothing to
+> buy.
+>
+> Up to 8 players, and bots fill the square when it is quiet. Phone, tablet
+> and computer.
 >
 > WASD or stick to run, Space or PLANT to plant, E or BARK to bark.
-> Phone, tablet and computer.
 >
 > Early access. A Path of Leash Resistance game.
+
+Changed from the text on the page: it opens on the joke instead of the
+rules, says "up to 8 players", counts the dogs and says there is nothing to
+buy. That last line has to go if a pass is ever sold (`Coats.PASS_ID`).
 
 **Genre:** Party and casual, with minigames as the subgenre if the
 Creator Hub list offers it. Check the current list when publishing, as the
@@ -59,6 +64,32 @@ violence beyond cartoon tag (dogs touch each other), no blood, no crude
 humor, no romance, no gambling or paid random items, no free-form user
 content beyond Roblox chat, and one fixed-price cosmetic pass hook that is
 off (`Coats.PASS_ID = 0`). Expect the Minimal rating.
+
+## Promo text
+
+Drafts for Santtu, 2026-12-26. Nothing is posted.
+
+**One line** (a link, a bio, the caption of the new video):
+
+> You are a dog. Your human is on the phone. Whirl them round a lamppost.
+
+**A post, for friends:**
+
+> I made a Roblox game. You are a dog, your human is on the phone and the
+> leash between you is a real rope that wraps round lampposts, benches and
+> other people. Seven quick party rounds in a sunny Barcelona square, on
+> phone or computer. It is early access, free and 16+ for now.
+
+**What is new** (for the build with the soft shadows; the first four lines
+are live since 2026-12-26):
+
+> - Leashes are solid and easy to follow
+> - What your dog picks up stays in her mouth
+> - Bones, balls and big sticks look worth digging for
+> - Warmer, calmer light over the square
+> - Dogs and humans stand on soft shadows
+
+Leave out a line whose build is not published yet.
 
 ## Icon
 
@@ -127,9 +158,8 @@ Studio was restarted.
 
 ## Waits on Santtu's yes
 
-- Settle the title.
-- Publish the place, upload the thumbnails and the video, and fill in the
-  description, genre, devices and maturity questionnaire.
+- Put the new description on the page, upload the thumbnails and film and
+  upload a new video.
 - Nominate the game for Standout Games once it is live.
 - After a day live: the Referral Rewards banner and an invite notification
   string (item 28), the Configs keys (items 27 and 34) and the real-phone

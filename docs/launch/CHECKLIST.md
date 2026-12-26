@@ -99,7 +99,7 @@ something that takes a day.
     gives presents; nothing scatological, no stick. Expect the Minimal
     rating.
 13. **The page** (Creator Hub, the experience, Overview or Places):
-    - description: the "Full description" in `README.md`;
+    - description: the "Description" in `README.md`;
     - genre: Party and casual;
     - devices: phone, tablet, computer. Console stays off until someone
       plays it on one;
