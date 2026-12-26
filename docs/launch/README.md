@@ -2,7 +2,8 @@
 
 Drafts for Santtu. The game is live (early access, 16+); what here is not
 on its page yet is listed at the end. Each step below that touches
-Roblox needs Santtu's yes, and happens in the Creator Hub.
+Roblox needs Santtu's yes, and happens in the Creator Hub. The published
+game is `main` as of 2026-12-27, with BACKLOG items 73 to 79 in it.
 
 ## Metadata
 
@@ -89,22 +90,24 @@ Drafts for Santtu, 2026-12-26. Nothing is posted.
 
 ## Icon
 
-Two 512 by 512 drafts, from the headless renderer with the wordmark set
-over it (`lune run tools/icon`, then `tools/icon_wordmark.py`, which
-says where to get the font):
+Two, 512 by 512, photographed in Studio on 2026-12-27 with the game's own
+figures, plaça and light, with the wordmark set over them
+(`tools/icon_wordmark.py`, which says where to get the font):
 
 | File | Shows | When |
 |---|---|---|
 | `icon.png` | Millie planted on the plaça's paving, her red leash up to your human on the phone; LEASH FIESTA above | All year |
 | `icon-christmas.png` | The same with her hat, his beanie and scarf and the plaça's lights | Until Reis (6 January) |
 
-Both read at 100 px. The figures are stand-ins built from
-`src/client/pair_view.luau`'s numbers, and the renderer is not Roblox's
-lighting, so a capture of the same pose from Studio would be truer; the
-lettering follows docs/SERIES.md (Bricolage Grotesque, the leash red and
-the ink, cream rim, brown drop, a slight upward tilt) but leaves off the
-series line, which cannot be read at icon size. Santtu's call whether
-that is allowed.
+The Christmas one is on the page (seen in Roblox's public data,
+2026-12-27).
+
+Both read at 100 px. In the plain one a sliver of the fountain that showed
+behind her ear is painted over with the wall beside it. The lettering
+follows docs/SERIES.md (Bricolage Grotesque, the leash red and the ink,
+cream rim, brown drop, a slight upward tilt) but leaves off the series line,
+which cannot be read at icon size. `lune run tools/icon` still draws a
+version of the scene without Studio, as the first icons were.
 
 ## Thumbnails
 
@@ -119,12 +122,21 @@ game's own dogs, humans, leashes, plaça and light:
 
 Each has a `-christmas` twin (hats, scarves and lights) to use until Reis (6
 January). They show the round leash and the calmer city (BACKLOG items 73
-and 74), so upload them once those are in the published game.
+and 74), which are in the published game.
 
-On the page now: one older thumbnail, the Christmas whirl drawn by the
-headless renderer (seen in Roblox's public thumbnail list, 2026-12-26). It
-shows your human in the air, which never happens in the game, so take it
-down when the new ones go up.
+The three Christmas ones are live since 2026-12-27, in this order on the
+game's page (seen in Roblox's public list) and all three active on Home, so
+Roblox's personalization is trying them out. The older one, drawn by the
+headless renderer, is deleted.
+
+When they are swapped, uploading is not enough: the Creator Hub's Thumbnails
+page has two tabs (Roblox's guide, read 2026-12-27).
+
+- Home Page: a thumbnail shows only once its Active box is ticked and the
+  change saved. With one active everyone sees that one; two or more start
+  the personalization.
+- Experience Detail Page: its own list and order, uploaded separately. A new
+  upload lands on top.
 
 They are posed, in moments that happen in the game (the ninefold dog walk is
 a group picture). A capture of people playing is still worth adding. Leave
