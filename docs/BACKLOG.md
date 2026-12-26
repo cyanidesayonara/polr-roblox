@@ -1222,6 +1222,15 @@ goes to feel.
     and the picture renderer took it for solid, so no test or picture
     showed it. All three fixed, and `tests/client/breeds_test.luau` checks
     that a leash is solid.
+67. **Modern lighting in the published game.** Found 2026-12-26 while
+    filming: the published build had glaring colors, cream turned yellow
+    and no tone mapping. Studio's template places ask for modern lighting,
+    a place built by Rojo did not, so it fell back to `Compatibility`,
+    Roblox's stand-in for its removed legacy look (its API dump and
+    documentation, 2026-12-26). `default.project.json` now asks for it, and
+    `tests/client/city_test.luau` checks that it does. In Studio
+    it held 60 frames a second at every graphics quality (2026-12-26).
+    Still open: sun shadows do not show, and the frame rate on a phone.
 68. **What a dog carries stays in her mouth, and treasures look like
     treasures.** Santtu, 2026-12-26: carried things floated a couple of
     feet behind a running dog, and neither the stick nor "the disk" looked
