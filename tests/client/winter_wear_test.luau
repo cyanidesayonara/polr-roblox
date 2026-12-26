@@ -13,7 +13,6 @@ local DOG_BUBBLE = 1.52
 -- from the head's front, below its center.
 local PHONE = vector.create(0.18, 1.4, -0.28)
 local PIECES_MAX = 12 -- parts a pair gains; eight pairs share the budget
-local MATERIALS = { Fabric = true, SmoothPlastic = true }
 
 -- A piece's lowest and highest points, ignoring its small tilt.
 local function span(p: any): (number, number)
@@ -23,12 +22,13 @@ local function span(p: any): (number, number)
 	return p.at.y - half, p.at.y + half
 end
 
-T.test("every piece is in the palette and a real material", function()
+T.test("every piece is in the palette and plain", function()
 	local wear = WinterWear.build()
 	for _, list in { wear.dog, wear.human } do
 		for _, p in list do
 			T.ok(Palette.has(p.color), `{p.name} uses {p.color}, not in the palette`)
-			T.ok(MATERIALS[p.material or "SmoothPlastic"] == true, `{p.name}'s material`)
+			-- Fabric drew the white trim dark gray in Studio (2026-12-26).
+			T.eq(p.material or "SmoothPlastic", "SmoothPlastic", `{p.name}'s material`)
 		end
 	end
 	T.ok(#wear.dog + #wear.human <= PIECES_MAX, `{#wear.dog + #wear.human} pieces`)

@@ -146,12 +146,9 @@ local function build(model: Model): BasePart
 		CFrame.new(0, 0.56, -0.7)
 	)
 	-- The barretina: a red cap flopping forward, over the face end.
+	put(ellipsoid(model, "tio_hat", HAT, Vector3.new(0.5, 0.2, 0.5)), CFrame.new(0, 0.86, -0.46))
 	put(
-		ellipsoid(model, "tio_hat", HAT, Vector3.new(0.5, 0.2, 0.5), Enum.Material.Fabric),
-		CFrame.new(0, 0.86, -0.46)
-	)
-	put(
-		part(model, "tio_hat_tip", HAT, Vector3.new(0.2, 0.32, 0.2), nil, Enum.Material.Fabric),
+		part(model, "tio_hat_tip", HAT, Vector3.new(0.2, 0.32, 0.2)),
 		CFrame.new(0, 0.98, -0.3) * CFrame.Angles(math.rad(55), 0, 0)
 	)
 	-- The blanket over his back half.

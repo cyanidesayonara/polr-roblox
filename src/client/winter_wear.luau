@@ -34,10 +34,10 @@ local function add(
 	size: vector,
 	at: vector,
 	color: string,
-	rot: vector?,
-	material: string?
+	rot: vector?
 )
-	Piece.make(list, name, shape, size, at, color, material, rot)
+	-- Plain: Roblox's Fabric turns a white this small dark gray.
+	Piece.make(list, name, shape, size, at, color, nil, rot)
 end
 
 function WinterWear.build(): Wear
@@ -57,8 +57,7 @@ function WinterWear.build(): Wear
 		vector.create(0.17, TRIM, 0.17),
 		vector.create(0, y + TRIM / 2, z),
 		Palette.cream,
-		vector.create(0, 0, HAT_LEAN),
-		"Fabric"
+		vector.create(0, 0, HAT_LEAN)
 	)
 	local h = y + TRIM
 	for i, t in tiers do
@@ -70,8 +69,7 @@ function WinterWear.build(): Wear
 			vector.create(width, height, width),
 			vector.create(-HAT_LEAN * (h - y), h + height / 2 - 0.01, z + back),
 			Palette.holly,
-			vector.create(pitch, 0, HAT_LEAN),
-			"Fabric"
+			vector.create(pitch, 0, HAT_LEAN)
 		)
 		h += height - 0.02
 	end
@@ -81,9 +79,7 @@ function WinterWear.build(): Wear
 		"ball",
 		vector.create(0.065, 0.065, 0.065),
 		vector.create(-HAT_LEAN * (h - y), h + 0.01, z + 0.115),
-		Palette.cream,
-		nil,
-		"Fabric"
+		Palette.cream
 	)
 
 	local human: { Piece.Piece } = {}
@@ -94,9 +90,7 @@ function WinterWear.build(): Wear
 		"block",
 		vector.create(0.355, 0.075, 0.355),
 		vector.create(0, top - 0.06, 0.01),
-		Palette.cream,
-		nil,
-		"Fabric"
+		Palette.cream
 	)
 	-- A dome: Roblox's balls are always round, and its lower half is in
 	-- his head.
@@ -106,9 +100,7 @@ function WinterWear.build(): Wear
 		"ball",
 		vector.create(0.33, 0.33, 0.33),
 		vector.create(0, top - 0.03, 0.01),
-		Palette.holly,
-		nil,
-		"Fabric"
+		Palette.holly
 	)
 	add(
 		human,
@@ -116,9 +108,7 @@ function WinterWear.build(): Wear
 		"ball",
 		vector.create(0.11, 0.11, 0.11),
 		vector.create(0, top + 0.155, 0.01),
-		Palette.cream,
-		nil,
-		"Fabric"
+		Palette.cream
 	)
 	-- The scarf: a band round his neck over the shirt's top and one end
 	-- down his chest on the left, away from the phone in his right hand.
@@ -128,9 +118,7 @@ function WinterWear.build(): Wear
 		"block",
 		vector.create(0.36, 0.08, 0.32),
 		vector.create(0, 1.47, 0),
-		Palette.pine,
-		nil,
-		"Fabric"
+		Palette.pine
 	)
 	add(
 		human,
@@ -139,8 +127,7 @@ function WinterWear.build(): Wear
 		vector.create(0.1, 0.3, 0.04),
 		vector.create(-0.1, 1.3, -0.16),
 		Palette.pine,
-		vector.create(0, 0, -0.08),
-		"Fabric"
+		vector.create(0, 0, -0.08)
 	)
 	add(
 		human,
@@ -149,8 +136,7 @@ function WinterWear.build(): Wear
 		vector.create(0.105, 0.05, 0.045),
 		vector.create(-0.112, 1.16, -0.16),
 		Palette.holly,
-		vector.create(0, 0, -0.08),
-		"Fabric"
+		vector.create(0, 0, -0.08)
 	)
 	return { dog = dog, human = human }
 end
