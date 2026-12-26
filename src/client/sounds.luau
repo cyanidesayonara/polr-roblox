@@ -66,7 +66,7 @@ Sounds.LIBRARY = {
 		clips = { 9120200599, 9120200453 },
 		what = "Towel Cracks Low Intensity 3, 1 (Pro Sound Effects)",
 		speed = 1,
-		volume = 1.1,
+		volume = 1,
 		length = 0.7,
 		gap = 0.1,
 		vary = 0.06,
@@ -152,12 +152,12 @@ Sounds.LIBRARY = {
 		from = 0.05,
 		vary = 0.05,
 	},
-	-- The ball is a big soft one.
+	-- The ball is a big soft one. Louder, its thump would crackle.
 	kick = {
 		clips = { 9113379681, 9113380306 },
 		what = "Beach Ball 1, 13 (Pro Sound Effects)",
 		speed = 1,
-		volume = 1.5,
+		volume = 0.9,
 		length = 0.34,
 		gap = 0.1,
 		vary = 0.08,
