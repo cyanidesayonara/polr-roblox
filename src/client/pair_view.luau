@@ -2,12 +2,15 @@
 -- A dog and her human as a handful of Studio parts, posed each frame from
 -- the sim. The dog is Millie (src/client/millie.luau) or another the player
 -- earned (src/client/breeds.luau), her collar in the pair's color; she
--- squats when she plants, and looks about when she stands. The human is the
--- series' default "him" (brown hair, blue shirt, slate trousers, off-white
--- sneakers), eyes on the phone, the leash in his left hand.
+-- looks about when she stands. The human is the series' default "him"
+-- (brown hair, blue shirt, slate trousers, off-white sneakers), eyes on the
+-- phone, the leash in his left hand. How they move is dog_motion.luau's and
+-- human_motion.luau's.
 -- Bubbles over their heads say what the leash conversation is doing.
 local Breeds = require("./breeds")
 local DogCharacter = require("./dog_character")
+local DogMotion = require("./dog_motion")
+local HumanMotion = require("./human_motion")
 local Millie = require("./millie")
 local CityPiece = require("./city/piece")
 local LeashArm = require("./leash_arm")
@@ -38,9 +41,11 @@ local NOD = math.rad(4)
 -- The sim faces her along her velocity, which flips when she doubles
 -- back; on screen she comes round at this rate (1/s).
 local TURN_RATE = 14
+local HUMAN_TURN, HUMAN_TURN_PER = 12, 6 -- 1/s his, and more for each m/s
 local SHADOW_LEAST = 0.14 -- m along its longest side, for a part to cast one
 local STILL = 0.05 -- the share of a run under which she stands
 local HABIT_RATE = 12 -- 1/s, how fast she drops her habit to move
+local HABIT_DROP = 40 -- and to plant
 
 -- Their footing for the soft shadow: hers reaches this far past her hips,
 -- side to side and end to end; his is the same for every human.
@@ -63,7 +68,8 @@ export type PairView = {
 	collar: { BasePart }, -- the collar's parts, in the pair's color
 	-- Her head and all on it, and her ears, from her neck.
 	dog_head: { Piece },
-	dog_legs: { { part: Piece, toe: Piece, hip: CFrame, phase: number } },
+	dog_legs: { { part: Piece, toe: Piece, hip: CFrame } },
+	hips: { Vector3 }, -- where those hang
 	dog_ears: { { pieces: { Piece }, hinge: CFrame } },
 	dog_tail: { { part: BasePart, long: number, curl: number } },
 	human: { Piece },
@@ -71,8 +77,9 @@ export type PairView = {
 	human_shade: { SoftShadow.Layer },
 	casters: { BasePart }, -- the parts that cast the sun's shadow
 	human_head: BasePart,
-	human_legs: { { part: BasePart, shoe: BasePart, hip: Vector3, sign: number } },
+	human_legs: { { part: BasePart, shoe: BasePart, hip: Vector3 } },
 	human_arm_l: BasePart,
+	human_arm_r: BasePart,
 	human_phone: BasePart,
 	hand: BasePart,
 	dog_bubble: TextLabel,
@@ -85,8 +92,9 @@ export type PairView = {
 	glow: BasePart, -- shows round a pair that cannot be tagged
 	clock: number,
 	dog_yaw: number?, -- where she is drawn facing
-	dog_phase: number,
-	human_phase: number,
+	dog_motion: DogMotion.Motion,
+	human_yaw: number?,
+	human_motion: HumanMotion.Motion,
 	arm_turn: number?, -- where round him his leash hand is drawn
 	grip: Vector3, -- that hand, as last drawn
 	last_dog: Vector3?,
@@ -240,14 +248,6 @@ local function emitter(
 end
 
 -- A pose: the frame at the feet, facing along facing on the ground plane.
-local function frame(at: Vector3, facing: Vector3): CFrame
-	local f = Vector3.new(facing.X, 0, facing.Z)
-	if f.Magnitude < 1e-4 then
-		return CFrame.new(at)
-	end
-	return CFrame.lookAt(at, at + f)
-end
-
 -- A pure piece (Millie, WinterWear) as a part and its place on the figure.
 function PairView.piece_on(folder: Folder, w: CityPiece.Piece): Piece
 	local size = Vector3.new(w.size.x, w.size.y, w.size.z)
@@ -322,14 +322,13 @@ function PairView.new(
 		wear_on(folder, pieces, ear.pieces, at(ear.hinge))
 		table.insert(dog_ears, { pieces = pieces, hinge = neck:Inverse() * at(ear.hinge) })
 	end
-	-- Diagonal trot phases: front left with back right, and the other two.
-	local dog_legs = {}
-	for i, hip in shape.hips do
+	local dog_legs, hips = {}, {}
+	for _, hip in shape.hips do
+		table.insert(hips, Vector3.new(hip.x, hip.y, hip.z))
 		table.insert(dog_legs, {
 			part = piece_on(folder, shape.leg),
 			toe = piece_on(folder, shape.toe),
 			hip = at(hip),
-			phase = if i == 1 or i == 4 then 0 else math.pi,
 		})
 	end
 	local front, back = shape.hips[1], shape.hips[3]
@@ -365,16 +364,12 @@ function PairView.new(
 	local human_phone = part(folder, "human_phone", NAVY, Vector3.new(0.1, 0.16, 0.03))
 	local human_arm_l = part(folder, "human_arm_l", SHIRT, Vector3.new(0.13, 0.52, 0.13))
 	local human_torso = part(folder, "human_torso", SHIRT, Vector3.new(0.48, 0.6, 0.28))
-	local human_arm_r = part(folder, "human_arm_r", SHIRT, Vector3.new(0.13, 0.46, 0.13))
+	local human_arm_r = part(folder, "human_arm_r", SHIRT, Vector3.new(0.13, HumanMotion.ARM, 0.13))
 	local shirt = { human_arm_l, human_torso, human_arm_r }
 	local human = {
 		{
 			part = human_torso,
 			offset = CFrame.new(0, 1.15, 0),
-		},
-		{
-			part = human_arm_r,
-			offset = CFrame.new(0.28, 1.24, -0.14) * CFrame.Angles(math.rad(45), 0, 0),
 		},
 		{ part = head, offset = CFrame.new(0, 1.62, 0) },
 		-- Short brown hair: a cap over the crown and the back of the head.
@@ -387,16 +382,15 @@ function PairView.new(
 			offset = CFrame.new(0, 1.64, 0.14),
 		},
 	}
-	local function human_leg(name: string, x: number, sign: number)
+	local function human_leg(name: string, x: number)
 		return {
 			-- Ends inside the shoe: faces they shared would flicker.
 			part = part(folder, name, TROUSERS, Vector3.new(0.15, 0.8, 0.18)),
 			shoe = part(folder, name .. "_shoe", SNEAKERS, Vector3.new(0.17, 0.08, 0.27)),
-			hip = Vector3.new(x, 0.84, 0),
-			sign = sign,
+			hip = Vector3.new(x, HumanMotion.LEG, 0),
 		}
 	end
-	local human_legs = { human_leg("human_leg_l", -0.11, 1), human_leg("human_leg_r", 0.11, -1) }
+	local human_legs = { human_leg("human_leg_l", -0.11), human_leg("human_leg_r", 0.11) }
 	local human_shade = SoftShadow.new(folder, "human_shade", HUMAN_FOOTING.X, HUMAN_FOOTING.Z, 0)
 	-- The leash's reel, in his left hand.
 	local hand = part(folder, "human_reel", NAVY, Vector3.new(0.14, 0.14, 0.14), Enum.PartType.Ball)
@@ -452,6 +446,7 @@ function PairView.new(
 		collar = { collar_band },
 		dog_head = dog_head,
 		dog_legs = dog_legs,
+		hips = hips,
 		dog_ears = dog_ears,
 		dog_tail = dog_tail,
 		human = human,
@@ -461,6 +456,7 @@ function PairView.new(
 		human_head = head,
 		human_legs = human_legs,
 		human_arm_l = human_arm_l,
+		human_arm_r = human_arm_r,
 		human_phone = human_phone,
 		hand = hand,
 		dog_bubble = bubble(dog_head[1].part, 1.0),
@@ -473,8 +469,9 @@ function PairView.new(
 		glow = glow,
 		clock = 0,
 		dog_yaw = nil,
-		dog_phase = 0,
-		human_phase = 0,
+		dog_motion = DogMotion.new(),
+		human_yaw = nil,
+		human_motion = HumanMotion.new(),
 		arm_turn = nil,
 		grip = Vector3.zero,
 		last_dog = nil,
@@ -510,14 +507,14 @@ local function flat_step(prev: Vector3?, now: Vector3, dt: number): number
 	return math.min(10, Vector3.new(d.X, 0, d.Z).Magnitude / dt)
 end
 
--- Where she is drawn facing after dt, the short way round.
-local function turn(from: number?, facing: Vector3, dt: number): number
+-- Where she or he is drawn facing after dt, the short way round.
+local function turn(from: number?, facing: Vector3, rate: number, dt: number): number
 	local want = math.atan2(-facing.X, -facing.Z)
 	if from == nil then
 		return want
 	end
 	local gap = (want - from + math.pi) % (2 * math.pi) - math.pi
-	return from + gap * (1 - math.exp(-TURN_RATE * dt))
+	return from + gap * (1 - math.exp(-rate * dt))
 end
 
 -- Where every part of a pair goes this frame, for one BulkMoveTo: a square
@@ -540,25 +537,32 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	view.last_dog = pose.dog_at
 	view.last_human = pose.human_at
 
-	local dog_run = if pose.planted then 0 else math.clamp(dog_speed / 4.5, 0, 1)
-	view.dog_phase += dt * (4 + 14 * dog_run)
-	local dog_bob = math.abs(math.sin(view.dog_phase)) * 0.035 * dog_run
-
-	local yaw = turn(view.dog_yaw, pose.dog_facing, dt)
+	local yaw = turn(view.dog_yaw, pose.dog_facing, TURN_RATE, dt)
+	local turning = (yaw - (view.dog_yaw or yaw)) / math.max(dt, 1e-3)
 	view.dog_yaw = yaw
-	local dog_cf = CFrame.new(pose.dog_at) * CFrame.Angles(0, yaw, 0) * CFrame.new(0, dog_bob, 0)
-	if pose.planted then
-		-- Squat: rear down, chest up, braced.
-		dog_cf *= CFrame.new(0, -0.08, 0) * CFrame.Angles(math.rad(14), 0, 0)
-	end
+	local gait = DogMotion.step(view.dog_motion, dog_speed, turning, pose.planted, view.hips, dt)
+	local dog_run = gait.run
+	local dog_cf = CFrame.new(pose.dog_at)
+		* CFrame.Angles(0, yaw, 0)
+		* CFrame.new(0, gait.lift, 0)
+		* CFrame.Angles(gait.pitch, 0, gait.roll)
 	-- Her habit, while she stands with nothing to do.
 	view.still = if pose.planted or dog_run > STILL then 0 else view.still + dt
-	view.habit += (DogCharacter.depth(view.still) - view.habit) * (1 - math.exp(-HABIT_RATE * dt))
-	local habit = if view.habit > 0.01
-		then DogCharacter.pose(view.character.habit, view.habit, view.clock)
-		else nil
+	local drop = if pose.planted then HABIT_DROP else HABIT_RATE
+	view.habit += (DogCharacter.depth(view.still) - view.habit) * (1 - math.exp(-drop * dt))
+	-- One over the other while she drops the habit to plant.
+	local poses = {}
+	if gait.brace > 0.01 then
+		table.insert(poses, DogMotion.braced(gait.brace))
+	end
+	if view.habit > 0.01 then
+		table.insert(poses, DogCharacter.pose(view.character.habit, view.habit, view.clock))
+	end
 	local ground = dog_cf
-	if habit then
+	local tipped, paws = 0, 0
+	for _, habit in poses do
+		tipped += habit.pitch
+		paws += habit.paws
 		local long = view.dog_legs[1].hip.Y
 		local pivot = view.dog_legs[if habit.about == "front" then 1 else 3].hip.Z
 		dog_cf *= CFrame.new(habit.aside, long * (1 - habit.drop), pivot) * CFrame.Angles(
@@ -571,13 +575,13 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		move(piece.part, dog_cf * piece.offset)
 	end
 	for i, leg in view.dog_legs do
-		local swing = math.sin(view.dog_phase + leg.phase) * math.rad(34) * dog_run
-		if habit then
+		local swing = gait.legs[i]
+		if #poses > 0 then
 			-- Her paws stay on the ground, reaching forward under her.
 			local high = (ground:Inverse() * dog_cf * leg.hip).Position.Y
-			swing += DogCharacter.reach(high, leg.hip.Y) - habit.pitch
+			swing += DogCharacter.reach(high, leg.hip.Y) - tipped
 			if i <= 2 then
-				swing += if i == 1 then habit.paws else -habit.paws
+				swing += if i == 1 then paws else -paws
 			end
 		end
 		local hip = dog_cf * leg.hip * CFrame.Angles(swing, 0, 0)
@@ -587,22 +591,22 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	-- She looks about when she stands and nods along as she runs.
 	local idle = 1 - dog_run
 	local look = math.sin(view.clock * LOOK_RATE) * LOOK * idle
-	local nod = math.sin(view.dog_phase * 2) * NOD * dog_run
-	local head_cf = dog_cf * view.neck * CFrame.Angles(nod, look, 0)
+	local nod = math.sin(view.dog_motion.phase * 2) * NOD * dog_run
+	local head_cf = dog_cf * view.neck * CFrame.Angles(nod, look + gait.lead, 0)
 	local pricked = 0
-	if habit then
+	for _, habit in poses do
 		head_cf *= CFrame.Angles(0, habit.head_yaw, 0) * CFrame.Angles(
 			habit.head_pitch,
 			0,
 			habit.head_roll
 		)
-		pricked = habit.ears
+		pricked += habit.ears
 	end
 	view.head_at = head_cf
 	for _, piece in view.dog_head do
 		move(piece.part, head_cf * piece.offset)
 	end
-	local ear_bounce = math.sin(view.dog_phase * 2) * math.rad(16) * dog_run
+	local ear_bounce = math.sin(view.dog_motion.phase * 2) * math.rad(16) * dog_run
 	for k, ear in view.dog_ears do
 		-- One lifts as the other falls.
 		local flap = if k == 1 then ear_bounce else -ear_bounce
@@ -613,8 +617,7 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 			move(piece.part, ear_cf * piece.offset)
 		end
 	end
-	local wag_speed = if dog_run > 0.1 then 16 else 8
-	local wag = math.sin(view.clock * wag_speed) * math.rad(24)
+	local wag = math.sin(gait.wag) * math.rad(24)
 	local tail_cf = dog_cf * view.tail_at * CFrame.Angles(0, wag, 0)
 	for _, t in view.dog_tail do
 		-- The wag runs down the tail; its tip curls up.
@@ -628,43 +631,51 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		move(layer.part, dog_ground * layer.offset)
 	end
 
-	local human_walk = if pose.flung or pose.stopped then 0 else math.clamp(human_speed / 1.4, 0, 1)
-	view.human_phase += dt * (3 + 7 * human_walk)
-	local human_bob = math.abs(math.sin(view.human_phase)) * 0.025 * human_walk
-	local human_cf = frame(pose.human_at, pose.human_facing) * CFrame.new(0, human_bob, 0)
-	if pose.flung then
-		human_cf *= CFrame.Angles(math.rad(-14), 0, 0)
-	end
+	local faces =
+		turn(view.human_yaw, pose.human_facing, HUMAN_TURN + HUMAN_TURN_PER * human_speed, dt)
+	local human_turning = (faces - (view.human_yaw or faces)) / math.max(dt, 1e-3)
+	view.human_yaw = faces
+	local walk = HumanMotion.step(
+		view.human_motion,
+		human_speed,
+		human_turning,
+		pose.flung,
+		pose.stopped == true,
+		dt
+	)
+	local stands = CFrame.new(pose.human_at) * CFrame.Angles(0, faces, 0)
+	local human_cf = stands * walk.body
 	for _, piece in view.human do
 		move(piece.part, human_cf * piece.offset)
 	end
-	local faces = pose.human_facing
-	local human_ground = SoftShadow.ground(pose.human_at, math.atan2(-faces.X, -faces.Z))
+	local human_ground = SoftShadow.ground(pose.human_at, faces)
 	for _, layer in view.human_shade do
 		move(layer.part, human_ground * layer.offset)
 	end
-	for _, leg in view.human_legs do
-		local swing = math.sin(view.human_phase) * leg.sign * math.rad(24) * human_walk
-		local hip = human_cf * CFrame.new(leg.hip) * CFrame.Angles(swing, 0, 0)
+	for i, leg in view.human_legs do
+		local hip = stands * walk.root * CFrame.new(leg.hip) * CFrame.Angles(walk.legs[i], 0, 0)
 		move(leg.part, hip * CFrame.new(0, -0.4, 0))
-		move(leg.shoe, hip * CFrame.new(0, -0.8, -0.035))
+		move(
+			leg.shoe,
+			hip
+				* CFrame.new(0, -0.8, 0)
+				* CFrame.Angles(walk.ankles[i], 0, 0)
+				* CFrame.new(0, 0, -0.035)
+		)
 	end
-	local reel = frame(pose.human_at, pose.human_facing):PointToObjectSpace(pose.hand)
+	local reel = stands:PointToObjectSpace(pose.hand)
 	view.arm_turn = LeashArm.step(view.arm_turn, reel.X, reel.Z, dt)
-	local arm, grip =
-		LeashArm.pose(view.arm_turn :: number, math.sin(view.human_phase) * human_walk)
+	local arm, grip = LeashArm.pose(view.arm_turn :: number, walk.stride)
 	view.grip = human_cf * grip
 	move(view.human_arm_l, human_cf * arm)
-	local phone_pitch = if pose.stopped or pose.flung then math.rad(-5) else math.rad(-30)
-	move(
-		view.human_phone,
-		human_cf * CFrame.new(0.18, 1.4, -0.28) * CFrame.Angles(phone_pitch, 0, 0)
-	)
+	move(view.human_arm_r, human_cf * walk.arm)
+	move(view.human_phone, human_cf * walk.phone)
 
 	move(view.hand, CFrame.new(view.grip))
 	workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	-- Tactile dust while sprinting, brake puff on plant, whoosh trail while flung.
-	view.dust.Rate = if dog_run > 0.6 then 12 else 0
+	local slides = pose.planted and dog_speed > DogMotion.SLIDES
+	view.dust.Rate = if slides then 26 elseif dog_run > 0.6 then 12 else 0
 	if pose.planted and not view.was_planted then
 		view.dust:Emit(6)
 	end

@@ -1320,3 +1320,15 @@ goes to feel.
     and the glass is a soft blue. Stone walls, wood and iron keep their
     textures. Checked by `tests/client/city_test.luau`, which no longer
     lets those three materials in. Still open: a look on a phone.
+75. **Livelier figures.** Built 2026-12-26, after Santtu asked for better
+    animations. A thrown human held one fixed tilt and slid; now he tips
+    after his own feet, runs to keep up, waves an arm, juggles his phone and
+    rocks back upright. She snapped into a plant in one frame; now she digs
+    in past it, settles, and throws up dust while she still slides. Her four
+    legs swung alike at any speed; now a trot opens into a gallop, and both
+    lean into turns. Strides match the ground, shoes stay level, her tail no
+    longer jumps as she sets off, and every pose is on screen only: the sim
+    is untouched. `src/client/dog_motion.luau`, `human_motion.luau` and
+    `spring.luau`, checked by `tests/client/motion_test.luau`. A pair costs
+    what it did, about 0.14 ms a frame in Studio. Still open: a look in
+    Studio in play and on a phone.
