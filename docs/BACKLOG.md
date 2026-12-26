@@ -1296,5 +1296,16 @@ goes to feel.
     (`src/client/leash_arm.luau`); the sim is untouched and he has no more
     parts. Checked by `tests/client/leash_arm_test.luau`. The pairs' hats
     and scarves and the log's hat are plain now: Roblox's Fabric drew the
-    white trims dark gray. Still open: a look on a phone; Grandma's
-    clothes and the log's blanket are Fabric and as muddy.
+    white trims dark gray. Still open: a look on a phone.
+73. **A leash drawn as a cord.** Built 2026-12-26, after Santtu saw it stick
+    to the lamppost and look serrated in a Studio clip. Roblox turns every
+    Beam to the camera by itself, which notched each bend and frayed the
+    coils; the leash is now a smooth curve laid with up to 66 round links
+    of one size (`src/client/leash_view.luau`), about 0.2 ms a frame for eight
+    pairs on a laptop. The lamppost's foot was as wide as a wound leash and
+    swallowed it, so it is slimmer. And when a slack leash came off a pole
+    the sim reeled it in by up to 0.9 m in one frame: the drawing now takes
+    about a quarter of a second. The sim is untouched. Grandma's clothes and
+    the log's blanket are plain now too (item 72). Checked by
+    `tests/client/leash_view_test.luau`. Still open: a look, and the frame
+    rate, on a phone.

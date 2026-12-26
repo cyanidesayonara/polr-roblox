@@ -152,19 +152,9 @@ local function build(model: Model): BasePart
 		CFrame.new(0, 0.98, -0.3) * CFrame.Angles(math.rad(55), 0, 0)
 	)
 	-- The blanket over his back half.
+	put(part(model, "tio_blanket", BLANKET, Vector3.new(0.72, 0.5, 0.7)), CFrame.new(0, 0.62, 0.3))
 	put(
-		part(model, "tio_blanket", BLANKET, Vector3.new(0.72, 0.5, 0.7), nil, Enum.Material.Fabric),
-		CFrame.new(0, 0.62, 0.3)
-	)
-	put(
-		part(
-			model,
-			"tio_blanket_edge",
-			BLANKET_EDGE,
-			Vector3.new(0.74, 0.06, 0.72),
-			nil,
-			Enum.Material.Fabric
-		),
+		part(model, "tio_blanket_edge", BLANKET_EDGE, Vector3.new(0.74, 0.06, 0.72)),
 		CFrame.new(0, 0.38, 0.3)
 	)
 	-- Two stick legs at the front (Cylinder length is local X).

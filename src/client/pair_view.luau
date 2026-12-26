@@ -389,8 +389,9 @@ function PairView.new(
 	}
 	local function human_leg(name: string, x: number, sign: number)
 		return {
-			part = part(folder, name, TROUSERS, Vector3.new(0.15, 0.84, 0.18)),
-			shoe = part(folder, name .. "_shoe", SNEAKERS, Vector3.new(0.16, 0.08, 0.26)),
+			-- Ends inside the shoe: faces they shared would flicker.
+			part = part(folder, name, TROUSERS, Vector3.new(0.15, 0.8, 0.18)),
+			shoe = part(folder, name .. "_shoe", SNEAKERS, Vector3.new(0.17, 0.08, 0.27)),
 			hip = Vector3.new(x, 0.84, 0),
 			sign = sign,
 		}
@@ -645,8 +646,8 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	for _, leg in view.human_legs do
 		local swing = math.sin(view.human_phase) * leg.sign * math.rad(24) * human_walk
 		local hip = human_cf * CFrame.new(leg.hip) * CFrame.Angles(swing, 0, 0)
-		move(leg.part, hip * CFrame.new(0, -0.42, 0))
-		move(leg.shoe, hip * CFrame.new(0, -0.8, -0.04))
+		move(leg.part, hip * CFrame.new(0, -0.4, 0))
+		move(leg.shoe, hip * CFrame.new(0, -0.8, -0.035))
 	end
 	local reel = frame(pose.human_at, pose.human_facing):PointToObjectSpace(pose.hand)
 	view.arm_turn = LeashArm.step(view.arm_turn, reel.X, reel.Z, dt)

@@ -19,7 +19,7 @@ local function soak(minutes: number, f: ((t: number) -> { [string]: number })?):
 			lua_mb = 40,
 			pairs = 4,
 			parts = 4 * 20,
-			beams = 4 * 23,
+			links = 4 * 66,
 			emitters = 4 * 3,
 			scene_parts = 120,
 		}
@@ -71,12 +71,12 @@ T.test("each broken budget is named", function()
 	) ~= nil, "a leak: 6 MB a minute")
 	T.ok(string.find(
 		issues(soak(15, function()
-			return { beams = 4 * 40 }
+			return { links = 4 * 80 }
 		end)),
-		"beams a pair",
+		"links a pair",
 		1,
 		true
-	) ~= nil, "too many beams a pair")
+	) ~= nil, "too many links a pair")
 	T.ok(string.find(
 		issues(soak(15, function()
 			return { draw_calls = 600 }

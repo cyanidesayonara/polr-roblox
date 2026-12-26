@@ -21,11 +21,6 @@ local function hex(c: any): string
 	return "#" .. c:ToHex()
 end
 
-local function in_world(a: any): vector
-	local p = a.Parent
-	return vec(if p and p:IsA("BasePart") then p.CFrame * a.Position else a.Position)
-end
-
 local function piece_of(part: any): Piece.Piece?
 	local alpha = 1 - (1 - part.Transparency) * (1 - part.LocalTransparencyModifier)
 	if alpha >= UNSEEN then
@@ -55,26 +50,6 @@ local function piece_of(part: any): Piece.Piece?
 	}
 end
 
--- A beam between two attachments, as a thin cylinder.
-local function strand(beam: any): Piece.Piece?
-	local a, b = in_world(beam.Attachment0), in_world(beam.Attachment1)
-	local d = b - a
-	local long = vector.magnitude(d)
-	if long < 1e-4 then
-		return nil
-	end
-	d /= long
-	return {
-		name = "strand",
-		shape = "cylinder",
-		size = vector.create(long, beam.Width0, beam.Width0),
-		at = (a + b) / 2,
-		rot = vector.create(0, math.atan2(-d.z, d.x), math.asin(math.clamp(d.y, -1, 1))),
-		color = hex(beam.Color.Keypoints[1].Value),
-		alpha = beam.Transparency.Keypoints[1].Value,
-	}
-end
-
 -- Everything the workspace shows, as pieces.
 function Photo.pieces(place: any): { Piece.Piece }
 	local out = {}
@@ -82,8 +57,6 @@ function Photo.pieces(place: any): { Piece.Piece }
 		local p
 		if d:IsA("BasePart") and d.ClassName ~= "Terrain" then
 			p = piece_of(d)
-		elseif d.ClassName == "Beam" and d.Enabled and d.Attachment0 and d.Attachment1 then
-			p = strand(d)
 		end
 		if p then
 			table.insert(out, p)

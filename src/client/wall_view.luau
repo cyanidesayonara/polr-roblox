@@ -101,27 +101,20 @@ local function build(view: WallView)
 		)
 	end
 	add(
-		part(
-			m,
-			"iaia_skirt",
-			SKIRT,
-			Vector3.new(0.6, 0.42, 0.42),
-			Enum.PartType.Cylinder,
-			Enum.Material.Fabric
-		),
+		part(m, "iaia_skirt", SKIRT, Vector3.new(0.6, 0.42, 0.42), Enum.PartType.Cylinder),
 		CFrame.new(0, 0.55, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	)
 	add(
-		part(m, "iaia_body", CARDIGAN, Vector3.new(0.3, 0.5, 0.4), nil, Enum.Material.Fabric),
+		part(m, "iaia_body", CARDIGAN, Vector3.new(0.3, 0.5, 0.4)),
 		CFrame.new(0.03, 1.0, 0) * CFrame.Angles(0, 0, -0.12)
 	)
 	add(
-		part(m, "iaia_shawl", SHAWL, Vector3.new(0.34, 0.14, 0.46), nil, Enum.Material.Fabric),
+		part(m, "iaia_shawl", SHAWL, Vector3.new(0.34, 0.14, 0.46)),
 		CFrame.new(0.06, 1.2, 0) * CFrame.Angles(0, 0, -0.12)
 	)
 	for _, side in { -1, 1 } do
 		add(
-			part(m, "iaia_arm", CARDIGAN, Vector3.new(0.11, 0.42, 0.11), nil, Enum.Material.Fabric),
+			part(m, "iaia_arm", CARDIGAN, Vector3.new(0.11, 0.42, 0.11)),
 			CFrame.new(0.1, 0.98, side * 0.25) * CFrame.Angles(0, 0, -0.35)
 		)
 	end
