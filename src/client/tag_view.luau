@@ -251,6 +251,8 @@ function TagView.fit(view: TagView, covered: boolean?)
 	view.banner.Visible = big
 	view.banner.Position = UDim2.new(0.5, 0, 0, if short then 6 else 12)
 	view.away.Position = UDim2.new(0.5, 0, 0, if short then 62 else 70)
+	-- As wide as the banner on a phone, clear of the standings.
+	view.away.Size = UDim2.fromOffset(if short then 340 else 420, 40)
 	view.clock.Visible = on and not short
 	view.points.Visible = on and not short
 	view.bar.gui.Enabled = on and short and view.gui.Enabled
