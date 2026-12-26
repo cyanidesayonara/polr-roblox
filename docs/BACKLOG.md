@@ -1261,3 +1261,11 @@ goes to feel.
     mix (0.7 and 0.55 see-through) showed its rims, so both ovals are
     lighter now, in two even steps. No flicker over the paint, no shine.
     Still open: the frame rate, then a look on a phone.
+70. **Soft shadows for the rest.** Built 2026-12-26, so nothing floats next
+    to the dogs: the football, Grandma, the Christmas log and Tofu stand on
+    item 69's ovals too, two parts each. Tofu's stays on the paving when
+    she is up on a perch, as most perches are narrower than it. Checked by
+    `tests/client/soft_shadow_test.luau` and looked at close up with the
+    headless renderer. Seen in Studio 2026-12-26: under the ball as it
+    rolls, under Grandma and the log, and on the paving under Tofu on her
+    perch, in her jump and in her dart. Still open: a look on a phone.

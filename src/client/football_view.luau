@@ -10,6 +10,7 @@ local Sim = ReplicatedStorage:WaitForChild("Sim")
 local BallSim = require(Sim:WaitForChild("ball_sim"))
 local FootballRound = require(Sim:WaitForChild("football_round"))
 
+local SoftShadow = require("./soft_shadow")
 local Sounds = require("./sounds")
 local UiKit = require("./ui_kit")
 
@@ -18,6 +19,7 @@ local FootballView = {}
 local SETTLE = 10 -- 1/s: how fast a correction fades
 local SNAP = 3 -- m: a correction this big is jumped (a drop at kick-off)
 local GOL_SECONDS = 2.2
+local FOOTING = 1.1 -- m across, for its soft shadow
 local BALL_CREAM = Color3.fromHex("#f4f1ea")
 local STRIPES = { Color3.fromHex("#e5487a"), Color3.fromHex("#1fc9b7") }
 
@@ -26,6 +28,7 @@ export type FootballView = {
 	parent: Instance,
 	ball: BasePart,
 	stripes: { BasePart },
+	shade: { SoftShadow.Layer },
 	gui: ScreenGui,
 	gol: TextLabel,
 	on: boolean,
@@ -67,6 +70,7 @@ function FootballView.new(world: Instance, player_gui: Instance): FootballView
 		s.Size = Vector3.new(0.16, sd, sd)
 		table.insert(stripes, s)
 	end
+	local shade = SoftShadow.new(model, "ball_shade", FOOTING, FOOTING, 0)
 	model.Parent = world
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Football"
@@ -91,6 +95,7 @@ function FootballView.new(world: Instance, player_gui: Instance): FootballView
 		parent = world,
 		ball = ball,
 		stripes = stripes,
+		shade = shade,
 		gui = gui,
 		gol = gol,
 		on = false,
@@ -200,13 +205,16 @@ function FootballView.update(view: FootballView, dt: number)
 		view.spin = CFrame.fromAxisAngle(axis, l / BallSim.RADIUS) * view.spin
 	end
 	local at = CFrame.new(p + Vector3.new(0, BallSim.RADIUS, 0)) * view.spin
+	local ground = SoftShadow.ground(p, 0)
 	local cfs = {
 		at,
 		at * CFrame.Angles(0, 0, math.pi / 2),
 		at * CFrame.Angles(0, math.pi / 2, math.pi / 2),
+		ground * view.shade[1].offset,
+		ground * view.shade[2].offset,
 	}
 	workspace:BulkMoveTo(
-		{ view.ball, view.stripes[1], view.stripes[2] },
+		{ view.ball, view.stripes[1], view.stripes[2], view.shade[1].part, view.shade[2].part },
 		cfs,
 		Enum.BulkMoveMode.FireCFrameChanged
 	)

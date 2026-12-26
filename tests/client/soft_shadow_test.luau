@@ -1,6 +1,6 @@
 --!strict
--- The soft shadow under each dog and human: under her feet, over the
--- paint, flat whatever she does, and cheap.
+-- The soft shadow under each dog, human and other figure, and the football:
+-- under its feet, over the paint, flat whatever it does, and cheap.
 local Fake = require("../lib/fake_roblox") :: any
 local Goals = require("../../src/sim/goals")
 local T = require("../lib/t")
@@ -102,6 +102,63 @@ T.test("The shadows cast none, block nothing and lie on planes of their own", fu
 			- (low.CFrame.Position.Y + low.Size.Y / 2)
 		T.ok(gap > 0.001, `apart, so they cannot flicker ({gap})`)
 	end
+end)
+
+-- What lies under model's shade parts called name: that they are flat on the
+-- stones, over the paint and under at.
+local function under(model: any, name: string, at: any, reach: number)
+	local found = 0
+	for _, d in model:GetDescendants() do
+		if d.Name == name then
+			found += 1
+			local p = d.CFrame.Position
+			T.ok(d.CFrame.UpVector.Y > 0.99999, `{name} lies flat`)
+			T.ok(p.Y - d.Size.Y / 2 > PAINT_TOP and p.Y < 0.07, `{name} is on the stones ({p.Y})`)
+			local x, z = p.X - at.X, p.Z - at.Z
+			T.ok(math.sqrt(x * x + z * z) < reach, `{name} is under it ({x}, {z})`)
+			T.eq(d.CastShadow, false)
+		end
+	end
+	T.eq(found, LAYERS, name)
+end
+
+T.test("The rolling football keeps its shadow under it", function()
+	local place = Fake.place({})
+	local FootballView = Fake.load(place, "src/client/football_view.luau")
+	local view = FootballView.new(place.workspace, place.player_gui)
+	FootballView.show(view, true)
+	view.velocity = place.vector3(3, 0, 1)
+	for _ = 1, 30 do
+		view.since -= 1 / 60
+		FootballView.update(view, 1 / 60)
+		under(view.model, "ball_shade", view.ball.CFrame.Position, 0.01)
+	end
+	T.ok(math.abs(view.ball.CFrame.UpVector.Y) < 0.99, "it has rolled")
+end)
+
+T.test("Grandma and the Christmas log stand on their shadows", function()
+	local place = Fake.place({})
+	local WallView = Fake.load(place, "src/client/wall_view.luau")
+	local wall = WallView.new(place.workspace, place.player_gui)
+	under(wall.model, "iaia_shade", wall.head.CFrame.Position, 0.2)
+	local TioView = Fake.load(place, "src/client/tio_view.luau")
+	local tio = TioView.new(place.workspace, place.player_gui)
+	under(tio.model, "tio_shade", tio.model:FindFirstChild("tio_log").CFrame.Position, 0.01)
+end)
+
+T.test("Tofu's shadow stays on the paving, on a perch, in a jump and in a dart", function()
+	local place = Fake.place({})
+	local TofuView = Fake.load(place, "src/client/tofu_view.luau")
+	local view = TofuView.new(place.workspace)
+	local seen = { sit = 0, dart = 0 }
+	for _ = 1, 240 do
+		local at = view.cat.at
+		TofuView.update(view, 1 / 60, { vector.create(at.x + 0.5, 0, at.z) })
+		seen[view.cat.mode] += 1
+		at = view.cat.at
+		under(place.workspace, "cat_shade", place.vector3(at.x, at.y, at.z), 0.01)
+	end
+	T.ok(seen.sit > 0 and seen.dart > 0, "she sat and she ran")
 end)
 
 return T
