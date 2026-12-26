@@ -562,4 +562,19 @@ function Breeds.build(name: string?, tint: string?): Millie.Millie
 	return (BUILD[name or "Millie"] or Millie.build)(tint)
 end
 
+-- The tip of a dog's mouth: under the front of her muzzle. What she
+-- carries goes there.
+function Breeds.mouth(m: Millie.Millie): vector
+	local tip = m.neck
+	for _, p in m.head do
+		if p.name == "dog_muzzle" or p.name == "dog_snout" then
+			local front = p.at.z - p.size.z / 2
+			if front < tip.z then
+				tip = vector.create(0, p.at.y - p.size.y / 2, front)
+			end
+		end
+	end
+	return tip
+end
+
 return Breeds

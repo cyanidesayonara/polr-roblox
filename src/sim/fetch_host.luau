@@ -125,7 +125,7 @@ export type ShownItem = {
 	id: number,
 	kind: FetchRound.ItemKind,
 	buried: boolean,
-	carried: boolean,
+	carrier: number, -- the player whose dog has it in her mouth, or 0
 	x: number,
 	z: number,
 }
@@ -140,6 +140,9 @@ export type Shown = {
 
 local KIND_TO_NUM: { [FetchRound.ItemKind]: number } = { bone = 1, ball = 2, stick = 3 }
 local NUM_TO_KIND: { FetchRound.ItemKind } = { "bone", "ball", "stick" }
+-- An item's byte: its kind, whether it is buried, and who carries it, as a
+-- place in the message's players (1 to 15, or 0).
+local BURIED, CARRIER = 4, 16
 local PHASES: { "waiting" | "playing" | "scores" } = { "waiting", "playing", "scores" }
 
 function FetchHost.message(h: FetchHost): string
@@ -155,7 +158,7 @@ function FetchHost.message(h: FetchHost): string
 	end
 	for _, it in r.items do
 		local kind_n = KIND_TO_NUM[it.kind] or 1
-		local flags = kind_n + (if it.buried then 4 else 0) + (if it.carrier > 0 then 8 else 0)
+		local flags = kind_n + (if it.buried then BURIED else 0) + it.carrier * CARRIER
 		table.insert(parts, string.pack("<I2Bff", it.id, flags, it.position.x, it.position.z))
 	end
 	local ev = r.events[#r.events]
@@ -185,11 +188,12 @@ function FetchHost.read(msg: string): Shown
 	for _ = 1, ni do
 		local id, flags, x, z, at = string.unpack("<I2Bff", msg, pos)
 		local kind_n = bit32.band(flags, 3)
+		local by = players[flags // CARRIER]
 		table.insert(items, {
 			id = id,
 			kind = NUM_TO_KIND[kind_n] or "bone",
-			buried = bit32.band(flags, 4) ~= 0,
-			carried = bit32.band(flags, 8) ~= 0,
+			buried = bit32.band(flags, BURIED) ~= 0,
+			carrier = if by then by.id else 0,
 			x = x,
 			z = z,
 		})

@@ -686,6 +686,7 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 			end
 		end
 		PairView.update(v.pair, d.pose, dt)
+		FetchView.hold(fetch_view, d.id, PairView.mouth(v.pair))
 		LeashView.update(v.leash, d.rope, PairView.clip(v.pair))
 		if d.own then
 			focus_dog, focus_human = d.pose.dog_at, d.pose.human_at
@@ -712,6 +713,7 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 	table.clear(fresh_hurry)
 	table.clear(fresh_gift)
 	table.clear(fresh_sang)
+	FetchView.draw(fetch_view, dt)
 	WallView.update(wall_view, dt)
 	TioView.update(tio_view, dt)
 	FootballView.update(football_view, dt)
