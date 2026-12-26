@@ -474,8 +474,8 @@ goes to feel.
     two and the video are stand-ins until a session with people is
     recorded. A new description and promo text were drafted 2026-12-26
     (`docs/launch/README.md`), and the description is on the page. A new 14 s
-    video, filmed in Studio, is uploaded since 2026-12-26. Still open: the
-    thumbnails.
+    video, filmed in Studio, is uploaded since 2026-12-26. Still open: uploading
+    the new thumbnails (item 59).
 30. **Whirl push-out jumps.** Found 2026-12-15 while measuring item 25:
     during a whirl with the leash on a solid, a body can jump up to
     0.43 m in one tick (50 m/s) when it is pushed out, a visible pop. Done
@@ -1156,7 +1156,9 @@ goes to feel.
     whirl, crossed leashes, all nine dogs), each plain and for Christmas,
     into `docs/launch/`. `tools/lib/staging.luau` poses pairs and leashes
     for them and for the icon. The three old Studio
-    captures are gone, at Santtu's word.
+    captures are gone, at Santtu's word. Since 2026-12-26 the six pictures in
+    `docs/launch/` are photographs of the real game in Studio, with your
+    human on the ground as he always is.
 60. **Lighter pairs.** Built 2026-12-22: a dog and her human (60 to 72
     parts in winter clothes) move in one `BulkMoveTo` a frame, as the city
     already did, not one engine call a part; Tofu too. Parts under 14 cm
@@ -1309,3 +1311,12 @@ goes to feel.
     the log's blanket are plain now too (item 72). Checked by
     `tests/client/leash_view_test.luau`. Still open: a look, and the frame
     rate, on a phone.
+74. **A calmer city.** Built 2026-12-26, after Santtu found the pictures too
+    busy and the figures hard to tell from the background. Studio showed
+    why: Roblox's Pavement drew big brown stones with dark joints over our
+    pale paving, Grass speckled every tree, Fabric muddied the awnings, and
+    three hundred windows were near black. Paving, trees, flowers, awnings
+    and laundry are plain now, the paving a tone darker so white paws show,
+    and the glass is a soft blue. Stone walls, wood and iron keep their
+    textures. Checked by `tests/client/city_test.luau`, which no longer
+    lets those three materials in. Still open: a look on a phone.

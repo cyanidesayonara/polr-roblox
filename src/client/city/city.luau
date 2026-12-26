@@ -130,8 +130,7 @@ local function outer_blocks(list: List, rng: Rng.Rng)
 					all,
 					0,
 					0.15,
-					Palette.sidewalk,
-					"Pavement"
+					Palette.sidewalk
 				)
 				local w, d = Grid.WALK_W, Buildings.DEPTH
 				local bx0, bx1, bz0, bz1 = x0 + w, x1 - w, z0 + w, z1 - w
@@ -180,8 +179,7 @@ local function horizon(list: List)
 			"ball",
 			vector.create(260, h[3], 160),
 			vector.create(h[1], 0, h[2]),
-			Palette.hill,
-			"Grass"
+			Palette.hill
 		)
 	end
 	Piece.make(

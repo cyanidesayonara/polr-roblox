@@ -92,7 +92,7 @@ local function paving(list: List, s: SolidLike)
 	local c, h = s.center, s.half
 	local top = c.y + h.y
 	local x0, x1, z0, z1 = c.x - h.x, c.x + h.x, c.z - h.z, c.z + h.z
-	Piece.make(list, "paving", "block", h * 2, c, Palette.panot, "Pavement")
+	Piece.make(list, "paving", "block", h * 2, c, Palette.panot)
 	-- A darker band inside the wall, like the plain slabs round a square,
 	-- inset clear of the wall blocks.
 	local inner_x = h.x - WALL_INSET
@@ -412,8 +412,7 @@ local function pole(list: List, s: SolidLike, lamps: { vector })
 				"ball",
 				vector.create(b[4], b[5], b[4]),
 				vector.create(c.x + b[1], top - 1.2 + b[2], c.z + b[3]),
-				b[6],
-				"Grass"
+				b[6]
 			)
 			p.fade = true
 			p.sway = "leaves"
@@ -605,8 +604,7 @@ local function box_prop(list: List, s: SolidLike)
 					"ball",
 					vector.create(0.34, 0.18, 0.34),
 					vector.create(at.x, top + 0.2, at.z),
-					Palette.coral,
-					"Grass"
+					Palette.coral
 				)
 			end
 		end

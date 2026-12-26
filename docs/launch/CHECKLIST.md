@@ -108,7 +108,7 @@ something that takes a day.
     - icon: 512 by 512, needed before going public. Drafts:
       `icon-christmas.png` (hat, scarf and lights) until Reis, then
       `icon.png`. Upload one and set a reminder for 7 January to swap;
-    - thumbnails: `thumb-whirl-christmas.jpg`, `thumb-cross-christmas.jpg`
+    - thumbnails: `thumb-cross-christmas.jpg`, `thumb-whirl-christmas.jpg`
       and `thumb-dogs-christmas.jpg`, in that order; the same three without
       `-christmas` from 7 January. Each upload is moderated, usually
       within minutes.

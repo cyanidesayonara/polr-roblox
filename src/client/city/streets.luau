@@ -327,8 +327,7 @@ function Streets.build(): List
 		all,
 		-0.01,
 		SLAB,
-		Palette.sidewalk,
-		"Pavement"
+		Palette.sidewalk
 	)
 	Streets.kerbs(list, a, b, a, b, Grid.ISLAND_CHAMFER, all, -0.01)
 	-- The eight blocks round it: a sidewalk ring each (the buildings sit on
@@ -345,8 +344,7 @@ function Streets.build(): List
 			all,
 			0,
 			SLAB,
-			Palette.sidewalk,
-			"Pavement"
+			Palette.sidewalk
 		)
 		Streets.kerbs(list, blk.x0, blk.x1, blk.z0, blk.z1, Grid.BLOCK_CHAMFER, all, 0)
 	end
