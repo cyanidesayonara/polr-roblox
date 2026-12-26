@@ -124,19 +124,19 @@ Each has a `-christmas` twin (hats, scarves and lights) to use until Reis (6
 January). They show the round leash and the calmer city (BACKLOG items 73
 and 74), which are in the published game.
 
-Uploading is not enough: the Creator Hub's Thumbnails page has two tabs
-(Roblox's guide, read 2026-12-27).
+The three Christmas ones are live since 2026-12-27, in this order on the
+game's page (seen in Roblox's public list) and all three active on Home, so
+Roblox's personalization is trying them out. The older one, drawn by the
+headless renderer, is deleted.
+
+When they are swapped, uploading is not enough: the Creator Hub's Thumbnails
+page has two tabs (Roblox's guide, read 2026-12-27).
 
 - Home Page: a thumbnail shows only once its Active box is ticked and the
   change saved. With one active everyone sees that one; two or more start
-  Roblox's personalization, which its page advises from about 1,000 daily
-  players. So tick `thumb-cross` alone for now.
-- Experience Detail Page: its own list and order. All three go here.
-
-On 2026-12-27 the three Christmas ones were uploaded with none active, and
-Roblox's public list still showed only the older one, the Christmas whirl
-drawn by the headless renderer. It shows your human in the air, which never
-happens in the game: delete it.
+  the personalization.
+- Experience Detail Page: its own list and order, uploaded separately. A new
+  upload lands on top.
 
 They are posed, in moments that happen in the game (the ninefold dog walk is
 a group picture). A capture of people playing is still worth adding. Leave
