@@ -129,6 +129,21 @@ T.test("each dog's leash is drawn to her own collar, and its human end is left a
 	end
 end)
 
+T.test("a leash is solid: nothing shows through what pulls", function()
+	local place = Fake.game({ net_attributes = { Round = "Fetch" } })
+	Fake.run(place, 2)
+	local beams = 0
+	for _, b in place.workspace:GetDescendants() do
+		if b.ClassName == "Beam" then
+			beams += 1
+			for _, k in b.Transparency.Keypoints do
+				T.eq(k.Value, 0, `{b:GetFullName()} is see-through`)
+			end
+		end
+	end
+	T.ok(beams > 0, "there are leashes to look at")
+end)
+
 local function face_overlap(a: { vector }, b: { vector }, n: vector): number
 	local ref = if math.abs(n.y) < 0.9 then vector.create(0, 1, 0) else vector.create(1, 0, 0)
 	local u = vector.normalize(vector.cross(ref, n))
