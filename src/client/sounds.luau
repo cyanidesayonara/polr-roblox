@@ -20,6 +20,7 @@ export type Name =
 	| "wrap"
 	| "pickup"
 	| "big_pickup"
+	| "unearth"
 	| "knot"
 	| "splash"
 	| "whistle"
@@ -75,6 +76,14 @@ Sounds.LIBRARY = {
 		volume = 0.8,
 		length = 2.63,
 		gap = 0.5,
+	},
+	unearth = {
+		id = 9119668978,
+		what = "Suction Pop 3 (Pro Sound Effects)",
+		speed = 0.85,
+		volume = 1.1,
+		length = 0.46,
+		gap = 0.1,
 	},
 	knot = {
 		id = 9119668978,

@@ -4,6 +4,7 @@
 -- canopies that fade while they hide this player's pair. Nothing here
 -- touches the sim.
 local CityView = require("./city_view")
+local PigeonView = require("./pigeon_view")
 local Pigeons = require("./city/pigeons")
 local TofuView = require("./tofu_view")
 
@@ -14,48 +15,16 @@ local SWAY_NEAR = 70 -- m from the camera: further parts keep still
 local FADE_TO = 0.72 -- a canopy's transparency while it hides the pair
 local FADE_EASE = 8 -- 1/s
 local FADE_RADIUS = 2.6 -- m round a canopy's middle that counts as hiding
-local GREY = Color3.fromHex("#8a8f8c")
-local GREY_DARK = Color3.fromHex("#2e3438")
-local NECK = Color3.fromHex("#5e8a6a")
-
-type BirdView = { body: BasePart, head: BasePart, wings: { BasePart } }
-
 export type Ambient = {
 	built: CityView.Built,
 	flock: Pigeons.Flock,
-	birds: { BirdView },
+	birds: PigeonView.PigeonView,
 	tofu: TofuView.TofuView,
 	tofu_by: number?, -- the dog that last sent her on
 	clock: number,
 	sway_left: number,
 	fade: { [BasePart]: number },
 }
-
-local function bit(
-	parent: Instance,
-	name: string,
-	color: Color3,
-	size: Vector3,
-	round: boolean
-): BasePart
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Material = Enum.Material.SmoothPlastic
-	p.Color = color
-	p.Size = size
-	if round then
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.Sphere
-		mesh.Parent = p
-	end
-	p.Parent = parent
-	return p
-end
 
 -- solids: the layout's sim solids, which the pigeons keep off.
 function Ambient.new(built: CityView.Built, solids: { any }): Ambient
@@ -75,49 +44,16 @@ function Ambient.new(built: CityView.Built, solids: { any }): Ambient
 		end
 	end
 	local flock = Pigeons.new(42, { x0 = 4.8, x1 = 35.2, z0 = 4.8, z1 = 35.2 }, boxes)
-	local folder = Instance.new("Folder")
-	folder.Name = "Pigeons"
-	folder.Parent = built.folder
-	local birds = {}
-	for i = 1, #flock.birds do
-		local body = bit(folder, `pigeon_{i}`, GREY, Vector3.new(0.34, 0.2, 0.2), true)
-		local head = bit(folder, "head", NECK, Vector3.new(0.12, 0.12, 0.12), true)
-		local wings = {
-			bit(folder, "wing", GREY_DARK, Vector3.new(0.22, 0.03, 0.3), false),
-			bit(folder, "wing", GREY_DARK, Vector3.new(0.22, 0.03, 0.3), false),
-		}
-		table.insert(birds, { body = body, head = head, wings = wings })
-	end
 	return {
 		built = built,
 		flock = flock,
-		birds = birds,
+		birds = PigeonView.new(built.folder, #flock.birds),
 		tofu = TofuView.new(built.folder),
 		tofu_by = nil,
 		clock = 0,
 		sway_left = 0,
 		fade = {},
 	}
-end
-
-local function draw_birds(a: Ambient)
-	for i, b in a.flock.birds do
-		local v = a.birds[i]
-		local peck = if b.mode == "peck" then math.max(0, math.sin(a.clock * 9 + i)) * 0.07 else 0
-		local base = CFrame.new(b.at.x, b.at.y + 0.13, b.at.z) * CFrame.Angles(0, -b.heading, 0)
-		v.body.CFrame = base
-		v.head.CFrame = base * CFrame.new(0.17, 0.1 - peck, 0)
-		local open = if b.mode == "fly" then math.sin(b.flap) * 0.9 else 0
-		local fold = if b.mode == "fly" then 0 else 0.02
-		v.wings[1].CFrame = base
-			* CFrame.new(-0.02, 0.07, 0.1 + fold)
-			* CFrame.Angles(open, 0, 0)
-			* CFrame.new(0, 0, 0.12)
-		v.wings[2].CFrame = base
-			* CFrame.new(-0.02, 0.07, -0.1 - fold)
-			* CFrame.Angles(-open, 0, 0)
-			* CFrame.new(0, 0, -0.12)
-	end
 end
 
 local function sway(a: Ambient, camera: Vector3)
@@ -197,7 +133,7 @@ function Ambient.update(
 		table.insert(threats, vector.create(d.X, 0, d.Z))
 	end
 	local scared = Pigeons.step(a.flock, dt, threats)
-	draw_birds(a)
+	PigeonView.update(a.birds, a.flock.birds, dt)
 	local by, home = TofuView.update(a.tofu, dt, threats)
 	a.tofu_by = by or a.tofu_by
 	a.sway_left -= dt

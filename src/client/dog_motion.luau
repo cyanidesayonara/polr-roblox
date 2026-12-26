@@ -29,6 +29,8 @@ local LEAN_HZ, LEAN_DAMPING = 3, 0.7
 local BRACE_HZ, BRACE_DAMPING = 5, 0.5
 local BRACE_PITCH, BRACE_DROP = 0.2, 0.13
 local WAG, WAG_RUN = 8, 16 -- rad/s
+local WORK_RATE = 16 -- 1/s, into a dig or a sniff and out of it
+local DIG_RATE, DIG_FAR = 21, 0.85 -- rad/s, and how far a paw reaches
 DogMotion.SLIDES = 0.6 -- m/s at which a planted dog throws up dust
 
 export type Motion = {
@@ -143,6 +145,68 @@ function DogMotion.braced(deep: number): DogCharacter.Pose
 		paws = 0,
 		ears = 0.6 * deep,
 	}
+end
+
+-- Digging: chest down, both front paws going at the soil by turns. deep is 0
+-- to 1, clock runs it.
+function DogMotion.digging(deep: number, clock: number): DogCharacter.Pose
+	local beat = clock * DIG_RATE
+	return {
+		pitch = (-0.3 + 0.05 * math.sin(beat * 2)) * deep,
+		about = "back",
+		drop = 0.06 * deep,
+		yaw = 0.09 * deep * math.sin(beat),
+		aside = 0,
+		head_pitch = (-0.35 + 0.1 * math.sin(beat * 2 + 1)) * deep,
+		head_yaw = 0.12 * deep * math.sin(beat),
+		head_roll = 0,
+		paws = DIG_FAR * deep * math.sin(beat),
+		ears = 0,
+	}
+end
+
+-- Sniffing: nose to the ground, sweeping.
+function DogMotion.sniffing(deep: number, clock: number): DogCharacter.Pose
+	return {
+		pitch = -0.16 * deep,
+		about = "back",
+		drop = 0,
+		yaw = 0,
+		aside = 0,
+		head_pitch = (-0.8 + 0.07 * math.sin(clock * 30)) * deep,
+		head_yaw = 0.5 * deep * math.sin(clock * 9),
+		head_roll = 0,
+		paws = 0,
+		ears = 0.5 * deep,
+	}
+end
+
+export type Work = { dig: number, sniff: number } -- how deep in each, 0 to 1
+
+-- Every frame: eases her into and out of a dig and a sniff, and adds what
+-- she does with her paws and nose to poses. A dig takes over from bracing.
+function DogMotion.work(
+	poses: { DogCharacter.Pose },
+	w: Work,
+	brace: number,
+	digs: boolean?,
+	sniffs: boolean?,
+	clock: number,
+	dt: number
+)
+	local ease = 1 - math.exp(-WORK_RATE * dt)
+	w.dig += ((if digs then 1 else 0) - w.dig) * ease
+	w.sniff += ((if sniffs then 1 else 0) - w.sniff) * ease
+	brace *= 1 - w.dig
+	if brace > 0.01 then
+		table.insert(poses, DogMotion.braced(brace))
+	end
+	if w.dig > 0.01 then
+		table.insert(poses, DogMotion.digging(w.dig, clock))
+	end
+	if w.sniff > 0.01 then
+		table.insert(poses, DogMotion.sniffing(w.sniff, clock))
+	end
 end
 
 return DogMotion

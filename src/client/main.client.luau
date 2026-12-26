@@ -189,7 +189,7 @@ menu = Menu.new(player_gui, {
 	end,
 })
 Sounds.start()
-local fetch_view = FetchView.new(workspace, player_gui)
+local fetch_view = FetchView.new(workspace, player.UserId)
 local invite_card = InviteCard.new(player_gui)
 local tangle_view = TangleView.new(workspace)
 local football_view = FootballView.new(workspace, player_gui)
@@ -377,7 +377,7 @@ Round.OnClientEvent:Connect(function(msg)
 			TagView.update_fetch(hud, s)
 			RoundCard.update(round_card, "F", s.phase, s.left, TagView.next_name("Tag"))
 			between_rounds(s.phase)
-			if FetchView.update(fetch_view, s, player.UserId) and s.phase == "playing" then
+			if FetchView.update(fetch_view, s) and s.phase == "playing" then
 				GoalsView.note(goals_view, "sniff")
 			end
 		end
@@ -585,6 +585,10 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 			PairView.bark(v.pair)
 			Sounds.play("bark", d.pose.dog_at, d.id, v.pair.character.pitch)
 		end
+		local sniff = if d.own and bark then FetchView.bark(fetch_view) else nil
+		if sniff then
+			PairView.say(v.pair, sniff, 1.2)
+		end
 		table.insert(dogs, d.pose.dog_at)
 		dog_at[d.id] = d.pose.dog_at
 		if d.own then
@@ -685,6 +689,11 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 				Sounds.play("splash", d.pose.human_at)
 				PairView.burst(v.pair, TURQUOISE, 26)
 			end
+			local took = fetch_view.took[d.id]
+			if took then
+				PairView.say(v.pair, `Got a {took.kind}!`, 1.2)
+				Sounds.play(if took.dug then "unearth" else "pickup", d.pose.dog_at, d.id)
+			end
 			local ev = fresh_fetch
 			if ev and ev.by == d.id then
 				if d.own then
@@ -699,6 +708,8 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 				PairView.burst(v.pair, SAFFRON, if ev.kind == "stick" then 26 else 16)
 			end
 		end
+		FetchView.pose(fetch_view, d.id, d.pose, dt)
+		PairView.set_lead(v.pair, TagView.leader(hud) == d.id)
 		PairView.update(v.pair, d.pose, dt)
 		FetchView.hold(fetch_view, d.id, PairView.mouth(v.pair))
 		LeashView.update(v.leash, d.rope, PairView.clip(v.pair), PairView.grip(v.pair), dt)
@@ -715,11 +726,13 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 		if not seen[pid] then
 			PairView.destroy(v.pair)
 			LeashView.destroy(v.leash)
+			FetchView.gone(fetch_view, pid)
 			views[pid] = nil
 		end
 	end
 	fresh_tag = nil
 	fresh_fetch = nil
+	table.clear(fetch_view.took)
 	fresh_knot = nil
 	fresh_goal = nil
 	fresh_finish = nil
@@ -734,7 +747,7 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 	CameraRig.update(rig, focus_dog, focus_human, dt)
 	camera_shots(dt)
 	title_screen()
-	TagView.fit(hud)
+	TagView.fit(hud, round_card.card.Visible)
 	GoalsView.fit(goals_view)
 	local cam = workspace.CurrentCamera.CFrame.Position
 	local scared, herder = Ambient.update(ambient, dt, cam, dogs, { focus_dog, focus_human })

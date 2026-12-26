@@ -1,17 +1,22 @@
 --!strict
 -- Fetch frenzy on the plaça: mounds with a treasure sticking out (saffron
 -- when sniffed), and bones, balls and 1.5 m sticks (treasures.luau) that
--- bob over a bright disc until a dog takes one in her mouth. Plus a compact
--- dig progress bar on the HUD while holding Plant on a spot.
+-- bob over a bright disc until a dog takes one in her mouth. Also what the
+-- dogs do about them: a dog who digs turns to her mound, which shakes as the
+-- treasure comes up (dig_view.luau), and one who sniffs puts her nose down
+-- and, for this player, gets a trail to follow (scent.luau).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local FetchRound = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("fetch_round"))
+local DigView = require("./dig_view")
 local PairView = require("./pair_view")
+local Scent = require("./scent")
 local Treasures = require("./treasures")
 
 local FetchView = {}
 
 local GLINT = Color3.fromHex(Treasures.GLINT)
-local NAVY = Color3.fromHex("#14203d")
 local SAFFRON = Color3.fromHex("#ffb020")
-local INK = Color3.fromHex("#f4f1ea")
 
 -- In the open: up and down this far (m) and round at these rates (rad/s).
 local BOB, BOB_RATE = 0.07, 3.2
@@ -21,6 +26,18 @@ local DISC_CLEAR = 0.4 -- how see-through the disc is
 local WRIGGLE, WRIGGLE_EVERY = 0.7, 2.8
 local WRIGGLE_FAR = 0.22 -- rad
 local HELD_Y = 0.58 -- m, for a dog not drawn yet
+-- A dug mound shakes this far (m), sinks, and its treasure comes up.
+local SHAKE, SHAKE_RATE = 0.03, 46
+local SINKS, COMES_UP = 0.12, 0.2
+-- She is drawn this far from the middle of the mound she digs, moved at
+-- most so far from where she stands.
+local DIG_FROM, DIG_MOVE = 0.62, 0.4 -- m
+local MOVE_RATE = 14 -- 1/s
+-- Her dig is shown at once, before the server's word on it comes back, but
+-- the sign runs no further ahead of the server than this.
+local AHEAD = 0.4
+local SNIFFS = 1.1 -- s her nose is down
+local ANSWER = 1 -- s within which a glint answers a bark
 
 type Placed = { part: BasePart, offset: CFrame, color: Color3 }
 
@@ -34,15 +51,27 @@ type Item = {
 	at: Vector3,
 	carrier: number, -- the player whose dog has it, or 0
 	glint: boolean,
+	dug: number, -- how far dug up, 0 to 1
+	stirred: boolean, -- drawn off its rest
 }
+
+type Dog = { item: number, dug: number, sniffs: number, off: Vector3 }
 
 export type FetchView = {
 	folder: Folder,
 	items: { [number]: Item },
 	mouths: { [number]: CFrame }, -- by player id, as last drawn
 	clock: number,
-	bar_bg: Frame,
-	bar_fill: Frame,
+	own: number,
+	playing: boolean,
+	dogs: { [number]: Dog },
+	told: { [number]: { dug: number, sniff: number, carries: boolean } }, -- by the server
+	-- What a dog has just taken in her mouth, until main has shown it.
+	took: { [number]: { kind: string, dug: boolean } },
+	digs: DigView.DigView,
+	scent: Scent.Scent,
+	barked_at: number, -- on clock
+	sniffed_at: number,
 }
 
 local moved: { BasePart } = {}
@@ -66,6 +95,8 @@ local function build(parent: Instance, id: number, kind: string, look: Treasures
 		at = Vector3.zero,
 		carrier = 0,
 		glint = false,
+		dug = 0,
+		stirred = false,
 	}
 	for _, w in Treasures.build(look) do
 		local p = PairView.piece_on(folder, w)
@@ -110,49 +141,25 @@ local function set_glint(item: Item, on: boolean)
 	end
 end
 
-function FetchView.new(workspace_parent: Instance, player_gui: Instance): FetchView
+function FetchView.new(workspace_parent: Instance, own: number): FetchView
 	local folder = Instance.new("Folder")
 	folder.Name = "FetchItems"
 	folder.Parent = workspace_parent
-
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "FetchHud"
-	gui.ResetOnSpawn = false
-	local bg = Instance.new("Frame")
-	bg.Size = UDim2.fromOffset(180, 18)
-	bg.AnchorPoint = Vector2.new(0.5, 1)
-	bg.Position = UDim2.new(0.5, 0, 1, -28)
-	bg.BackgroundColor3 = NAVY
-	bg.Visible = false
-	local bg_corner = Instance.new("UICorner")
-	bg_corner.CornerRadius = UDim.new(0, 9)
-	bg_corner.Parent = bg
-	local fill = Instance.new("Frame")
-	fill.Size = UDim2.fromScale(0, 1)
-	fill.BackgroundColor3 = SAFFRON
-	fill.BorderSizePixel = 0
-	local fill_corner = Instance.new("UICorner")
-	fill_corner.CornerRadius = UDim.new(0, 9)
-	fill_corner.Parent = fill
-	fill.Parent = bg
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.TextColor3 = INK
-	label.Font = Enum.Font.GothamBold
-	label.TextSize = 12
-	label.Text = "Digging..."
-	label.Parent = bg
-	bg.Parent = gui
-	gui.Parent = player_gui
 
 	return {
 		folder = folder,
 		items = {},
 		mouths = {},
 		clock = 0,
-		bar_bg = bg,
-		bar_fill = fill,
+		own = own,
+		playing = false,
+		dogs = {},
+		told = {},
+		took = {},
+		digs = DigView.new(folder),
+		scent = Scent.new(folder),
+		barked_at = -math.huge,
+		sniffed_at = -math.huge,
 	}
 end
 
@@ -178,28 +185,49 @@ function FetchView.clear(view: FetchView)
 		view.items[id] = nil
 	end
 	table.clear(view.mouths)
-	view.bar_bg.Visible = false
+	table.clear(view.told)
+	table.clear(view.took)
+	view.playing = false
 end
 
--- shown: FetchHost.read's table; own: LocalPlayer.UserId. Returns whether
--- a treasure glints for this player's sniff.
-function FetchView.update(view: FetchView, shown: any, own: number): boolean
+-- shown: FetchHost.read's table. Returns whether a treasure glints for this
+-- player's sniff.
+function FetchView.update(view: FetchView, shown: any): boolean
+	view.playing = shown.phase == "playing"
 	local sniff_id = 0
-	local dig_pct = 0
+	local told = {}
 	for _, pl in shown.players do
-		if pl.id == own then
+		told[pl.id] = { dug = pl.dig_pct, sniff = pl.sniff_id, carries = false }
+		local before = view.told[pl.id]
+		local fresh = pl.sniff_id ~= 0 and before ~= nil and before.sniff ~= pl.sniff_id
+		if pl.id == view.own then
 			sniff_id = pl.sniff_id
-			dig_pct = pl.dig_pct
+			if fresh and view.clock - view.barked_at < ANSWER then
+				view.sniffed_at = view.clock
+			end
+		elseif fresh and view.dogs[pl.id] then
+			view.dogs[pl.id].sniffs = SNIFFS
 		end
 	end
-	view.bar_bg.Visible = shown.phase == "playing" and dig_pct > 0.01
-	view.bar_fill.Size = UDim2.fromScale(math.clamp(dig_pct, 0, 1), 1)
+	for _, it in shown.items do
+		if told[it.carrier] then
+			told[it.carrier].carries = true
+		end
+	end
+	view.told = told
 
 	local seen: { [number]: boolean } = {}
 	for _, it in shown.items do
 		seen[it.id] = true
 		local look = Treasures.look(it.kind, it.buried)
 		local item = view.items[it.id]
+		if item and item.carrier == 0 and it.carrier ~= 0 then
+			local dug = item.disc == nil
+			view.took[it.carrier] = { kind = it.kind, dug = dug }
+			if dug then
+				DigView.pop(view.digs, it.carrier, item.at)
+			end
+		end
 		if item and item.look ~= look then
 			item.folder:Destroy()
 			item = nil :: any
@@ -239,12 +267,106 @@ function FetchView.hold(view: FetchView, id: number, mouth: CFrame)
 	view.mouths[id] = mouth
 end
 
+-- This player's dog barks. Returns what she says to it, if anything.
+function FetchView.bark(view: FetchView): string?
+	local told, dog = view.told[view.own], view.dogs[view.own]
+	if not view.playing or told == nil or dog == nil or told.carries then
+		return nil
+	end
+	view.barked_at = view.clock
+	local wait = view.sniffed_at + FetchRound.SNIFF_COOLDOWN - view.clock
+	if wait > 0 then
+		return `Sniff in {math.ceil(wait)} s`
+	end
+	dog.sniffs = SNIFFS
+	return "Sniff, sniff!"
+end
+
+-- The mound a dog at p can dig, as the server picks it (FetchRound.step).
+local function mound_by(view: FetchView, p: Vector3): (number, Item?)
+	local best, id, found = FetchRound.DIG_REACH, 0, nil
+	for k, item in view.items do
+		if item.disc == nil then
+			local d = Vector3.new(item.at.X - p.X, 0, item.at.Z - p.Z).Magnitude
+			if d <= best then
+				best, id, found = d, k, item
+			end
+		end
+	end
+	return id, found
+end
+
+-- Every frame, before player id's pair is drawn: what she does here goes
+-- into her pose.
+function FetchView.pose(view: FetchView, id: number, pose: PairView.Pose, dt: number)
+	local dog = view.dogs[id]
+	if dog == nil then
+		dog = { item = 0, dug = 0, sniffs = 0, off = Vector3.zero }
+		view.dogs[id] = dog
+	end
+	local told = view.told[id]
+	local near_id, near = 0, nil :: Item?
+	if view.playing and told and not told.carries then
+		near_id, near = mound_by(view, pose.dog_at)
+	end
+	local digs = near ~= nil and pose.planted
+	local off = Vector3.zero
+	if near and digs then
+		dog.dug = if dog.item == near_id then dog.dug + dt / FetchRound.DIG_TIME else 0
+		local done = math.clamp(dog.dug, 0, 0.97)
+		near.dug = math.max(near.dug, done)
+		local to = Vector3.new(near.at.X - pose.dog_at.X, 0, near.at.Z - pose.dog_at.Z)
+		local far = to.Magnitude
+		local ahead = if far > 0.2 then to / far else pose.dog_facing
+		off = ahead * math.clamp(far - DIG_FROM, -DIG_MOVE, DIG_MOVE)
+		pose.dog_facing = ahead
+		DigView.dig(view.digs, id, near.at, -ahead, dt)
+	else
+		dog.dug = 0
+		DigView.dig(view.digs, id, nil, Vector3.zero, dt)
+	end
+	dog.item = if digs then near_id else 0
+	dog.off = dog.off:Lerp(off, 1 - math.exp(-MOVE_RATE * dt))
+	pose.dog_at += dog.off
+	dog.sniffs = math.max(0, dog.sniffs - dt)
+	pose.digs = digs
+	pose.sniffs = dog.sniffs > 0 and not digs
+	if id == view.own then
+		pose.calls = view.playing and told ~= nil and told.carries
+		local done = if digs and told then math.min(dog.dug, told.dug + AHEAD, 0.97) else nil
+		DigView.say(view.digs, if near then near.at else nil, done)
+	end
+end
+
+-- Player id has gone.
+function FetchView.gone(view: FetchView, id: number)
+	view.dogs[id] = nil
+	view.mouths[id] = nil
+	DigView.gone(view.digs, id)
+end
+
 -- Every frame, once each dog is drawn.
 function FetchView.draw(view: FetchView, dt: number)
 	view.clock += dt
 	table.clear(moved)
 	table.clear(frames)
 	for id, item in view.items do
+		if item.disc == nil and (item.dug > 0 or item.stirred) then
+			local dug = item.dug
+			local shake = SHAKE * math.min(1, 4 * dug)
+			local to = CFrame.new(
+				item.at.X + shake * math.sin(view.clock * SHAKE_RATE),
+				-SINKS * dug,
+				item.at.Z + shake * math.cos(view.clock * SHAKE_RATE * 1.3)
+			)
+			for _, p in item.pieces do
+				local up = if p.part.Name == "peek" then (SINKS + COMES_UP) * dug else 0
+				move(p, to * CFrame.new(0, up, 0))
+			end
+			item.stirred = dug > 0
+			item.dug = 0 -- the dogs say so again each frame
+			continue
+		end
 		if item.disc == nil then
 			local t = (view.clock + id * 0.37) % WRIGGLE_EVERY
 			if t < WRIGGLE + 0.1 then
@@ -263,6 +385,15 @@ function FetchView.draw(view: FetchView, dt: number)
 			move(p, to)
 		end
 	end
+	local told = view.told[view.own]
+	local scented = if view.playing and told then view.items[told.sniff] else nil
+	local mouth = view.mouths[view.own]
+	Scent.update(
+		view.scent,
+		if mouth then mouth.Position else nil,
+		if scented then scented.at else nil,
+		dt
+	)
 	if #moved > 0 then
 		workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end

@@ -15,6 +15,7 @@ local RoundVote = require(ReplicatedStorage:WaitForChild("Sim"):WaitForChild("ro
 local PhoneBar = require("./phone_bar")
 local Scoreboard = require("./scoreboard")
 local Shots = require("./city/shots")
+local Standings = require("./standings")
 local UiKit = require("./ui_kit")
 
 local TagView = {}
@@ -30,6 +31,7 @@ export type TagView = {
 	clock: TextLabel,
 	points: TextLabel,
 	board: Scoreboard.Board,
+	standings: Standings.Standings,
 	legend: TextLabel,
 	legend_hidden: boolean,
 	phase: string,
@@ -98,6 +100,7 @@ function TagView.new(player_gui: Instance, own: number): TagView
 		clock = clock,
 		points = points,
 		board = board,
+		standings = Standings.new(gui, own),
 		legend = legend,
 		legend_hidden = UserInputService.TouchEnabled,
 		phase = "",
@@ -234,8 +237,10 @@ end
 
 -- Every frame, after the round's update: the chips where this screen has
 -- room for them.
-function TagView.fit(view: TagView)
+-- covered: a round's card is up.
+function TagView.fit(view: TagView, covered: boolean?)
 	local on, short = view.chips, UiKit.is_short(view.gui)
+	Standings.fit(view.standings, view.phase == "playing" and not covered)
 	local big = on
 	if short and on then
 		if view.news ~= view.banner.BackgroundColor3 then
@@ -246,6 +251,8 @@ function TagView.fit(view: TagView)
 	view.banner.Visible = big
 	view.banner.Position = UDim2.new(0.5, 0, 0, if short then 6 else 12)
 	view.away.Position = UDim2.new(0.5, 0, 0, if short then 62 else 70)
+	-- As wide as the banner on a phone, clear of the standings.
+	view.away.Size = UDim2.fromOffset(if short then 340 else 420, 40)
 	view.clock.Visible = on and not short
 	view.points.Visible = on and not short
 	view.bar.gui.Enabled = on and short and view.gui.Enabled
@@ -258,6 +265,26 @@ end
 -- card's strip on a phone).
 function TagView.keep_clear(view: TagView, px: number)
 	view.board.keep_clear = px
+end
+
+-- Who leads the round being played, if one dog does.
+function TagView.leader(view: TagView): number?
+	return if view.phase == "playing" then view.standings.leader else nil
+end
+
+-- What a player's row in the standings says and is ranked by. The loop is
+-- ranked by where they are on the course.
+local function standing(p: any): Standings.Player
+	local lap = if p.walked
+		then math.clamp(math.floor(p.walked / LoopRound.lap()) + 1, 1, LoopRound.LAPS)
+		else 0
+	return {
+		id = p.id,
+		name = TagView.name(p.id),
+		points = if p.standing then 100 - p.standing else p.points,
+		value = if lap == 0 then nil elseif p.place > 0 then "In!" else `Lap {lap}`,
+		color = if p.team then TagView.TEAM_COLORS[p.team] else nil,
+	}
 end
 
 -- Common to every round kind: phase changes, the clock, the winner's
@@ -277,6 +304,11 @@ local function common(
 		end
 	end
 	set_points(view, mine)
+	local players = {}
+	for _, p in shown.players do
+		table.insert(players, standing(p))
+	end
+	Standings.update(view.standings, players)
 	if shown.phase ~= view.phase then
 		if shown.phase == "scores" then
 			view.scores_since = os.clock()
@@ -381,7 +413,15 @@ function TagView.update_fetch(view: TagView, shown: any)
 		set_banner(view, "Fetch frenzy", UiKit.NAVY)
 		view.clock.Text = "-:--"
 	elseif shown.phase == "playing" then
-		set_banner(view, "Fetch frenzy: dig and bring!", UiKit.TURQUOISE)
+		local carries = false
+		for _, it in shown.items do
+			carries = carries or it.carrier == view.own
+		end
+		if carries then
+			set_banner(view, "Bring it to your human!", UiKit.LEAF)
+		else
+			set_banner(view, "Fetch frenzy: dig and bring!", UiKit.TURQUOISE)
+		end
 		view.clock.Text = mmss(shown.left)
 	end
 end
