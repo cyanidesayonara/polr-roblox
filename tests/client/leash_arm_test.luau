@@ -1,6 +1,6 @@
 --!strict
 -- Your human's leash arm (src/client/leash_arm.luau): his hand is on the end
--- of his arm, and the hand never goes into him.
+-- of his arm, and the hand never goes into him. His shoes too.
 local Fake = require("../lib/fake_roblox") :: any
 local T = require("../lib/t")
 
@@ -65,6 +65,19 @@ T.test("his hand is on his arm wherever the leash goes, walking or thrown", func
 				check(place, view, `{if flung then "thrown" else "walking"}, {k} of {TURNS}`)
 			end
 		end
+	end
+end)
+
+T.test("his trousers and shoes share no face, which would flicker", function()
+	local _, PairView, view, pose = stand()
+	PairView.update(view, pose, FRAME)
+	for _, leg in view.human_legs do
+		local at = leg.part.CFrame:Inverse() * leg.shoe.CFrame.Position
+		local a, b = leg.part.Size / 2, leg.shoe.Size / 2
+		T.ok(at.Y - b.Y < -a.Y - 0.01, "the shoe's sole is under the leg")
+		T.ok(at.Y + b.Y > -a.Y + 0.01, "the leg reaches into the shoe")
+		T.ok(at.Z + b.Z > a.Z + 0.005, "the heel is behind the leg")
+		T.ok(at.X + b.X > a.X + 0.005, "the shoe is wider than the leg")
 	end
 end)
 
