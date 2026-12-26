@@ -208,8 +208,9 @@ The budget is in `Perf.BUDGET`, its rules tested under Lune in
 triangles (Roblox's example budget for a baseline device), eight pairs
 at the cost per pair measured must stay under the draw calls too, memory
 may grow at most 50 MB from the first minute to the last, and per pair
-the parts, beams and emitters stay under their caps (20, 23 and 3 at
-first measure, capped at 30, 30 and 4).
+the parts, beams and emitters stay under their caps (at most 77, 23 and 3,
+capped at 80, 30 and 4). `tests/client/pair_parts_test.luau` counts every
+dog's parts in winter clothes against the cap.
 
 Studio is not the phone. Its memory holds client and server together, it
 does not throttle when hot, and its GPU is a laptop's; so the soak judges

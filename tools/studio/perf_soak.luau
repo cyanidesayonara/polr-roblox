@@ -22,10 +22,11 @@ Perf.BUDGET = {
 	-- MB the client's memory may grow from the soak's first minute to its
 	-- last: more is a leak.
 	growth_mb = 50,
-	-- What each pair draws, measured at four pairs in Studio (2026-12-15):
-	-- 20 parts in its Pair folder, 23 leash beams (in Terrain) and 3
-	-- particle emitters. The caps leave room for a coat or a hat.
-	parts_per_pair = 30,
+	-- What each pair draws. Parts in its Pair folder: 54 to 66 by breed, 65
+	-- to 77 in winter clothes (2026-12-26, tests/client/pair_parts_test.luau).
+	-- Leash beams (in Terrain) 23 and particle emitters 3, measured at four
+	-- pairs in Studio (2026-12-15).
+	parts_per_pair = 80,
 	beams_per_pair = 30,
 	emitters_per_pair = 4,
 }
