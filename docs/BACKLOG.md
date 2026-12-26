@@ -1281,5 +1281,6 @@ goes to feel.
     run where the graphics quality held still, 60 frames a second as built,
     60 without the figures' sun shadows and 58 without the ovals. The sun
     shadows added about 2 of 109 shadow draw calls; what either costs is
-    lost in the noise. The switch works live. Still open: the same on a
-    phone, then decide which stays on.
+    lost in the noise. The switch works live. Settled 2026-12-26 (Santtu):
+    both shadows stay on, so there is no key in Configs. The switch stays,
+    for a phone that runs slow or hot. Still open: a look on a phone.
