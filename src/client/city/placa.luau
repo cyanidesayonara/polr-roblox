@@ -27,6 +27,10 @@ local GROUT_W = 0.05
 -- Flat paving inlays sit in distinct vertical layers under 0.03 m so none
 -- share a plane where they cross.
 local INLAY_H = 0.006
+-- The flower of Barcelona's pavement tiles, on one slab in so many.
+local FLOWER_EACH, FLOWER_SKEW = 8, 3
+local PETAL, PETAL_OUT, FLOWER_EYE = 0.62, 0.35, 0.3 -- m across, and from the middle
+local FLOWER_PATH, FLOWER_RING = 1.7, 4.2 -- m, clear of the paths and the fountain
 local GROUT_X_TOP = 0.008
 local GROUT_Z_TOP = 0.011
 local BORDER_TOP = 0.014
@@ -90,6 +94,28 @@ local function inlay(
 	return p
 end
 
+-- Four round petals and an eye, pressed into a slab.
+local function flower(list: List, x: number, z: number)
+	local flat = vector.create(0, 0, math.pi / 2)
+	local function disc(dx: number, dz: number, wide: number, color: string, top_y: number)
+		Piece.make(
+			list,
+			"panot_flower",
+			"cylinder",
+			vector.create(INLAY_H, wide, wide),
+			vector.create(x + dx, top_y - INLAY_H / 2, z + dz),
+			color,
+			"SmoothPlastic",
+			flat
+		)
+	end
+	for _, side in { -1, 1 } do
+		disc(side * PETAL_OUT, 0, PETAL, Palette.panot_flower, GROUT_X_TOP)
+		disc(0, side * PETAL_OUT, PETAL, Palette.panot_flower, GROUT_X_TOP + 0.001)
+	end
+	disc(0, 0, FLOWER_EYE, Palette.panot, BORDER_TOP)
+end
+
 local function paving(list: List, s: SolidLike)
 	local c, h = s.center, s.half
 	local top = c.y + h.y
@@ -149,6 +175,17 @@ local function paving(list: List, s: SolidLike)
 			GROUT_Z_TOP
 		)
 		z += GROUT_STEP
+	end
+	for i = 1, math.floor((x1 - x0) / GROUT_STEP) - 2 do
+		for j = 1, math.floor((z1 - z0) / GROUT_STEP) - 2 do
+			local fx, fz = x0 + (i + 0.5) * GROUT_STEP, z0 + (j + 0.5) * GROUT_STEP
+			local dx, dz = fx - c.x, fz - c.z
+			local clear = math.min(math.abs(dx - dz), math.abs(dx + dz)) > FLOWER_PATH
+				and dx * dx + dz * dz > FLOWER_RING ^ 2
+			if clear and (i + FLOWER_SKEW * j) % FLOWER_EACH == 0 then
+				flower(list, fx, fz)
+			end
+		end
 	end
 	-- Two diagonal paths of dark slabs crossing the square, corner to corner,
 	-- and a ring of mosaic chips round where the fountain stands.

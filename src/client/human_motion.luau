@@ -1,7 +1,8 @@
 --!strict
--- How your human moves on screen: his stride keeps up with the ground, he
--- knees lift, he leans into turns, and thrown, he stumbles after his own feet with one arm
--- in the air and his phone nearly out of his hand, then rocks back upright.
+-- How your human moves on screen: his stride keeps up with the ground, his
+-- knees lift, he leans into turns, and thrown, he stumbles after his own
+-- feet with one arm in the air and his phone nearly out of his hand, then
+-- rocks back upright.
 -- A pose on this screen alone, from what the sim says he does. Angles in
 -- radians: a positive pitch leans back, a positive roll to his left, a
 -- positive leg swings forward.

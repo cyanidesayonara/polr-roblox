@@ -333,8 +333,9 @@ function FetchView.pose(view: FetchView, id: number, pose: PairView.Pose, dt: nu
 	dog.sniffs = math.max(0, dog.sniffs - dt)
 	pose.digs = digs
 	pose.sniffs = dog.sniffs > 0 and not digs
+	pose.carries = view.playing and told ~= nil and told.carries
 	if id == view.own then
-		pose.calls = view.playing and told ~= nil and told.carries
+		pose.calls = pose.carries
 		local done = if digs and told then math.min(dog.dug, told.dug + AHEAD, 0.97) else nil
 		DigView.say(view.digs, if near then near.at else nil, done)
 	end
