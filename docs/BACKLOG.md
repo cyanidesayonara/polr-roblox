@@ -1416,6 +1416,7 @@ goes to feel.
     carries something. A few slabs bear Barcelona's flower tile, barely darker
     than the paving. Ten more small parts a pair, none with a shadow: up to 77,
     or 89 in winter clothes, so the soak's cap went from 80 to 90. The parts
-    figures are made of moved to `src/client/figure.luau`. Beanies and scarves are
-    round too. Checked by
-    `tests/client/face_test.luau`. Drawn only. Still open: a look on a phone.
+    figures are made of moved to `src/client/figure.luau`. Beanies and
+    scarves are round too. Checked by `tests/client/face_test.luau`. Drawn
+    only. Santtu playtested and passed it, and it is live, 2026-12-27. Still
+    open: a look on a phone, and its speed there.
