@@ -126,7 +126,7 @@ local function next_toast(view: GoalsView)
 	view.toast.Visible = true
 	view.toast_head.Text = item.head
 	view.toast_text.Text = item.text
-	Sounds.play("big_pickup")
+	Sounds.play("win")
 	UiKit.tween(view.toast, 0.4, { Position = TOAST_IN }, Enum.EasingStyle.Back)
 	task.delay(TOAST_SECONDS, function()
 		UiKit.tween(view.toast, 0.3, { Position = TOAST_OUT }, Enum.EasingStyle.Quad)

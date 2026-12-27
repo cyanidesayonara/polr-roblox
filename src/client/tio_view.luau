@@ -355,14 +355,14 @@ function TioView.receive(view: TioView, s: any, own: number): number
 		view.carrying[pl.id] = pl.carrying
 	end
 	if s.dropped > 0 then
-		Sounds.play("splash", Vector3.new(TioRound.AT.x, 0.5, TioRound.AT.z))
+		Sounds.play("drop", Vector3.new(TioRound.AT.x, 0.5, TioRound.AT.z))
 	end
 	local gave = 0
 	for _, g in s.given do
 		if g.id == own then
 			gave = if g.kind == "box" then TioRound.POINTS_BOX else TioRound.POINTS_TORRO
 			stamp(view, if g.kind == "box" then "A PRESENT! +3" else "TREAT! +1")
-			Sounds.play("big_pickup")
+			Sounds.play(if g.kind == "box" then "win" else "point")
 		end
 	end
 	return gave

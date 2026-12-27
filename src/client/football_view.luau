@@ -163,13 +163,13 @@ function FootballView.receive(view: FootballView, s: any, own: number): (number,
 	local jump = was - view.at
 	view.err = if jump.Magnitude < SNAP then jump else Vector3.zero
 	if s.kicked then
-		Sounds.play("pickup", view.at)
+		Sounds.play("kick", view.at)
 	end
 	local goal = s.goal
 	if goal then
 		local mine = goal.by == own and own ~= 0
 		stamp(view, goal.team, mine)
-		Sounds.play("big_pickup")
+		Sounds.play("win")
 		return goal.team, mine
 	end
 	return 0, false

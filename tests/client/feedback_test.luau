@@ -335,4 +335,25 @@ T.test("one leader alone is marked; nobody is before the first point or when lev
 	T.eq(view.panel.Visible, false, "one dog alone leads nobody")
 end)
 
+T.test("a dig is heard at the mound, and standing by it is not", function()
+	local s = fetch()
+	local Sounds = Fake.load(s.place, "src/client/sounds.luau")
+	Sounds.start()
+	local function heard(): number
+		local n = 0
+		for _, d in s.place.workspace:GetDescendants() do
+			if d.Name == "Sound_dig" then
+				n += 1
+			end
+		end
+		return n
+	end
+	s.say()
+	s.run(0.5)
+	T.eq(heard(), 0, "scratches while she only stands there")
+	s.planted = true
+	s.run(0.5)
+	T.ok(heard() > 0, "she digs without a sound")
+end)
+
 return T
