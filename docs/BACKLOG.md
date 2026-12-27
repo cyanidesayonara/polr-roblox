@@ -1408,3 +1408,14 @@ goes to feel.
     are nine clumps instead of four balls, and sparkles keep their color.
     Checked by `tests/client/cheer_test.luau`. Drawn only. Santtu playtested
     and passed it, and it is live, 2026-12-27. Still open: a look on a phone.
+83. **Faces, hands and flowers in the paving.** Built 2026-12-27. The humans
+    had blank heads and no hands, which the winner's close-up showed. Now they
+    have eyes on the phone, up and wide when thrown and a grin at a win, round
+    hair, hands on the leash and on a lit phone (`src/client/face.luau`). Dogs
+    and humans blink, and a dog's tongue hangs out after a run unless she
+    carries something. A few slabs bear Barcelona's flower tile, barely darker
+    than the paving. Ten more small parts a pair, none with a shadow: up to 77,
+    or 89 in winter clothes, so the soak's cap went from 80 to 90. The parts
+    figures are made of moved to `src/client/figure.luau`. Beanies and scarves are
+    round too. Checked by
+    `tests/client/face_test.luau`. Drawn only. Still open: a look on a phone.

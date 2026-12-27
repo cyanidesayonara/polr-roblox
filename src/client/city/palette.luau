@@ -17,6 +17,7 @@ local Palette = {
 	-- Stone and paving.
 	panot = "#c2b394",
 	panot_dark = "#b0a07e",
+	panot_flower = "#b9a987", -- barely there: the square stays calm
 	grout = "#a08f6e",
 	kerb = "#a99f90",
 	sidewalk = "#cfc3ab",

@@ -38,8 +38,11 @@ local function check(place: any, view: any, what: string)
 	local arm, reel = view.human_arm_l, view.hand.CFrame.Position
 	local wrist = arm.CFrame * place.vector3(0, -arm.Size.Y / 2, 0)
 	local other = arm.CFrame * place.vector3(0, arm.Size.Y / 2, 0)
-	local near = math.min((wrist - reel).Magnitude, (other - reel).Magnitude)
+	local hand = view.human_hands[1].CFrame.Position
+	local near = math.min((wrist - hand).Magnitude, (other - hand).Magnitude)
 	T.ok(near < 0.05, `{what}: his hand is on his arm ({near} m)`)
+	local holds = (hand - reel).Magnitude
+	T.ok(holds < 0.08, `{what}: the leash is in his hand ({holds} m)`)
 	for _, piece in view.human do
 		if piece.part.Name == "human_torso" then
 			local p = piece.part.CFrame:Inverse() * reel
