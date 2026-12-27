@@ -1397,3 +1397,14 @@ goes to feel.
     frames a second against 40, 40 and 36, on a hot laptop). Santtu
     playtested and passed it, and it is live, 2026-12-27. Still open: a look
     on a phone.
+82. **Everyone their own, and a winner who shows it.** Built 2026-12-27, after
+    a look at every round in Studio. All the humans were the same man in the
+    same blue shirt, so yours was hard to find. Yours is still him; the
+    others have seven looks of their own (`src/client/human_look.luau`), and
+    every hat takes the color of its leash. The winner's camera circled a
+    pair that stood still: now they jump, his arm goes up and confetti falls
+    in three waves (`src/client/confetti.luau`), and those who tie jump too.
+    The round's card sits over your dog instead of on her, the plaça's trees
+    are nine clumps instead of four balls, and sparkles keep their color.
+    Checked by `tests/client/cheer_test.luau`. Drawn only. Still open: a look
+    on a phone.

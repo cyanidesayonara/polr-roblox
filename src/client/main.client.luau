@@ -36,7 +36,9 @@ local Ambient = require("./ambient")
 local CameraRig = require("./camera_rig")
 local CityView = require("./city_view")
 local Coats = require("./coats")
+local HumanLook = require("./human_look")
 local InviteCard = require("./invite_card")
+local Confetti = require("./confetti")
 local Controls = require("./controls")
 local FestiveCity = require("./city/festive")
 local WinterWear = require("./winter_wear")
@@ -70,6 +72,7 @@ local TURQUOISE = Color3.fromHex("#1fc9b7")
 local LEAF = Color3.fromHex("#8bcb3c")
 -- The winner's moment eases in and out over this long (s).
 local WINNER_BLEND = 0.5
+local CONFETTI_FROM = Vector3.new(0, 0.6, 0) -- m, over the winner
 local PLACA_MIDDLE = Vector3.new(20, 0, 20)
 
 local player = Players.LocalPlayer
@@ -113,6 +116,7 @@ local festive = if typeof(festive_set) == "boolean"
 	else FestiveCity.in_season(today.month, today.day)
 local city = CityView.build(layout.solids, workspace, festive)
 -- and every pair dresses for it.
+local confetti = Confetti.new(workspace)
 local winter_wear = if festive then WinterWear.build() else nil
 local ambient = Ambient.new(city, layout.solids)
 local rig = CameraRig.new(workspace.CurrentCamera, PLACA_MIDDLE)
@@ -450,8 +454,10 @@ local function sun_shadows(): boolean
 	return Net:GetAttribute("FigureShadows") ~= false
 end
 
-local function new_pair(uid: number, color: Color3): PairView.PairView
-	local pair = PairView.new(workspace, color, display_name(uid), winter_wear, dog_of(uid))
+local function new_pair(uid: number, own: boolean, seat: number): PairView.PairView
+	local color = if own then own_coat else seat_color(seat)
+	local look = HumanLook.of(own, seat)
+	local pair = PairView.new(workspace, color, display_name(uid), winter_wear, dog_of(uid), look)
 	PairView.set_sun_shadows(pair, sun_shadows())
 	return pair
 end
@@ -501,6 +507,25 @@ local function title_screen()
 end
 title_screen()
 
+-- As the scores come up, once: whoever had the most points jumps for joy,
+-- with confetti for a winner alone.
+local function cheer()
+	if hud.phase ~= "scores" or hud.scores_since == cheered_at then
+		return
+	end
+	cheered_at = hud.scores_since
+	for _, id in hud.leaders do
+		local v, at = views[id], dog_at[id]
+		if v and at then
+			PairView.say(v.pair, "Good dog!", Shots.WINNER_SECONDS)
+			PairView.cheer(v.pair, Shots.WINNER_SECONDS)
+			if id == hud.winner then
+				Confetti.throw(confetti, at + CONFETTI_FROM)
+			end
+		end
+	end
+end
+
 -- After the play camera has moved: the title's flyover, or the turn round
 -- a round's winner, take the camera over while they last.
 local function camera_shots(dt: number)
@@ -511,16 +536,6 @@ local function camera_shots(dt: number)
 		local winner, t = TagView.winner_moment(hud)
 		local at = if winner then dog_at[winner] else nil
 		if winner and at then
-			if hud.scores_since ~= cheered_at then
-				cheered_at = hud.scores_since
-				local v = views[winner]
-				if v then
-					for _, c in { SAFFRON, TURQUOISE, MAGENTA, LEAF } do
-						PairView.burst(v.pair, c, 14)
-					end
-					PairView.say(v.pair, "Good dog!", Shots.WINNER_SECONDS)
-				end
-			end
 			local orbit = Shots.winner(t, at)
 			local k = math.min(t / WINNER_BLEND, (Shots.WINNER_SECONDS - t) / WINNER_BLEND, 1)
 			k = k * k * (3 - 2 * k)
@@ -569,14 +584,14 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 		if v == nil then
 			local color = if d.own then own_coat else seat_color(d.seat)
 			v = {
-				pair = new_pair(d.id, color),
+				pair = new_pair(d.id, d.own, d.seat),
 				leash = LeashView.new(color),
 				seat = d.seat,
 			}
 			views[d.id] = v
 		elseif v.pair.breed ~= dog_of(d.id) then
 			PairView.destroy(v.pair)
-			v.pair = new_pair(d.id, if d.own then own_coat else seat_color(d.seat))
+			v.pair = new_pair(d.id, d.own, d.seat)
 			PairView.burst(v.pair, SAFFRON, 14)
 		elseif #v.pair.name_label.Text == 0 then
 			PairView.set_name(v.pair, display_name(d.id))
@@ -747,7 +762,10 @@ RunService:BindToRenderStep("LeashFiesta", Enum.RenderPriority.Camera.Value + 1,
 	TioView.update(tio_view, dt)
 	FootballView.update(football_view, dt)
 	CameraRig.update(rig, focus_dog, focus_human, dt)
+	cheer()
 	camera_shots(dt)
+	local winner = if hud.winner then dog_at[hud.winner] else nil
+	Confetti.update(confetti, dt, if winner then winner + CONFETTI_FROM else nil)
 	title_screen()
 	TagView.fit(hud, round_card.card.Visible)
 	GoalsView.fit(goals_view)

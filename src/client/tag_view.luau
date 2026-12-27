@@ -37,6 +37,7 @@ export type TagView = {
 	phase: string,
 	scores_since: number, -- os.clock() when the scoreboard phase began
 	winner: number?, -- who won the round just ended, nil on a tie
+	leaders: { number }, -- who had the most points in it, if any: the winner, or those who tied
 	shown_points: number,
 	my_vote: number, -- this player's pick on the scoreboard's vote, or 0
 	away: TextLabel, -- shows while you do not walk your dog, and why
@@ -106,6 +107,7 @@ function TagView.new(player_gui: Instance, own: number): TagView
 		phase = "",
 		scores_since = 0,
 		winner = nil,
+		leaders = {},
 		shown_points = 0,
 		my_vote = 0,
 		away = away,
@@ -319,6 +321,12 @@ local function common(
 			view.winner = if #order >= 2 and order[1].points > order[2].points
 				then order[1].id
 				else nil
+			view.leaders = {}
+			for _, p in order do
+				if p.points > 0 and p.points == order[1].points then
+					table.insert(view.leaders, p.id)
+				end
+			end
 		else
 			view.shown_points = mine
 		end

@@ -104,13 +104,14 @@ function HumanMotion.step(
 	turning: number,
 	flung: boolean,
 	stopped: boolean,
-	dt: number
+	dt: number,
+	cheers: boolean? -- his arm goes up as when thrown, his feet stay
 ): Pose
 	m.clock += dt
 	m.speed += (speed - m.speed) * (1 - math.exp(-EVEN * dt))
 	local v = m.speed
 	local hurry = share(v, 2.2, RUN)
-	local want_wild = if flung then 1 else DRAGGED * hurry
+	local want_wild = if flung or cheers then 1 else DRAGGED * hurry
 	local rate = if want_wild > m.wild then WILD_IN else WILD_OUT
 	m.wild += (want_wild - m.wild) * (1 - math.exp(-rate * dt))
 	local wild = m.wild
@@ -156,7 +157,8 @@ function HumanMotion.step(
 	local way =
 		Vector3.new(math.cos(up) * math.sin(out), math.sin(up), -math.cos(up) * math.cos(out))
 	local hand = SHOULDER + way * HumanMotion.ARM
-	local toss = math.sin(m.clock * TOSS_RATE)
+	-- Thrown, he juggles his phone; cheering, he holds on to it.
+	local toss = if cheers then 0 else math.sin(m.clock * TOSS_RATE)
 	local tilt = if stopped or flung then math.rad(-5) else math.rad(-30)
 	return {
 		root = root,
