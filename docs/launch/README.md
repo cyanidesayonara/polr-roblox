@@ -3,7 +3,7 @@
 Drafts for Santtu. The game is live (early access, 16+); what here is not
 on its page yet is listed at the end. Each step below that touches
 Roblox needs Santtu's yes, and happens in the Creator Hub. The published
-game is `main` as of 2026-12-27, with BACKLOG items 73 to 82 in it.
+game is `main` as of 2026-12-27, with BACKLOG items 73 to 83 in it.
 
 ## Metadata
 
