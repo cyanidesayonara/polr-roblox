@@ -89,6 +89,66 @@ T.test("your human's feet stay on the ground, walking, dragged and thrown", func
 	end
 end)
 
+T.test("his knees bend as he goes, never backward, and hold his legs together", function()
+	for _, how in
+		{ { speed = 0 }, { speed = 1.35 }, { speed = 4 }, { speed = 7, flung = true } } :: { Walk }
+	do
+		local view, go = pair()
+		local most = 0
+		go(how, 2, function()
+			for _, leg in view.human_legs do
+				local thigh, shin = leg.part, leg.shin
+				local a = thigh.CFrame.Position - thigh.CFrame.UpVector * (thigh.Size.Y / 2)
+				local b = shin.CFrame.Position + shin.CFrame.UpVector * (shin.Size.Y / 2)
+				T.ok(
+					(a - b).Magnitude < 0.08,
+					`{how.speed} m/s: the knee is {(a - b).Magnitude} apart`
+				)
+				-- The foot folds up behind him: the shin's top leans ahead.
+				local bend = thigh.CFrame:VectorToObjectSpace(shin.CFrame.UpVector)
+				T.ok(bend.Z < 0.01, `{how.speed} m/s: it bends the wrong way, {bend.Z}`)
+				most = math.max(most, -bend.Z)
+			end
+		end)
+		if how.speed == 0 then
+			T.ok(most < 0.05, "straight as he stands")
+		else
+			T.ok(most > 0.3, `{how.speed} m/s: bent {most}`)
+		end
+	end
+end)
+
+T.test("he minds his phone, and looks round at his dog when she stops him", function()
+	local view, go = pair()
+	go({ speed = 0 }, 2)
+	local head, body = view.human_head, view.human[1].part
+	local down = head.CFrame.LookVector
+	T.ok(down.Y < -0.2, `down at his phone ({down.Y})`)
+	-- She is to his left (pair() stands her at z, him at z + 3, both facing x).
+	go({ speed = 0, stopped = true }, 1.5)
+	local at = body.CFrame:VectorToObjectSpace(head.CFrame.LookVector)
+	T.ok(at.X < -0.6, `round to her ({at.X})`)
+	T.ok(at.Y > down.Y + 0.05, "and up from the phone")
+end)
+
+T.test("her ears and tail trail a stop, and settle", function()
+	for _, breed in Goals.DOGS do
+		local view, go = pair(breed)
+		local function ear(): number
+			return view.dog_motion.ears_back.at
+		end
+		go({ speed = 6 }, 1.5)
+		local blown = ear()
+		T.ok(blown > 0.3, `{breed}: her ears are back at a run ({blown})`)
+		local least = math.huge
+		go({ speed = 0 }, 3, function()
+			least = math.min(least, ear())
+		end)
+		T.ok(least < -0.05, `{breed}: they swing on past ({least})`)
+		T.ok(math.abs(ear()) < 0.02, `{breed}: and hang still ({ear()})`)
+	end
+end)
+
 T.test("he takes steps as long as the ground he covers", function()
 	local view, go = pair()
 	go({ speed = 1.35 }, 1)

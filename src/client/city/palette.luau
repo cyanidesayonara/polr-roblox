@@ -49,6 +49,7 @@ local Palette = {
 	trunk = "#6b4f3a",
 	hill = "#6f8f55",
 	water = "#1fc9b7",
+	foam = "#dffaf5",
 	sea = "#3f8fb0",
 	-- Laundry and awnings stay soft.
 	linen = "#f2ede0",

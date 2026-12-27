@@ -19,6 +19,7 @@ local CLOCK_TIME = 14.5 -- south-southwest sun, as tools/lib/raster.luau draws i
 export type Built = {
 	folder: Folder,
 	fades: { BasePart }, -- canopies that fade when they hide the pair
+	airy: { BasePart }, -- strung overhead: thin out over the pair
 	sways: { [string]: { BasePart } }, -- by Piece.sway
 	rest: { [BasePart]: CFrame }, -- each swaying part's own pose
 }
@@ -183,12 +184,15 @@ function CityView.build(solids: { any }, parent: Instance, festive: boolean?): B
 	local folder = Instance.new("Folder")
 	folder.Name = "City"
 	folder.Parent = parent
-	local built: Built = { folder = folder, fades = {}, sways = {}, rest = {} }
+	local built: Built = { folder = folder, fades = {}, airy = {}, sways = {}, rest = {} }
 	local pieces = City.build(solids, festive)
 	local function one(p: Piece.Piece)
 		local part = make(p, folder)
 		if p.fade then
 			table.insert(built.fades, part)
+		end
+		if p.airy then
+			table.insert(built.airy, part)
 		end
 		if p.sway then
 			local list = built.sways[p.sway]

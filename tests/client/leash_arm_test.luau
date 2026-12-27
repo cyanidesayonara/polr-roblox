@@ -72,8 +72,8 @@ T.test("his trousers and shoes share no face, which would flicker", function()
 	local _, PairView, view, pose = stand()
 	PairView.update(view, pose, FRAME)
 	for _, leg in view.human_legs do
-		local at = leg.part.CFrame:Inverse() * leg.shoe.CFrame.Position
-		local a, b = leg.part.Size / 2, leg.shoe.Size / 2
+		local at = leg.shin.CFrame:Inverse() * leg.shoe.CFrame.Position
+		local a, b = leg.shin.Size / 2, leg.shoe.Size / 2
 		T.ok(at.Y - b.Y < -a.Y - 0.01, "the shoe's sole is under the leg")
 		T.ok(at.Y + b.Y > -a.Y + 0.01, "the leg reaches into the shoe")
 		T.ok(at.Z + b.Z > a.Z + 0.005, "the heel is behind the leg")

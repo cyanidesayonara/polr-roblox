@@ -1381,3 +1381,18 @@ goes to feel.
     Santtu listened and passed it, and it is live, 2026-12-27. Still open:
     how it sounds on a phone, and Millie's own bark, which the library cannot
     stand in for well.
+81. **Livelier up close, clearer from above.** Built 2026-12-27, on Santtu's
+    "keep polishing the graphics and animations". Seen in Studio first: the
+    Christmas lights and the pennants hung across the middle of the view,
+    and up close your human walked on two stiff pegs. Now whatever is strung
+    over the plaça thins out over your pair, and the bulbs there are smaller
+    and fewer; his knees bend, he breathes, minds his phone and looks round
+    at his dog when she stops him; her ears and tail swing on when she
+    stops; the fountain splashes, with rings on the water; dust is puffs,
+    not sparkles; pennants hang from a string that sags with them.
+    `human_motion.luau`, `dog_motion.luau`, `ambient.luau`, checked by
+    `motion_test`, `ambient_test` and `city_test` in `tests/client`. The
+    speech bubbles moved to `speech.luau`, unchanged. Drawn only: the sim is
+    the same. In Studio it runs as fast as the live build (39, 40 and 35
+    frames a second against 40, 40 and 36, on a hot laptop). Still open: a
+    look on a phone.
