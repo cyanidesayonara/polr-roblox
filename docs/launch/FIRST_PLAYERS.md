@@ -88,8 +88,8 @@ What others paid varies wildly, and it depends on whether people stay:
 
 So look after 5 days and $50:
 
-- **25 or more counted:** carry on, within a new yes for more ads, and decide on the
-  1,000 Robux fee.
+- **25 or more counted:** carry on (more ads need a new yes), and decide on
+  the 1,000 Robux fee.
 - **10 to 24:** improve the first minutes, then try once more.
 - **Under 10:** stop. More money will not fix it.
 
