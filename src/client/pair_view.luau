@@ -10,6 +10,7 @@
 local Breeds = require("./breeds")
 local DogCharacter = require("./dog_character")
 local DogMotion = require("./dog_motion")
+local HumanLook = require("./human_look")
 local HumanMotion = require("./human_motion")
 local Millie = require("./millie")
 local CityPiece = require("./city/piece")
@@ -21,11 +22,6 @@ local WinterWear = require("./winter_wear")
 local PairView = {}
 
 local SAFFRON = Color3.fromHex("#ffb020")
--- Your human, the default him.
-local SKIN = Color3.fromHex("#e9bf98")
-local HAIR = Color3.fromHex("#6b4026")
-local SHIRT = Color3.fromHex("#3d73c7")
-local TROUSERS = Color3.fromHex("#40455c")
 local SNEAKERS = Color3.fromHex("#f2ede0")
 local NAVY = Color3.fromHex("#14203d")
 local TURQUOISE = Color3.fromHex("#1fc9b7")
@@ -44,6 +40,7 @@ local TURN_RATE = 14
 local HUMAN_TURN, HUMAN_TURN_PER = 12, 6 -- 1/s his, and more for each m/s
 local SHADOW_LEAST = 0.14 -- m along its longest side, for a part to cast one
 local STILL = 0.05 -- the share of a run under which she stands
+local CHEER_ENDS = 0.4 -- s, the last hops grow small
 local HABIT_RATE = 12 -- 1/s, how fast she drops her habit to move
 local HABIT_DROP = 40 -- and to plant
 
@@ -94,6 +91,8 @@ export type PairView = {
 	saying: string,
 	bandana: BasePart, -- shows on the dog who is it, and in a team's color
 	shirt: { BasePart }, -- the human's shirt, in a team's color
+	shirt_color: Color3, -- his own
+	cheer_left: number, -- s they still jump for joy
 	glow: BasePart, -- shows round a pair that cannot be tagged
 	clock: number,
 	dog_yaw: number?, -- where she is drawn facing
@@ -217,13 +216,15 @@ end
 local BANDANA = CFrame.new(0, -0.03, 0.03) * CFrame.Angles(-0.4, 0, 0)
 
 -- wear: the pair's winter clothes while the Christmas lights are up.
--- breed: which dog (Goals.DOGS), Millie when nil.
+-- breed: which dog (Goals.DOGS), Millie when nil. look: which human, yours
+-- when nil.
 function PairView.new(
 	parent: Instance,
 	collar: Color3?,
 	display_name: string?,
 	wear: WinterWear.Wear?,
-	breed: string?
+	breed: string?,
+	look: HumanLook.Look?
 ): PairView
 	local folder = Instance.new("Folder")
 	folder.Name = "Pair"
@@ -291,6 +292,10 @@ function PairView.new(
 		dog,
 		{ part = glow, offset = CFrame.new(0, 0.03, 0) * CFrame.Angles(0, 0, math.pi / 2) }
 	)
+	local him = look or HumanLook.YOURS
+	local SKIN, HAIR = Color3.fromHex(him.skin), Color3.fromHex(him.hair)
+	local SHIRT, TROUSERS = Color3.fromHex(him.shirt), Color3.fromHex(him.trousers)
+	local SHIN = if him.shorts then SKIN else TROUSERS
 	local head = part(folder, "human_head", SKIN, Vector3.new(0.32, 0.32, 0.32), Enum.PartType.Ball)
 	local human_phone = part(folder, "human_phone", NAVY, Vector3.new(0.1, 0.16, 0.03))
 	local human_arm_l = part(folder, "human_arm_l", SHIRT, Vector3.new(0.13, 0.52, 0.13))
@@ -309,8 +314,17 @@ function PairView.new(
 			offset = CFrame.new(0, 1.76, 0.01),
 		},
 		{
-			part = part(folder, "human_hair_back", HAIR, Vector3.new(0.3, 0.12, 0.08)),
-			offset = CFrame.new(0, 1.64, 0.14),
+			part = part(
+				folder,
+				"human_hair_back",
+				HAIR,
+				if him.long then Vector3.new(0.35, 0.3, 0.12) else Vector3.new(0.3, 0.12, 0.08)
+			),
+			offset = CFrame.new(
+				0,
+				if him.long then 1.58 else 1.64,
+				if him.long then 0.15 else 0.14
+			),
 		},
 	}
 	local function human_leg(name: string, x: number)
@@ -320,7 +334,7 @@ function PairView.new(
 			-- They meet inside the knee, and the shin ends inside the shoe:
 			-- faces they shared would flicker.
 			part = part(folder, name, TROUSERS, Vector3.new(0.16, 0.44, 0.19)),
-			shin = part(folder, name .. "_shin", TROUSERS, Vector3.new(0.145, 0.42, 0.165)),
+			shin = part(folder, name .. "_shin", SHIN, Vector3.new(0.145, 0.42, 0.165)),
 			shoe = shoe,
 			hip = Vector3.new(x, HumanMotion.LEG, 0),
 		}
@@ -340,6 +354,9 @@ function PairView.new(
 		NumberRange.new(2.5, 5.5),
 		NumberRange.new(0.35, 0.6)
 	)
+	-- Their own bright color: lit by the square they turned to gray fuzz.
+	burst_fx.LightInfluence = 0
+	burst_fx.LightEmission = 0.3
 	local whoosh = emitter(
 		human_torso,
 		"whoosh",
@@ -356,6 +373,15 @@ function PairView.new(
 	end
 	for _, piece in human do
 		piece.turns = piece.offset.Position.Y > HumanMotion.CHIN
+	end
+	-- His hat and the end of his scarf match the leash.
+	local colored = { collar_band }
+	for _, name in { "beanie", "scarf_stripe" } do
+		local p = folder:FindFirstChild(name)
+		if p and collar then
+			(p :: BasePart).Color = collar
+			table.insert(colored, p :: BasePart)
+		end
 	end
 	local human_bubble, name_label = Speech.human(head, display_name or "")
 	local casters = {}
@@ -377,7 +403,7 @@ function PairView.new(
 		head_at = neck,
 		tail_at = at(shape.tail_root) * CFrame.Angles(-shape.tail_lift, 0, 0),
 		dog = dog,
-		collar = { collar_band },
+		collar = colored,
 		dog_head = dog_head,
 		dog_legs = dog_legs,
 		hips = hips,
@@ -400,6 +426,8 @@ function PairView.new(
 		saying = "",
 		bandana = bandana,
 		shirt = shirt,
+		shirt_color = SHIRT,
+		cheer_left = 0,
 		glow = glow,
 		clock = 0,
 		dog_yaw = nil,
@@ -479,12 +507,15 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	view.dog_yaw = yaw
 	local gait = DogMotion.step(view.dog_motion, dog_speed, turning, pose.planted, view.hips, dt)
 	local dog_run = gait.run
-	local dog_cf = CFrame.new(pose.dog_at)
+	view.cheer_left = math.max(0, view.cheer_left - dt)
+	local glad = math.min(1, view.cheer_left / CHEER_ENDS)
+	local dog_hop = DogMotion.hop(view.clock, glad, 0)
+	local dog_cf = CFrame.new(pose.dog_at + Vector3.new(0, dog_hop, 0))
 		* CFrame.Angles(0, yaw, 0)
 		* CFrame.new(0, gait.lift, 0)
 		* CFrame.Angles(gait.pitch, 0, gait.roll)
 	-- Her habit, while she stands with nothing to do.
-	local works = pose.planted or pose.sniffs or dog_run > STILL
+	local works = pose.planted or pose.sniffs or dog_run > STILL or glad > 0
 	view.still = if works then 0 else view.still + dt
 	local drop = if pose.planted then HABIT_DROP else HABIT_RATE
 	view.habit += (DogCharacter.depth(view.still) - view.habit) * (1 - math.exp(-drop * dt))
@@ -576,13 +607,20 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 		human_turning,
 		pose.flung,
 		pose.stopped == true,
-		dt
+		dt,
+		glad > 0
 	)
-	local stands = CFrame.new(pose.human_at) * CFrame.Angles(0, faces, 0)
+	local human_hop = DogMotion.hop(view.clock, 0.6 * glad, 1)
+	local stands = CFrame.new(pose.human_at + Vector3.new(0, human_hop, 0))
+		* CFrame.Angles(0, faces, 0)
 	local human_cf = stands * walk.body
 	-- He minds his phone, until his dog makes him look.
 	local dog_side = stands:PointToObjectSpace(pose.dog_at)
-	local minds = pose.flung or pose.tug_state > 0 or pose.stopped == true or pose.calls == true
+	local minds = glad > 0
+		or pose.flung
+		or pose.tug_state > 0
+		or pose.stopped == true
+		or pose.calls == true
 	local face_cf = human_cf * HumanMotion.head(view.human_motion, dog_side, minds, dt)
 	for _, piece in view.human do
 		move(piece.part, (if piece.turns then face_cf else human_cf) * piece.offset)
@@ -652,6 +690,11 @@ function PairView.burst(view: PairView, color: Color3, count: number)
 	view.burst_fx:Emit(count)
 end
 
+-- They jump for joy.
+function PairView.cheer(view: PairView, seconds: number)
+	view.cheer_left = seconds
+end
+
 -- A few words over the dog for a moment.
 function PairView.say(view: PairView, text: string, seconds: number)
 	view.saying = text
@@ -715,7 +758,7 @@ function PairView.mark(view: PairView, it: boolean, safe: boolean, team: Color3?
 	view.bandana.Transparency = if it or team then 0 else 1
 	view.bandana.Color = if it then MAGENTA else team or MAGENTA
 	view.glow.Transparency = if safe then 0.55 else 1
-	local shirt = team or SHIRT
+	local shirt = team or view.shirt_color
 	for _, p in view.shirt do
 		p.Color = shirt
 	end

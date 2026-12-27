@@ -10,7 +10,10 @@ local RoundCard = {}
 local COUNT_FROM = 3 -- s left on the scoreboard when the countdown shows
 local COUNT_ROW = 72 -- px tall, the countdown strip under the board
 local CARD_SECONDS = 2.8
-local CARD_Y, SHORT_CARD_Y = 0.42, 0.63 -- of the screen: on a phone, clear of the banner
+-- Of the screen: over your pair, who are in its middle; on a phone, clear of
+-- the banner.
+local CARD_Y, SHORT_CARD_Y = 0.27, 0.63
+local CARD_MOST = 0.95 -- times its size, on the biggest screens
 local GO_DELAY = 0.3 -- s after the card lands
 
 type Info = { name: string, goal: string, chips: { { string } }, color: Color3 }
@@ -222,7 +225,7 @@ local function show_card(c: Card, info: Info)
 		chip.word.TextColor3 = info.color
 	end
 	local view = UiKit.view_size(c.gui)
-	local fit = math.clamp(math.min(view.X * 0.92 / 460, view.Y * 0.6 / 230), 0.5, 1.1)
+	local fit = math.clamp(math.min(view.X * 0.92 / 460, view.Y * 0.6 / 230), 0.5, CARD_MOST)
 	c.go.Visible = false
 	c.card.Visible = true
 	c.card.Position = UDim2.fromScale(0.5, if UiKit.is_short(c.gui) then SHORT_CARD_Y else CARD_Y)

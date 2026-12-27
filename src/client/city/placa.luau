@@ -254,11 +254,18 @@ local function pole(list: List, s: SolidLike, lamps: { vector })
 		-- hides a pair (the client's ambient script).
 		Piece.box(list, s.id .. "_grate", c.x, 0, c.z, 1.3, 0.02, 1.3, Palette.iron, "DiamondPlate")
 		Piece.post(list, s.id .. "_trunk", c.x, 0, c.z, r, top - 1.5, Palette.trunk, "Wood")
+		-- Many small clumps, the shaded ones low: a few big balls looked
+		-- like balloons.
 		local canopy = {
-			{ 0, 0, 0, 4.2, 2.6, Palette.foliage },
-			{ 0.9, 0.7, -0.6, 2.8, 2.0, Palette.foliage_dark },
-			{ -1.0, 0.4, 0.5, 2.6, 1.8, Palette.leaf_dark },
-			{ 0.2, 1.3, 0.3, 2.2, 1.6, Palette.foliage },
+			{ 0, -0.3, 0, 3.4, 1.8, Palette.foliage_dark },
+			{ 1.2, 0, 0.5, 2.1, 1.6, Palette.foliage_dark },
+			{ -1.2, -0.1, -0.4, 2.2, 1.6, Palette.foliage_dark },
+			{ 0.3, 0.1, 1.2, 2.1, 1.5, Palette.foliage },
+			{ -0.9, 0.4, 0.8, 1.9, 1.5, Palette.foliage },
+			{ 0.4, 0.4, -1.2, 2.1, 1.5, Palette.foliage },
+			{ 1.0, 0.9, -0.3, 1.8, 1.4, Palette.leaf_dark },
+			{ -0.6, 1.1, -0.4, 1.9, 1.4, Palette.leaf_dark },
+			{ 0.2, 1.4, 0.4, 1.6, 1.2, Palette.leaf_dark },
 		}
 		for i, b in canopy do
 			local p = Piece.make(

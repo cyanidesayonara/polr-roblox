@@ -65,6 +65,11 @@ humor, no romance, no gambling or paid random items, no free-form user
 content beyond Roblox chat, and one fixed-price cosmetic pass hook that is
 off (`Coats.PASS_ID = 0`). Expect the Minimal rating.
 
+Read on 2026-12-27: Roblox lists the game as "Content May Vary, 16+", the
+rating a game gets when only the questionnaire's first question is answered.
+The whole questionnaire has to be filled in for a rating by content. The
+rest of the way to under 16 is in `CHECKLIST.md`.
+
 ## Promo text
 
 Drafts for Santtu, 2026-12-26. Nothing is posted.

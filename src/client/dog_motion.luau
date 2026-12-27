@@ -37,6 +37,7 @@ local EARS_BACK, EARS_OUT = math.rad(38), math.rad(34)
 local EARS_SURGE = 2.2 -- times her lean, thrown forward as she brakes
 local TAIL_ASIDE, TAIL_ASIDE_MOST = 0.07, math.rad(32) -- out of the bend
 local TAIL_UP = math.rad(16) -- lower at a run
+local HOP, HOP_RATE = 0.24, 7 -- m, rad/s: a winner jumps for joy
 local WORK_RATE = 16 -- 1/s, into a dig or a sniff and out of it
 local DIG_RATE, DIG_FAR = 21, 0.85 -- rad/s, and how far a paw reaches
 DogMotion.SLIDES = 0.6 -- m/s at which a planted dog throws up dust
@@ -88,6 +89,12 @@ end
 
 local function mix(a: number, b: number, t: number): number
 	return a + (b - a) * t
+end
+
+-- How high a glad figure is off the ground at clock, k glad (0 to 1); late
+-- sets two of them apart.
+function DogMotion.hop(clock: number, k: number, late: number): number
+	return HOP * k * math.abs(math.sin(clock * HOP_RATE + late))
 end
 
 -- Her tail's joint k (0 is its root) at wag, how far through a wag she is.
