@@ -1378,5 +1378,6 @@ goes to feel.
     In a round, 91 scratches and 20 points in 50 s were nearly all the
     bots': what another pair digs, takes and scores is a third as loud.
     `src/client/sounds.luau`, checked by `tests/client/sounds_test.luau`.
-    Still open: Santtu's ear, and Millie's own bark, which the library
-    cannot stand in for well.
+    Santtu listened and passed it, and it is live, 2026-12-27. Still open:
+    how it sounds on a phone, and Millie's own bark, which the library cannot
+    stand in for well.
