@@ -27,6 +27,8 @@ local TRIM = 0.035 -- m, the dog hat's white band
 local HAT_FLOP = 0.7 -- rad, how far her hat's tip falls back
 local HAT_LEAN = 0.18 -- rad, her hat's tilt to one side
 
+local LYING = vector.create(0, 0, math.pi / 2) -- a cylinder like a coin on a table
+
 local function add(
 	list: { Piece.Piece },
 	name: string,
@@ -87,10 +89,11 @@ function WinterWear.build(): Wear
 	add(
 		human,
 		"beanie_cuff",
-		"block",
-		vector.create(0.355, 0.075, 0.355),
+		"cylinder",
+		vector.create(0.075, 0.375, 0.375),
 		vector.create(0, top - 0.06, 0.01),
-		Palette.cream
+		Palette.cream,
+		LYING
 	)
 	-- A dome: Roblox's balls are always round, and its lower half is in
 	-- his head.
@@ -115,10 +118,11 @@ function WinterWear.build(): Wear
 	add(
 		human,
 		"scarf",
-		"block",
-		vector.create(0.36, 0.08, 0.32),
-		vector.create(0, 1.47, 0),
-		Palette.pine
+		"cylinder",
+		vector.create(0.08, 0.35, 0.35),
+		vector.create(0, 1.465, 0),
+		Palette.pine,
+		LYING
 	)
 	add(
 		human,

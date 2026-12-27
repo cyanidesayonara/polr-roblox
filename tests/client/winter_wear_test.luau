@@ -2,6 +2,7 @@
 -- What the pairs wear for Christmas (src/client/winter_wear.luau) stays
 -- on their heads and necks, off their faces and out of the phone hand.
 local Palette = require("../../src/client/city/palette")
+local Piece = require("../../src/client/city/piece")
 local WinterWear = require("../../src/client/winter_wear")
 local T = require("../lib/t")
 
@@ -14,12 +15,10 @@ local DOG_BUBBLE = 1.52
 local PHONE = vector.create(0.18, 1.4, -0.28)
 local PIECES_MAX = 12 -- parts a pair gains; eight pairs share the budget
 
--- A piece's lowest and highest points, ignoring its small tilt.
+-- A piece's lowest and highest points, as it is turned.
 local function span(p: any): (number, number)
-	local r = math.max(p.size.x, p.size.y, p.size.z) / 2
-	local tilted = p.rot ~= nil and (math.abs(p.rot.x) + math.abs(p.rot.z)) > 0
-	local half = if tilted then r else p.size.y / 2
-	return p.at.y - half, p.at.y + half
+	local low, high = Piece.bounds(p)
+	return low.y, high.y
 end
 
 T.test("every piece is in the palette and plain", function()
@@ -63,9 +62,11 @@ T.test("your human's beanie and scarf leave his face and phone hand free", funct
 			-- The scarf stays below his chin and on the left of his chest.
 			local _, high = span(p)
 			T.ok(high < WinterWear.HUMAN_HEAD_Y - 0.1, `{p.name} reaches his face`)
-			local near = math.abs(p.at.x - PHONE.x) < p.size.x / 2 + 0.06
-				and math.abs(p.at.z - PHONE.z) < p.size.z / 2 + 0.03
-				and math.abs(p.at.y - PHONE.y) < p.size.y / 2 + 0.09
+			local from, to = Piece.bounds(p)
+			local half = (to - from) / 2
+			local near = math.abs(p.at.x - PHONE.x) < half.x + 0.06
+				and math.abs(p.at.z - PHONE.z) < half.z + 0.03
+				and math.abs(p.at.y - PHONE.y) < half.y + 0.09
 			T.ok(not near, `{p.name} is in his phone hand`)
 		end
 	end
