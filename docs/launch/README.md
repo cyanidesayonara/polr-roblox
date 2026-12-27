@@ -183,7 +183,8 @@ first take that "FREEZE!" and the like are in the picture.
 
 ## Waits on Santtu's yes
 
-- The plan for the first 100 players: `FIRST_PLAYERS.md`.
+- Each step of the plan for the first 100 players: `FIRST_PLAYERS.md`,
+  approved 2026-12-27.
 - Nominate the game for Standout Games.
 - After a day live: the Referral Rewards banner and an invite notification
   string (item 28), the Configs keys (items 27 and 34) and the real-phone

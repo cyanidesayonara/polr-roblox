@@ -1,7 +1,8 @@
 # The first 100 players
 
-A proposal for Santtu, 2026-12-27. Nothing here is posted, paid or switched
-on. Every step on Roblox or a forum is his.
+Approved by Santtu, 2026-12-27, with at most $75 of ads (decision 19). Nothing
+here is posted, paid or switched on yet. Every step on Roblox or a forum is
+his.
 
 **The goal is two things at once.** Find out whether strangers enjoy the
 game, and collect the 100 "highly engaged" players Roblox wants before it
@@ -60,8 +61,8 @@ new ones, no audience filters. One creator got 823 players for about $40, so
 expect a few hundred. Do not change or pause it on the first day, while it is
 learning.
 
-Go on to step 5 only if all three hold. These are proposals, to be settled
-before the ad starts:
+Go on to step 5 only if all three hold. They can still change until the ad
+starts, not after:
 
 | Number | Go on | Fix first |
 |---|---|---|
@@ -87,7 +88,8 @@ What others paid varies wildly, and it depends on whether people stay:
 
 So look after 5 days and $50:
 
-- **25 or more counted:** carry on, and pay the 1,000 Robux.
+- **25 or more counted:** carry on, within a new yes for more ads, and decide on the
+  1,000 Robux fee.
 - **10 to 24:** improve the first minutes, then try once more.
 - **Under 10:** stop. More money will not fix it.
 
@@ -111,11 +113,6 @@ left out of that ranking. They only show us what to fix.
 - **The agent:** the forum post and the Standout answers as drafts, more
   thumbnails (an ad takes up to 25), reading the numbers, and fixing what
   they show.
-
-## To decide
-
-1. Decision 17 says no ads. Does the $75 cap change that?
-2. Are the three numbers in step 4 the right ones?
 
 ## A draft for the forum
 

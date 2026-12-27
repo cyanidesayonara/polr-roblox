@@ -1,7 +1,8 @@
 # Publishing checklist: early access for Christmas
 
 A quiet early access, not a 1.0: no ads, no paid items, no announcement
-beyond friends. Every step that touches Roblox is Santtu's, in Studio or
+beyond friends. (Since 2026-12-27 a few small ads are allowed:
+`FIRST_PLAYERS.md`.) Every step that touches Roblox is Santtu's, in Studio or
 the Creator Hub; the agent prepares and fixes. Roblox's screens get
 renamed often, so where a step names a menu, look for its nearest match.
 
