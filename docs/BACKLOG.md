@@ -1394,5 +1394,6 @@ goes to feel.
     `motion_test`, `ambient_test` and `city_test` in `tests/client`. The
     speech bubbles moved to `speech.luau`, unchanged. Drawn only: the sim is
     the same. In Studio it runs as fast as the live build (39, 40 and 35
-    frames a second against 40, 40 and 36, on a hot laptop). Still open: a
-    look on a phone.
+    frames a second against 40, 40 and 36, on a hot laptop). Santtu
+    playtested and passed it, and it is live, 2026-12-27. Still open: a look
+    on a phone.
