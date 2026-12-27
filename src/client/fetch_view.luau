@@ -322,7 +322,7 @@ function FetchView.pose(view: FetchView, id: number, pose: PairView.Pose, dt: nu
 		off = ahead * math.clamp(far - DIG_FROM, -DIG_MOVE, DIG_MOVE)
 		pose.dog_facing = ahead
 		DigView.dig(view.digs, id, near.at, -ahead, dt)
-		Sounds.play("dig", near.at, id)
+		Sounds.play("dig", near.at, id, nil, id == view.own)
 	else
 		dog.dug = 0
 		DigView.dig(view.digs, id, nil, Vector3.zero, dt)

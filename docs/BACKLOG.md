@@ -1375,6 +1375,8 @@ goes to feel.
     99% of its energy at 3 to 4 kHz, where ears are most sensitive, and the
     old splash and bark were 20 and 4 times quieter than the rest. Volumes
     now even the clips out as a phone speaker plays them, above 400 Hz.
+    In a round, 91 scratches and 20 points in 50 s were nearly all the
+    bots': what another pair digs, takes and scores is a third as loud.
     `src/client/sounds.luau`, checked by `tests/client/sounds_test.luau`.
     Still open: Santtu's ear, and Millie's own bark, which the library
     cannot stand in for well.

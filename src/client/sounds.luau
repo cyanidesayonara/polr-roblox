@@ -119,7 +119,7 @@ Sounds.LIBRARY = {
 		clips = { 15675059323 },
 		what = "Roblox_UI_Bright_Click (Roblox)",
 		speed = 1,
-		volume = 1.6,
+		volume = 1.3,
 		length = 0.37,
 		gap = 0.1,
 	},
@@ -130,7 +130,7 @@ Sounds.LIBRARY = {
 		speed = 1,
 		volume = 0.5,
 		length = 5.08,
-		gap = 0.5,
+		gap = 2,
 	},
 	knot = {
 		clips = { 9118717475 },
@@ -211,6 +211,10 @@ Sounds.LIBRARY = {
 -- from your own pair, the plaça is about 40 across.
 local FALLOFF = { [0] = 1, [20] = 1, [45] = 0.45, [80] = 0 }
 
+-- How loud what another pair does is beside the same from yours, where a
+-- square full of digging bots would drown your own.
+local OTHERS = 0.35
+
 local CLIP_END = 60 -- s, past the end of every clip
 
 local output: AudioDeviceOutput? = nil
@@ -281,8 +285,15 @@ end
 
 -- Plays name, from at when given (else flat). source keys the gap, so one
 -- dog barking every tick still barks at most every row.gap seconds. pitch:
--- times the row's speed, for a dog's own bark.
-function Sounds.play(name: Name, at: Vector3?, source: (string | number)?, pitch: number?)
+-- times the row's speed, for a dog's own bark. yours: false when another
+-- pair did it, which is quieter.
+function Sounds.play(
+	name: Name,
+	at: Vector3?,
+	source: (string | number)?,
+	pitch: number?,
+	yours: boolean?
+)
 	local clips = templates[name]
 	local out = output
 	if clips == nil or out == nil or gain <= 0 then
@@ -299,7 +310,7 @@ function Sounds.play(name: Name, at: Vector3?, source: (string | number)?, pitch
 	turns[name] = turn
 	local template = clips[turn]
 	local player = template:Clone()
-	player.Volume = row.volume * gain
+	player.Volume = row.volume * gain * (if yours == false then OTHERS else 1)
 	local vary = row.vary or 0
 	local speed = row.speed * (pitch or 1) * (1 + vary * (2 * math.random() - 1))
 	player.PlaybackSpeed = speed

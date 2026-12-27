@@ -35,7 +35,15 @@ T.test("every sound asked for is in the library, and none lies unused", function
 		if name == "sounds.luau" or string.match(name, "%.luau$") == nil then
 			continue
 		end
-		for call in string.gmatch(fs.readFile(`{CLIENT}/{name}`), "Sounds%.play(%b())") do
+		local text = fs.readFile(`{CLIENT}/{name}`)
+		-- A name picked on the line before the call.
+		for line in string.gmatch(text, "Sounds%.Name = if [^\n]- then ([^\n]+)") do
+			for sound in string.gmatch(line, '"([%w_]+)"') do
+				T.ok(Sounds.LIBRARY[sound] ~= nil, `{name} plays {sound}, which is no sound`)
+				asked[sound] = true
+			end
+		end
+		for call in string.gmatch(text, "Sounds%.play(%b())") do
 			-- The first argument: a name, or a choice between two.
 			local first = string.match(call, "^%((if .- then .- else [^,)]+)")
 				or string.match(call, "^%(([^,)]+)")
@@ -80,6 +88,16 @@ T.test("barks take turns, and one dog's come no faster than the gap", function()
 		T.ok(not seen[p.Asset], "the same bark twice running")
 		seen[p.Asset] = true
 	end
+end)
+
+T.test("what another pair does is quieter than the same from yours", function()
+	local Sounds, place = load()
+	local at = place.vector3(1, 0, 2)
+	Sounds.play("point", at, 1, nil, true)
+	Sounds.play("point", at, 2, nil, false)
+	local list = played(place)
+	T.eq(#list, 2, "points heard")
+	T.ok(list[2].Volume < 0.5 * list[1].Volume, "another pair's point is as loud as yours")
 end)
 
 T.test("sound off is silent", function()
