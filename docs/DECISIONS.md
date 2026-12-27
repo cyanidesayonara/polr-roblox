@@ -108,7 +108,7 @@ Each says who decided and when.
     lineup (corgi, galgo, bichon, podenco). Finished goals earn PoLR 1's
     six other dogs, with their names and coats, and Pep the corgi and
     Lola the bichon of PoLR 2, names both games share. Cosmetic: never bought, no gameplay edge.
-17. **Early access before Christmas (7 is met).** Santtu, 2026-12-22. POLR 1
+17. **Early access before Christmas (7 is met; ads amended by 19).** Santtu, 2026-12-22. POLR 1
     is on CrazyGames and Santtu said go: Leash Party is published privately
     on 23 December and publicly on 24 December if the phone test passes. No
     ads, nothing for sale and nothing paid to Roblox: 16 and over needs no
@@ -119,3 +119,8 @@ Each says who decided and when.
     title on the page. The logo says LEASH FIESTA. Names inside the game
     stay Catalan. The repo, and this game's file name and label in
     polr-series, keep their names.
+19. **Up to $75 of ads (amends 17).** Santtu, 2026-12-27. The plan in
+    `docs/launch/FIRST_PLAYERS.md` is approved: $25 to learn whether strangers
+    stay, then at most $50 towards the 100 players Roblox wants before under
+    16s can play. More needs a new yes. Santtu starts every ad himself. The
+    refundable 1,000 Robux fee is still his to decide when step 5 gets there.
