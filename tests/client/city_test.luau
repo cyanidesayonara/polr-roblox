@@ -332,6 +332,34 @@ T.test(
 	end
 )
 
+T.test("whatever is strung over the plaça thins out over the play", function()
+	for _, p in pieces do
+		local strung = p.name == "xmas_bulb" or p.name == "xmas_wire" or p.name == "xmas_star"
+		strung = strung or p.name == "pennant" or p.name == "garland_string"
+		local over = p.at.x > 4 and p.at.x < 36 and p.at.z > 4 and p.at.z < 36
+		if strung and over then
+			T.ok(p.airy, `{p.name} at {p.at} hides the play`)
+		end
+	end
+end)
+
+T.test("every pennant hangs from its string", function()
+	for _, p in pieces do
+		if p.name == "pennant" then
+			local top = p.at + vector.create(0, p.size.y / 2, 0)
+			local gap = math.huge
+			for _, s in pieces do
+				if s.name == "garland_string" then
+					local along = Piece.turn(s.rot, vector.create(1, 0, 0))
+					local t = math.clamp(vector.dot(top - s.at, along), -s.size.x / 2, s.size.x / 2)
+					gap = math.min(gap, vector.magnitude(s.at + along * t - top))
+				end
+			end
+			T.ok(gap < 0.04, `a pennant hangs {gap} m off its string`)
+		end
+	end
+end)
+
 -- Exposed coplanar face overlaps (z-fighting): two pieces whose faces share
 -- the same outward normal and plane within COPLANAR_GAP and overlap in area,
 -- with part of the overlap visible outside other opaque blocks.

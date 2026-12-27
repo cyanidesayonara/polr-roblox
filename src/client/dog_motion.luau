@@ -29,6 +29,14 @@ local LEAN_HZ, LEAN_DAMPING = 3, 0.7
 local BRACE_HZ, BRACE_DAMPING = 5, 0.5
 local BRACE_PITCH, BRACE_DROP = 0.2, 0.13
 local WAG, WAG_RUN = 8, 16 -- rad/s
+local WAG_FAR, WAG_LAG = math.rad(24), 0.75 -- each joint of her tail wags later
+-- Ears and tail are loose: springs that trail what she does and swing on
+-- past it when she stops.
+local LOOSE_HZ, LOOSE_DAMPING = 3.4, 0.28
+local EARS_BACK, EARS_OUT = math.rad(38), math.rad(34)
+local EARS_SURGE = 2.2 -- times her lean, thrown forward as she brakes
+local TAIL_ASIDE, TAIL_ASIDE_MOST = 0.07, math.rad(32) -- out of the bend
+local TAIL_UP = math.rad(16) -- lower at a run
 local WORK_RATE = 16 -- 1/s, into a dig or a sniff and out of it
 local DIG_RATE, DIG_FAR = 21, 0.85 -- rad/s, and how far a paw reaches
 DogMotion.SLIDES = 0.6 -- m/s at which a planted dog throws up dust
@@ -42,6 +50,9 @@ export type Motion = {
 	bank: Spring.Spring,
 	surge: Spring.Spring,
 	brace: Spring.Spring,
+	ears_back: Spring.Spring,
+	ears_out: Spring.Spring,
+	tail: Spring.Spring,
 }
 
 export type Pose = {
@@ -53,6 +64,10 @@ export type Pose = {
 	lead: number, -- her head's turn into the bend
 	brace: number, -- how planted, over 1 as she digs in
 	wag: number, -- how far through a wag
+	ears_back: number, -- a hanging ear's tip, back in the wind
+	ears_out: number, -- and out to its side
+	tail_aside: number,
+	tail_up: number,
 }
 
 function DogMotion.new(): Motion
@@ -65,11 +80,19 @@ function DogMotion.new(): Motion
 		bank = Spring.new(),
 		surge = Spring.new(),
 		brace = Spring.new(),
+		ears_back = Spring.new(),
+		ears_out = Spring.new(),
+		tail = Spring.new(),
 	}
 end
 
 local function mix(a: number, b: number, t: number): number
 	return a + (b - a) * t
+end
+
+-- Her tail's joint k (0 is its root) at wag, how far through a wag she is.
+function DogMotion.wag(wag: number, k: number): number
+	return WAG_FAR * math.sin(wag - WAG_LAG * k)
 end
 
 -- turning: rad/s, positive to her left. hips: where her legs hang from.
@@ -105,6 +128,14 @@ function DogMotion.step(
 	local brace =
 		math.max(0, Spring.step(m.brace, if planted then 1 else 0, BRACE_HZ, BRACE_DAMPING, dt))
 
+	local surged = math.clamp(surge, -SURGE_MOST, SURGE_MOST)
+	local hop = math.max(0, math.sin(m.phase * 2))
+	local ears_back =
+		Spring.step(m.ears_back, EARS_BACK * run + EARS_SURGE * surged, LOOSE_HZ, LOOSE_DAMPING, dt)
+	local ears_out = Spring.step(m.ears_out, EARS_OUT * run * hop, LOOSE_HZ, LOOSE_DAMPING, dt)
+	local drag = math.clamp(TAIL_ASIDE * turning * run, -TAIL_ASIDE_MOST, TAIL_ASIDE_MOST)
+	local tail = Spring.step(m.tail, drag, LOOSE_HZ, LOOSE_DAMPING, dt)
+
 	-- Her body rides so that the lowest paw is on the ground, or just off it
 	-- when a gallop has her in the air.
 	local swing = mix(SWING, SWING_GALLOP, gallop) * run
@@ -127,6 +158,10 @@ function DogMotion.step(
 		lead = math.clamp(LEADS * turning * run, -LEADS_MOST, LEADS_MOST),
 		brace = brace,
 		wag = m.wag,
+		ears_back = ears_back,
+		ears_out = ears_out,
+		tail_aside = tail,
+		tail_up = TAIL_UP * run,
 	}
 end
 

@@ -4,6 +4,7 @@
 -- garlands. Honest by rule (tests/client/city_test.luau): below head height
 -- nothing stands where the sim has no solid, and nothing stands much taller
 -- or wider than its solid, so the leash never seems to pass through a thing.
+local Fountain = require("./fountain")
 local Palette = require("./palette")
 local Piece = require("./piece")
 
@@ -37,6 +38,7 @@ local WALL_INSET = 0.2 -- perimeter wall half-thickness so border slabs stay cle
 local PILASTER_STEP = 4 -- m between the wall's pilasters
 local GARLAND_FLAGS = 11 -- pennants between two lamps
 local GARLAND_SAG = 0.65
+local GARLAND_SEGMENTS = 6
 local Y_UP = vector.create(0, 1, 0)
 -- Square football's pitch, as FootballRound has it (tests/client/
 -- city_test.luau checks they agree): the goal mouths against the north
@@ -173,153 +175,6 @@ local function fountain_ring(list: List, c: vector, radius: number)
 			-a
 		)
 	end
-end
-
-local function fountain(list: List, s: SolidLike)
-	local c, h = s.center, s.half
-	local top = c.y + h.y
-	-- The basin: a plinth, its wall and a coping a hair wider.
-	Piece.box(
-		list,
-		"fountain_base",
-		c.x,
-		0,
-		c.z,
-		h.x * 2,
-		0.15,
-		h.z * 2,
-		Palette.plinth,
-		"Concrete"
-	)
-	Piece.box(
-		list,
-		"fountain_wall",
-		c.x,
-		0.15,
-		c.z,
-		h.x * 2 - 0.1,
-		top - 0.27,
-		h.z * 2 - 0.1,
-		Palette.navy,
-		"SmoothPlastic"
-	)
-	-- The coping is a ring of four stones round the water.
-	local rim = 0.28
-	for _, side in { -1, 1 } do
-		Piece.box(
-			list,
-			"fountain_coping",
-			c.x,
-			top - 0.12,
-			c.z + side * (h.z - rim / 2 + 0.04),
-			h.x * 2 + 0.08,
-			0.12,
-			rim,
-			Palette.cornice,
-			"Limestone"
-		)
-		Piece.box(
-			list,
-			"fountain_coping",
-			c.x + side * (h.x - rim / 2 + 0.04),
-			top - 0.12,
-			c.z,
-			rim,
-			0.12,
-			h.z * 2 - rim * 2 + 0.08,
-			Palette.cornice,
-			"Limestone"
-		)
-	end
-	Piece.box(
-		list,
-		"fountain_floor",
-		c.x,
-		top - 0.45,
-		c.z,
-		h.x * 2 - 0.3,
-		0.1,
-		h.z * 2 - 0.3,
-		Palette.navy,
-		"SmoothPlastic"
-	)
-	-- Trencadis chips on the coping, round all four sides.
-	local idx = 1
-	for _, axis in { "x", "z" } do
-		local len = if axis == "x" then h.x else h.z
-		local t = -len + 0.35
-		while t <= len - 0.35 do
-			for _, side in { -1, 1 } do
-				local px = if axis == "x" then c.x + t else c.x + side * (h.x - 0.02)
-				local pz = if axis == "x" then c.z + side * (h.z - 0.02) else c.z + t
-				local p = Piece.box(
-					list,
-					"fountain_chip",
-					px,
-					top,
-					pz,
-					if axis == "x" then 0.42 else 0.12,
-					0.03,
-					if axis == "x" then 0.12 else 0.42,
-					Palette.MOSAIC[(idx - 1) % #Palette.MOSAIC + 1]
-				)
-				p.rot = vector.create(0, (idx % 3 - 1) * 0.12, 0)
-				idx += 1
-			end
-			t += 0.62
-		end
-	end
-	-- Water, a middle column and a small bowl with a jet. The column stands
-	-- in the basin's middle, where the leash rides over the rim, not the
-	-- spout (tests/client/city_test.luau lets it stand tall).
-	local water = Piece.box(
-		list,
-		"fountain_water",
-		c.x,
-		top - 0.16, -- clear of the block under it: level, the two flickered
-		c.z,
-		h.x * 2 - 0.3,
-		0.06,
-		h.z * 2 - 0.3,
-		Palette.water,
-		"Glass"
-	)
-	water.alpha = 0.25
-	water.sway = "water"
-	Piece.post(
-		list,
-		"fountain_spout",
-		c.x,
-		top - 0.2,
-		c.z,
-		0.16,
-		0.75,
-		Palette.cornice,
-		"Limestone"
-	)
-	Piece.post(
-		list,
-		"fountain_spout_bowl",
-		c.x,
-		top + 0.5,
-		c.z,
-		0.42,
-		0.1,
-		Palette.cornice,
-		"Limestone"
-	)
-	local jet = Piece.make(
-		list,
-		"fountain_spout_jet",
-		"ball",
-		vector.create(0.3, 0.55, 0.3),
-		vector.create(c.x, top + 0.85, c.z),
-		Palette.water,
-		"Glass"
-	)
-	jet.alpha = 0.35
-	jet.sway = "jet"
-	fountain_ring(list, c, h.x + 1.05)
 end
 
 local function lamppost(list: List, s: SolidLike, lamps: { vector })
@@ -516,7 +371,8 @@ local function box_prop(list: List, s: SolidLike)
 	local c, h = s.center, s.half
 	local kind = s.kind.id
 	if kind == "fountain" then
-		fountain(list, s)
+		Fountain.build(list, s.center, s.half)
+		fountain_ring(list, s.center, s.half.x + 1.05)
 	elseif kind == "bench" then
 		bench(list, s)
 	elseif kind == "bin" then
@@ -632,20 +488,20 @@ local function garlands(list: List, lamps: { vector })
 		local b = lamps[i % #lamps + 1]
 		local d = b - a
 		local yaw = math.atan2(-d.z, d.x)
-		Piece.make(
-			list,
-			"garland_string",
-			"block",
-			vector.create(math.max(0.1, vector.magnitude(d) - 0.12), 0.02, 0.02),
-			(a + b) / 2 - Y_UP * GARLAND_SAG * 0.7,
-			Palette.cream,
-			nil,
-			vector.create(0, yaw, 0)
-		)
+		for k = 1, GARLAND_SEGMENTS do
+			local string = Piece.bar(
+				list,
+				"garland_string",
+				Piece.hang(a, b, (k - 1) / GARLAND_SEGMENTS, GARLAND_SAG),
+				Piece.hang(a, b, k / GARLAND_SEGMENTS, GARLAND_SAG),
+				0.02,
+				Palette.cream
+			)
+			string.airy = true
+		end
 		for k = 1, GARLAND_FLAGS do
 			local t = k / (GARLAND_FLAGS + 1)
-			local sag = GARLAND_SAG * 4 * t * (1 - t)
-			local pos = a + d * t - Y_UP * (sag + 0.18)
+			local pos = Piece.hang(a, b, t, GARLAND_SAG) - Y_UP * 0.18
 			local p = Piece.make(
 				list,
 				"pennant",
@@ -657,6 +513,7 @@ local function garlands(list: List, lamps: { vector })
 				vector.create(math.pi, yaw + math.pi / 2, 0)
 			)
 			p.sway = "pennant"
+			p.airy = true
 			idx += 1
 		end
 	end

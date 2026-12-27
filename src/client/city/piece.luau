@@ -30,6 +30,9 @@ export type Piece = {
 	-- Fades out while it hides this player's pair from the camera (tree
 	-- canopies over the plaça).
 	fade: boolean?,
+	-- Strung over the plaça: thins out near the line from the camera to this
+	-- player's pair, so lights and pennants never hide the play.
+	airy: boolean?,
 	-- Words painted on the piece's front face (local -z), for shop signs.
 	sign: { text: string, color: string }?,
 }
@@ -207,6 +210,34 @@ function Piece.casts_shadow(p: Piece): boolean
 		return false
 	end
 	return not p.glow and (p.alpha or 0) < 0.3
+end
+
+-- A thin bar from a to b.
+function Piece.bar(
+	list: { Piece },
+	name: string,
+	a: vector,
+	b: vector,
+	thick: number,
+	color: string
+): Piece
+	local d = b - a
+	local flat = math.sqrt(d.x * d.x + d.z * d.z)
+	return Piece.make(
+		list,
+		name,
+		"block",
+		vector.create(vector.magnitude(d), thick, thick),
+		(a + b) / 2,
+		color,
+		"SmoothPlastic",
+		vector.create(0, math.atan2(-d.z, d.x), math.atan2(d.y, flat))
+	)
+end
+
+-- The point t (0 to 1) along a string hung from a to b, sagging sag.
+function Piece.hang(a: vector, b: vector, t: number, sag: number): vector
+	return a + (b - a) * t - vector.create(0, sag * 4 * t * (1 - t), 0)
 end
 
 -- World-space axis-aligned bounds of the piece: min and max.

@@ -15,9 +15,8 @@ local Millie = require("./millie")
 local CityPiece = require("./city/piece")
 local LeashArm = require("./leash_arm")
 local SoftShadow = require("./soft_shadow")
+local Speech = require("./speech")
 local WinterWear = require("./winter_wear")
-
-local UiKit = require("./ui_kit")
 
 local PairView = {}
 
@@ -29,10 +28,11 @@ local SHIRT = Color3.fromHex("#3d73c7")
 local TROUSERS = Color3.fromHex("#40455c")
 local SNEAKERS = Color3.fromHex("#f2ede0")
 local NAVY = Color3.fromHex("#14203d")
-local DEEP = Color3.fromHex("#0b1430")
 local TURQUOISE = Color3.fromHex("#1fc9b7")
 local CREAM = Color3.fromHex("#fff1d6")
 local INK = Color3.fromHex("#f4f1ea")
+local DUST = Color3.fromHex("#c9ab78") -- darker than the paving, or it is lost
+local PUFF = "rbxasset://textures/particles/smoke_main.dds"
 local MAGENTA = Color3.fromHex("#e5487a")
 
 -- Looking about (rad, and how fast) and the nod of a run.
@@ -52,7 +52,11 @@ local HABIT_DROP = 40 -- and to plant
 local PAST_HIPS = Vector3.new(0.3, 0, 0.45)
 local HUMAN_FOOTING = Vector3.new(0.8, 0, 0.7)
 
-type Piece = { part: BasePart, offset: CFrame }
+type Piece = {
+	part: BasePart,
+	offset: CFrame,
+	turns: boolean?, -- with his head
+}
 
 export type PairView = {
 	folder: Folder,
@@ -71,14 +75,14 @@ export type PairView = {
 	dog_head: { Piece },
 	dog_legs: { { part: Piece, toe: Piece, hip: CFrame } },
 	hips: { Vector3 }, -- where those hang
-	dog_ears: { { pieces: { Piece }, hinge: CFrame } },
+	dog_ears: { { pieces: { Piece }, hinge: CFrame, hangs: number, side: number } },
 	dog_tail: { { part: BasePart, long: number, curl: number } },
 	human: { Piece },
 	dog_shade: { SoftShadow.Layer },
 	human_shade: { SoftShadow.Layer },
 	casters: { BasePart }, -- the parts that cast the sun's shadow
 	human_head: BasePart,
-	human_legs: { { part: BasePart, shoe: BasePart, hip: Vector3 } },
+	human_legs: { { part: BasePart, shin: BasePart, shoe: BasePart, hip: Vector3 } },
 	human_arm_l: BasePart,
 	human_arm_r: BasePart,
 	human_phone: BasePart,
@@ -136,92 +140,6 @@ local function round(folder: Instance, name: string, color: Color3, size: Vector
 	mesh.MeshType = Enum.MeshType.Sphere
 	mesh.Parent = p
 	return p
-end
-
--- Speech is as big as it fits, up to this: a two-letter word filled its
--- bubble at 40 px and hid the play.
-local SPEECH_PX = 26
-local NAME_PX, NAME_LEAST = 13, 10
-
-local function speech_size(label: TextLabel, k: number)
-	local room = Instance.new("UIPadding")
-	room.PaddingLeft, room.PaddingRight = UDim.new(0, 7 * k), UDim.new(0, 7 * k)
-	room.Parent = label
-	local fit = Instance.new("UITextSizeConstraint")
-	fit.MaxTextSize = math.floor(SPEECH_PX * k)
-	fit.Parent = label
-end
-
-local function bubble(head: BasePart, height: number): TextLabel
-	local k = UiKit.tag_scale()
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(110 * k, 36 * k)
-	gui.StudsOffset = Vector3.new(0, height, 0)
-	gui.AlwaysOnTop = true
-	gui.Adornee = head
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundColor3 = INK
-	label.TextColor3 = NAVY
-	label.Font = Enum.Font.GothamBold
-	label.TextScaled = true
-	speech_size(label, k)
-	label.Visible = false
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.4, 0)
-	corner.Parent = label
-	label.Parent = gui
-	gui.Parent = head
-	return label
-end
-
--- Single BillboardGui over the human's head stacking the speech bubble above
--- the display name so they never overlap or Z-fight at high camera angles.
-local function human_overhead(head: BasePart, text: string): (TextLabel, TextLabel)
-	local k = UiKit.tag_scale()
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(120 * k, 64 * k)
-	-- Bottom-anchor the billboard above the head so the name tag clears the
-	-- skull cleanly at every camera distance.
-	gui.StudsOffset = Vector3.new(0, 0.55, 0)
-	gui.SizeOffset = Vector2.new(0, 0.5)
-	gui.AlwaysOnTop = true
-	gui.Adornee = head
-
-	local speech = Instance.new("TextLabel")
-	speech.Size = UDim2.fromOffset(110 * k, 36 * k)
-	speech.Position = UDim2.fromOffset(5 * k, 0)
-	speech.ZIndex = 2
-	speech.BackgroundColor3 = INK
-	speech.TextColor3 = NAVY
-	speech.Font = Enum.Font.GothamBold
-	speech.TextScaled = true
-	speech_size(speech, k)
-	speech.Visible = false
-	local speech_corner = Instance.new("UICorner")
-	speech_corner.CornerRadius = UDim.new(0.4, 0)
-	speech_corner.Parent = speech
-	speech.Parent = gui
-
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromOffset(120 * k, 22 * k)
-	label.Position = UDim2.fromOffset(0, 40 * k)
-	label.ZIndex = 1
-	label.BackgroundColor3 = DEEP
-	label.BackgroundTransparency = 0.45
-	label.TextColor3 = INK
-	label.Font = Enum.Font.GothamMedium
-	label.TextSize = math.max(NAME_LEAST, math.floor(NAME_PX * k))
-	label.TextTruncate = Enum.TextTruncate.AtEnd
-	label.Text = text
-	label.Visible = #text > 0
-	local name_corner = Instance.new("UICorner")
-	name_corner.CornerRadius = UDim.new(0.4, 0)
-	name_corner.Parent = label
-	label.Parent = gui
-
-	gui.Parent = head
-	return speech, label
 end
 
 local function emitter(
@@ -324,7 +242,16 @@ function PairView.new(
 	for _, ear in shape.ears do
 		local pieces: { Piece } = {}
 		wear_on(folder, pieces, ear.pieces, at(ear.hinge))
-		table.insert(dog_ears, { pieces = pieces, hinge = neck:Inverse() * at(ear.hinge) })
+		local low = 0
+		for _, p in pieces do
+			low += p.offset.Position.Y
+		end
+		table.insert(dog_ears, {
+			pieces = pieces,
+			hinge = neck:Inverse() * at(ear.hinge),
+			hangs = if low < 0 then 1 else -1, -- or stands up
+			side = if ear.hinge.x < 0 then -1 else 1,
+		})
 	end
 	local dog_legs, hips = {}, {}
 	for _, hip in shape.hips do
@@ -387,10 +314,14 @@ function PairView.new(
 		},
 	}
 	local function human_leg(name: string, x: number)
+		local shoe = part(folder, name .. "_shoe", SNEAKERS, Vector3.new(0.17, 0.08, 0.27))
+		shoe.CastShadow = false -- lost in the soft one it stands on
 		return {
-			-- Ends inside the shoe: faces they shared would flicker.
-			part = part(folder, name, TROUSERS, Vector3.new(0.15, 0.8, 0.18)),
-			shoe = part(folder, name .. "_shoe", SNEAKERS, Vector3.new(0.17, 0.08, 0.27)),
+			-- They meet inside the knee, and the shin ends inside the shoe:
+			-- faces they shared would flicker.
+			part = part(folder, name, TROUSERS, Vector3.new(0.16, 0.44, 0.19)),
+			shin = part(folder, name .. "_shin", TROUSERS, Vector3.new(0.145, 0.42, 0.165)),
+			shoe = shoe,
 			hip = Vector3.new(x, HumanMotion.LEG, 0),
 		}
 	end
@@ -398,14 +329,9 @@ function PairView.new(
 	local human_shade = SoftShadow.new(folder, "human_shade", HUMAN_FOOTING.X, HUMAN_FOOTING.Z, 0)
 	-- The leash's reel, in his left hand.
 	local hand = part(folder, "human_reel", NAVY, Vector3.new(0.14, 0.14, 0.14), Enum.PartType.Ball)
-	local dust = emitter(
-		dog_body,
-		"dust",
-		CREAM,
-		0.22,
-		NumberRange.new(0.6, 1.6),
-		NumberRange.new(0.25, 0.45)
-	)
+	local dust =
+		emitter(dog_body, "dust", DUST, 0.42, NumberRange.new(0.4, 1.1), NumberRange.new(0.3, 0.55))
+	dust.Texture = PUFF
 	local burst_fx = emitter(
 		dog_body,
 		"burst",
@@ -428,7 +354,10 @@ function PairView.new(
 		wear_on(folder, dog_head, wear.dog, neck * at(-up))
 		wear_on(folder, human, wear.human)
 	end
-	local human_bubble, name_label = human_overhead(head, display_name or "")
+	for _, piece in human do
+		piece.turns = piece.offset.Position.Y > HumanMotion.CHIN
+	end
+	local human_bubble, name_label = Speech.human(head, display_name or "")
 	local casters = {}
 	for _, d in folder:GetDescendants() do
 		if d:IsA("BasePart") and d.CastShadow then
@@ -464,7 +393,7 @@ function PairView.new(
 		human_arm_r = human_arm_r,
 		human_phone = human_phone,
 		hand = hand,
-		dog_bubble = bubble(dog_head[1].part, 1.0),
+		dog_bubble = Speech.bubble(dog_head[1].part, 1.0),
 		human_bubble = human_bubble,
 		name_label = name_label,
 		bark_left = 0,
@@ -613,22 +542,21 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	for _, piece in view.dog_head do
 		move(piece.part, head_cf * piece.offset)
 	end
-	local ear_bounce = math.sin(view.dog_motion.phase * 2) * math.rad(16) * dog_run
-	for k, ear in view.dog_ears do
-		-- One lifts as the other falls.
-		local flap = if k == 1 then ear_bounce else -ear_bounce
-		local ear_cf = head_cf
-			* ear.hinge
-			* CFrame.Angles(ear_bounce * 0.5 + 0.25 * pricked, 0, flap)
+	for _, ear in view.dog_ears do
+		-- Back in the wind and out to the side, whichever way she wears them.
+		local back = -ear.hangs * gait.ears_back * (if ear.hangs > 0 then 1 else 0.6)
+		local out = ear.hangs * ear.side * gait.ears_out * (if ear.hangs > 0 then 1 else 0.4)
+		local ear_cf = head_cf * ear.hinge * CFrame.Angles(back + 0.25 * pricked, 0, out)
 		for _, piece in ear.pieces do
 			move(piece.part, ear_cf * piece.offset)
 		end
 	end
-	local wag = math.sin(gait.wag) * math.rad(24)
-	local tail_cf = dog_cf * view.tail_at * CFrame.Angles(0, wag, 0)
-	for _, t in view.dog_tail do
-		-- The wag runs down the tail; its tip curls up.
-		tail_cf *= CFrame.Angles(-t.curl, wag * 0.35, 0)
+	local tail_cf = dog_cf
+		* view.tail_at
+		* CFrame.Angles(gait.tail_up, DogMotion.wag(gait.wag, 0) + gait.tail_aside, 0)
+	for k, t in view.dog_tail do
+		-- The wag runs down the tail like a whip; its tip curls up.
+		tail_cf *= CFrame.Angles(-t.curl, 0.45 * (DogMotion.wag(gait.wag, k) + gait.tail_aside), 0)
 		move(t.part, tail_cf * CFrame.new(0, 0, t.long / 2))
 		tail_cf *= CFrame.new(0, 0, t.long)
 	end
@@ -652,8 +580,12 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	)
 	local stands = CFrame.new(pose.human_at) * CFrame.Angles(0, faces, 0)
 	local human_cf = stands * walk.body
+	-- He minds his phone, until his dog makes him look.
+	local dog_side = stands:PointToObjectSpace(pose.dog_at)
+	local minds = pose.flung or pose.tug_state > 0 or pose.stopped == true or pose.calls == true
+	local face_cf = human_cf * HumanMotion.head(view.human_motion, dog_side, minds, dt)
 	for _, piece in view.human do
-		move(piece.part, human_cf * piece.offset)
+		move(piece.part, (if piece.turns then face_cf else human_cf) * piece.offset)
 	end
 	local human_ground = SoftShadow.ground(pose.human_at, faces)
 	for _, layer in view.human_shade do
@@ -661,11 +593,15 @@ function PairView.update(view: PairView, pose: Pose, dt: number)
 	end
 	for i, leg in view.human_legs do
 		local hip = stands * walk.root * CFrame.new(leg.hip) * CFrame.Angles(walk.legs[i], 0, 0)
-		move(leg.part, hip * CFrame.new(0, -0.4, 0))
+		move(leg.part, hip * CFrame.new(0, -0.21, 0))
+		local knee = hip
+			* CFrame.new(0, -HumanMotion.THIGH, 0)
+			* CFrame.Angles(-walk.knees[i], 0, 0)
+		move(leg.shin, knee * CFrame.new(0, -0.18, 0))
 		move(
 			leg.shoe,
-			hip
-				* CFrame.new(0, -0.8, 0)
+			knee
+				* CFrame.new(0, HumanMotion.THIGH - 0.8, 0)
 				* CFrame.Angles(walk.ankles[i], 0, 0)
 				* CFrame.new(0, 0, -0.035)
 		)

@@ -21,9 +21,11 @@ Festive.STAR_AT = vector.create(20, 6.8, 20)
 local STAR_R = 0.75 -- m, middle to a point
 local STAR_BAR = 0.09 -- m, a stroke's thickness
 -- Bulbs from the lamps to the star.
-local CANOPY_BULBS = 16
+local CANOPY_BULBS = 12
+local CANOPY_BULB = 0.13 -- m across: small, since they hang over the play
+local CANOPY_SEGMENTS = 8
 local CANOPY_SAG = 0.7 -- m at the middle of a string
-local BULB = 0.2 -- m across
+local BULB = 0.2 -- m across, over the streets
 -- The tree on the plaça's north sidewalk, its star facing the camera.
 Festive.TREE_AT = vector.create(20, 0, 2.45)
 local TREE_TIERS = { -- { y, radius, height }
@@ -54,31 +56,6 @@ function Festive.in_season(month: number, day: number): boolean
 	return month == 12 or (month == 1 and day <= 6)
 end
 
--- A thin bar from a to b.
-local function bar(
-	list: List,
-	name: string,
-	a: vector,
-	b: vector,
-	thick: number,
-	color: string
-): Piece.Piece
-	local d = b - a
-	local flat = math.sqrt(d.x * d.x + d.z * d.z)
-	local yaw = math.atan2(-d.z, d.x)
-	local rise = math.atan2(d.y, flat)
-	return Piece.make(
-		list,
-		name,
-		"block",
-		vector.create(vector.magnitude(d), thick, thick),
-		(a + b) / 2,
-		color,
-		"SmoothPlastic",
-		vector.create(0, yaw, rise)
-	)
-end
-
 -- A five-pointed star of glowing strokes at c, in the plane whose normal
 -- is facing (flat).
 local function star(list: List, name: string, c: vector, r: number, facing: vector, color: string)
@@ -95,7 +72,7 @@ local function star(list: List, name: string, c: vector, r: number, facing: vect
 		-- facing so crossing bars do not share a plane.
 		local d = vector.normalize(b - a)
 		local lift = facing * ((k - 3) * 0.004)
-		local p = bar(
+		local p = Piece.bar(
 			list,
 			name,
 			a - d * STAR_BAR * 0.5 + lift,
@@ -107,11 +84,6 @@ local function star(list: List, name: string, c: vector, r: number, facing: vect
 	end
 end
 
--- The point t (0 to 1) along a string hung from a to b, sagging sag.
-local function hang(a: vector, b: vector, t: number, sag: number): vector
-	return a + (b - a) * t - vector.create(0, sag * 4 * t * (1 - t), 0)
-end
-
 -- A sagging string from a to b with bulbs bulbs along it.
 local function string_of_bulbs(
 	list: List,
@@ -120,14 +92,15 @@ local function string_of_bulbs(
 	sag: number,
 	segments: number,
 	bulbs: number,
-	first: number
+	first: number,
+	size: number
 ): number
 	for k = 1, segments do
-		bar(
+		Piece.bar(
 			list,
 			"xmas_wire",
-			hang(a, b, (k - 1) / segments, sag),
-			hang(a, b, k / segments, sag),
+			Piece.hang(a, b, (k - 1) / segments, sag),
+			Piece.hang(a, b, k / segments, sag),
 			0.025,
 			Palette.iron
 		)
@@ -137,8 +110,8 @@ local function string_of_bulbs(
 			list,
 			"xmas_bulb",
 			"ball",
-			vector.create(BULB, BULB, BULB),
-			hang(a, b, k / (bulbs + 1), sag) - vector.create(0, BULB * 0.4, 0),
+			vector.create(size, size, size),
+			Piece.hang(a, b, k / (bulbs + 1), sag) - vector.create(0, size * 0.4, 0),
 			BULB_COLORS[(first + k - 2) % #BULB_COLORS + 1]
 		)
 		p.glow = true
@@ -162,7 +135,7 @@ local function lamps(solids: { SolidLike }): { { at: vector, top: number, r: num
 end
 
 local function canopy(list: List, solids: { SolidLike })
-	local n = 1
+	local n, from_piece = 1, #list + 1
 	for _, l in lamps(solids) do
 		local from = l.at + vector.create(0, l.top + 0.1, 0)
 		n = string_of_bulbs(
@@ -170,9 +143,10 @@ local function canopy(list: List, solids: { SolidLike })
 			from,
 			Festive.STAR_AT - vector.create(0, STAR_R * 0.6, 0),
 			CANOPY_SAG,
-			4,
+			CANOPY_SEGMENTS,
 			CANOPY_BULBS,
-			n
+			n,
+			CANOPY_BULB
 		)
 	end
 	-- The star faces south, toward the camera.
@@ -187,6 +161,9 @@ local function canopy(list: List, solids: { SolidLike })
 	)
 	core.glow = true
 	core.light = { range = 12, brightness = 0.6, color = Palette.saffron }
+	for k = from_piece, #list do
+		list[k].airy = true
+	end
 end
 
 local function wreaths(list: List, solids: { SolidLike })
@@ -305,7 +282,8 @@ local function streets(list: List, built: List)
 					STREET_SAG,
 					STREET_SEGMENTS,
 					bulbs,
-					n
+					n,
+					BULB
 				)
 			end
 		end

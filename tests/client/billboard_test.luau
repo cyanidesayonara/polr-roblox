@@ -6,7 +6,7 @@ local fs = require("@lune/fs")
 local T = require("../lib/t")
 
 T.test("human speech bubble and display name share one BillboardGui", function()
-	local src = fs.readFile("src/client/pair_view.luau")
+	local src = fs.readFile("src/client/pair_view.luau") .. fs.readFile("src/client/speech.luau")
 	local count = 0
 	for _ in string.gmatch(src, 'Instance%.new%(%s*"BillboardGui"%s*%)') do
 		count += 1
@@ -14,10 +14,10 @@ T.test("human speech bubble and display name share one BillboardGui", function()
 	-- One helper for the dog's bubble, one for the human's stacked overhead
 	-- (or one shared helper), never two separate guis attached to human_head.
 	local head_guis = 0
-	for _ in string.gmatch(src, "bubble%(head,") do
+	for _ in string.gmatch(src, "Speech%.bubble%(head,") do
 		head_guis += 1
 	end
-	for _ in string.gmatch(src, "name_tag%(head,") do
+	for _ in string.gmatch(src, "Speech%.human%(head,") do
 		head_guis += 1
 	end
 	T.ok(
