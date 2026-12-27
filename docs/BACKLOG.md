@@ -1406,5 +1406,5 @@ goes to feel.
     in three waves (`src/client/confetti.luau`), and those who tie jump too.
     The round's card sits over your dog instead of on her, the plaça's trees
     are nine clumps instead of four balls, and sparkles keep their color.
-    Checked by `tests/client/cheer_test.luau`. Drawn only. Still open: a look
-    on a phone.
+    Checked by `tests/client/cheer_test.luau`. Drawn only. Santtu playtested
+    and passed it, and it is live, 2026-12-27. Still open: a look on a phone.
